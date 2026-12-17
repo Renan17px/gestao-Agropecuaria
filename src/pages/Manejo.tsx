@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarClock, HeartPulse, Scale, Syringe, Trash2 } from "lucide-react";
+import { CalendarClock, HeartPulse, Pencil, Scale, Syringe, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
@@ -21,6 +21,7 @@ export function Manejo() {
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const [aba, setAba] = useState<Aba>("agenda");
   const [modal, setModal] = useState<null | "pesagem" | "sanidade" | "repro">(null);
+  const [editando, setEditando] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<{ w: Weighing[]; h: HealthEvent[]; r: ReproEvent[]; animais: AnimalMin[] }>("manejo", async (f) => {
     const desde = addDays(hoje(), -365);
@@ -170,7 +171,7 @@ export function Manejo() {
         </Panel>
       ) : aba === "sanidade" ? (
         <Panel flush>
-          <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th>Animal ou lote</th><th className="num">Animais</th><th className="hidden md:table-cell">Carência até</th><th className="w-10" /></tr>} empty={q.data!.h.length === 0 && <EmptyState title="Nenhum registro de sanidade" />}>
+          <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th>Animal ou lote</th><th className="num">Animais</th><th className="hidden md:table-cell">Carência até</th><th className="w-16" /></tr>} empty={q.data!.h.length === 0 && <EmptyState title="Nenhum registro de sanidade" />}>
             {q.data!.h.map((h) => {
               const car = h.carencia_dias ? addDays(h.data, h.carencia_dias) : null;
               return (
@@ -181,7 +182,14 @@ export function Manejo() {
                   <td>{alvo(h)}</td>
                   <td className="num">{h.n_animais}</td>
                   <td className="hidden md:table-cell">{car ? <span className={car >= hoje() ? "font-medium text-amber-800" : "text-stone-500"}>{fmtData(car)}</span> : "—"}</td>
-                  <td>{del("health_events", h.id)}</td>
+                  <td>
+                    <span className="flex items-center justify-end gap-2">
+                      <button className="text-stone-400 hover:text-stone-800" aria-label="Editar aplicação" onClick={() => setEditando(h)}>
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      {del("health_events", h.id)}
+                    </span>
+                  </td>
                 </tr>
               );
             })}
@@ -216,6 +224,7 @@ export function Manejo() {
 
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} />
       <SanidadeModal open={modal === "sanidade"} onClose={() => setModal(null)} />
+      <SanidadeModal open={!!editando} onClose={() => setEditando(null)} evento={editando} />
       <ReproModal open={modal === "repro"} onClose={() => setModal(null)} />
     </div>
   );

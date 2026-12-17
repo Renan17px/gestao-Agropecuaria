@@ -53,7 +53,7 @@ async function listPaddocks(farmId: string): Promise<Paddock[]> {
     .eq("farm_id", farmId)
     .order("nome");
   if (isMissingRelation(error)) {
-    throw new MissingTableError("A tabela de piquetes ainda não existe no banco. Aplique a migração 20261217180000_piquetes.sql no Supabase.");
+    throw new MissingTableError("A tabela de Pastos ainda não existe no banco. Aplique a migração 20261217180000_piquetes.sql no Supabase.");
   }
   if (error) throw error;
   return (data ?? []).map((p) => ({ ...p, area_ha: Number(p.area_ha) })) as Paddock[];
@@ -71,9 +71,22 @@ async function listPaddockLots(farmId: string): Promise<PaddockLot[]> {
   return (data ?? []) as PaddockLot[];
 }
 
+// Chave própria: ["paddocks", farmId] é a lista simples (sem geometria) das
+// telas de rebanho. Dividir a mesma chave fazia o mapa receber linhas sem
+// polígono ao chegar pelo menu e a tela ficava em branco.
+const geoKey = (farmId: string | undefined) => ["paddocks-geo", farmId] as const;
+
+/** Depois de gravar ou apagar, atualiza o mapa e as listas das outras telas. */
+function refreshPaddocks(qc: ReturnType<typeof useQueryClient>, farmId: string | undefined) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: geoKey(farmId) }),
+    qc.invalidateQueries({ queryKey: ["paddocks", farmId] }),
+  ]);
+}
+
 export function usePaddocks(farmId: string | undefined) {
   return useQuery({
-    queryKey: ["paddocks", farmId],
+    queryKey: geoKey(farmId),
     queryFn: () => listPaddocks(farmId!),
     enabled: !!farmId,
     retry: (count, err) => !(err instanceof MissingTableError) && count < 1,
@@ -104,7 +117,7 @@ export function useSavePaddock(farmId: string | undefined) {
       if (error) throw error;
       return data as string;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["paddocks", farmId] }),
+    onSuccess: () => refreshPaddocks(qc, farmId),
   });
 }
 
@@ -129,7 +142,7 @@ export function useSavePaddocks(farmId: string | undefined) {
       }
       return ids;
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["paddocks", farmId] }),
+    onSettled: () => refreshPaddocks(qc, farmId),
   });
 }
 
@@ -139,9 +152,9 @@ export function useDeletePaddock(farmId: string | undefined) {
     mutationFn: async (id: string) => {
       const { error, count } = await supabase.from("paddocks").delete({ count: "exact" }).eq("id", id).eq("farm_id", farmId!);
       if (error) throw error;
-      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar piquetes.");
+      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar Pastos.");
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["paddocks", farmId] }),
+    onSuccess: () => refreshPaddocks(qc, farmId),
   });
 }
 
@@ -155,9 +168,9 @@ export function useDeleteExamples(farmId: string | undefined) {
         .eq("farm_id", farmId!)
         .eq("is_exemplo", true);
       if (error) throw error;
-      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar os piquetes de exemplo.");
+      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar os Pastos de exemplo.");
       return count;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["paddocks", farmId] }),
+    onSuccess: () => refreshPaddocks(qc, farmId),
   });
 }

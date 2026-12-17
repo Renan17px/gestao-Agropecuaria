@@ -57,7 +57,7 @@ export function Movimentacoes() {
 
   const detalhe = (m: Movement) => {
     if (m.tipo === "troca_piquete")
-      return `${m.paddock_origem_id ? padMap.get(m.paddock_origem_id)?.nome ?? "?" : "sem piquete"} → ${m.paddock_destino_id ? padMap.get(m.paddock_destino_id)?.nome ?? "?" : "sem piquete"}`;
+      return `${m.paddock_origem_id ? padMap.get(m.paddock_origem_id)?.nome ?? "?" : "sem Pasto"} → ${m.paddock_destino_id ? padMap.get(m.paddock_destino_id)?.nome ?? "?" : "sem Pasto"}`;
     if (m.tipo === "troca_lote")
       return `${m.lot_origem_id ? lotMap.get(m.lot_origem_id)?.nome ?? "?" : "sem lote"} → ${m.lot_id ? lotMap.get(m.lot_id)?.nome ?? "?" : "sem lote"}`;
     return [m.partner_id && parMap.get(m.partner_id)?.nome, m.motivo].filter(Boolean).join(" · ") || "";
@@ -75,7 +75,7 @@ export function Movimentacoes() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Movimentações"
-        description="Tudo que entrou, saiu ou mudou de lugar no rebanho. Trocas de lote e de piquete são registradas sozinhas."
+        description="Tudo que entrou, saiu ou mudou de lugar no rebanho. Trocas de lote e de Pasto são registradas sozinhas."
         actions={
           <>
             <button className="btn-secondary" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar</button>

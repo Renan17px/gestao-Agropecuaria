@@ -64,3 +64,8 @@ export function todayIso(): string {
 
 /** Imagem "limpa" o bastante para decidir. */
 export const CLEAN_PCT = 60;
+
+/** Massa (kg de MS por ha) no meio da faixa estimada, para um ponto. */
+export function massPoint(ndvi: number): number {
+  return Math.round(Math.max(300, 6000 * ndvi - 900) / 100) * 100;
+}

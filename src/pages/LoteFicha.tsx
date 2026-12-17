@@ -23,7 +23,8 @@ export function LoteFicha() {
   const { stats } = useLotStats();
   const { fin, gestor } = useLotFinance();
   const [aba, setAba] = useState<"animais" | "pesagens" | "sanidade" | "trato">("animais");
-  const [modal, setModal] = useState<null | "editar" | "piquete" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida">(null);
+  const [modal, setModal] = useState<null | "editar" | "pasto" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida">(null);
+  const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<{ animais: Animal[]; pesagens: Weighing[]; sanidade: HealthEvent[]; trato: Feeding[] }>("lote", async (f) => {
     const [a, w, h, t] = await Promise.all([
@@ -73,7 +74,7 @@ export function LoteFicha() {
               <button className="btn-primary" onClick={() => setModal("pesagem")}><Scale className="h-4 w-4" /> Pesagem</button>
               <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
               <button className="btn-secondary" onClick={() => setModal("trato")}><Wheat className="h-4 w-4" /> Trato</button>
-              <button className="btn-secondary" onClick={() => setModal("piquete")}><Fence className="h-4 w-4" /> Mudar de piquete</button>
+              <button className="btn-secondary" onClick={() => setModal("pasto")}><Fence className="h-4 w-4" /> Mudar de Pasto</button>
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar lote"><Pencil className="h-4 w-4" /></button>
             </>
           )
@@ -86,8 +87,8 @@ export function LoteFicha() {
             <Stat label="Cabeças" value={(s?.cabecas ?? 0).toLocaleString("pt-BR")} sub={s?.semBrinco ? `${s.identificados} com brinco, ${s.semBrinco} sem` : undefined} />
             <Stat label="Peso médio" value={fmtKg(s?.pesoMedio, 0)} sub={s?.ultimaPesagem ? `pesado ${relativo(s.ultimaPesagem)}` : "sem pesagem"} />
             <Stat label="GMD do lote" value={s?.gmd !== null && s?.gmd !== undefined ? `${fmtNum(s.gmd, 3)} kg` : "—"} sub="por dia, últimas pesagens" tone={(s?.gmd ?? 0) < 0 ? "perigo" : "pasto"} />
-            <Stat label="Piquete" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem piquete"} />
-            <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "piquete sem área" : undefined} />
+            <Stat label="Pasto" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem Pasto"} />
+            <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "Pasto sem área" : undefined} />
             <Stat
               label="Saída prevista"
               value={proj ? fmtData(proj.data) : "—"}
@@ -170,11 +171,12 @@ export function LoteFicha() {
 
       {aba === "sanidade" && (
         <Panel flush>
-          <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="num">Animais</th><th>Próxima dose</th></tr>} empty={sanidade.length === 0 && <EmptyState title="Nenhum manejo sanitário no lote" />}>
+          <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="num">Animais</th><th>Próxima dose</th><th className="w-10" /></tr>} empty={sanidade.length === 0 && <EmptyState title="Nenhum manejo sanitário no lote" />}>
             {sanidade.map((h) => (
               <tr key={h.id}>
                 <td>{fmtData(h.data)}</td><td>{SANIDADE_LABEL[h.tipo]}</td><td>{h.produto}</td><td className="num">{h.n_animais}</td>
                 <td>{h.proxima_dose ? `${fmtData(h.proxima_dose)} (${relativo(h.proxima_dose)})` : "—"}</td>
+                <td className="w-10"><button className="text-stone-400 hover:text-stone-800" aria-label="Editar aplicação" onClick={() => setEditSan(h)}><Pencil className="h-4 w-4" /></button></td>
               </tr>
             ))}
           </Table>
@@ -212,10 +214,11 @@ export function LoteFicha() {
       )}
 
       <LoteModal open={modal === "editar"} onClose={() => setModal(null)} lot={lot} />
-      <MoverLoteModal open={modal === "piquete"} onClose={() => setModal(null)} lot={lot} />
+      <MoverLoteModal open={modal === "pasto"} onClose={() => setModal(null)} lot={lot} />
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} lotId={lot.id} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} lotId={lot.id} />
       <SanidadeModal open={modal === "sanidade"} onClose={() => setModal(null)} lotId={lot.id} />
+      <SanidadeModal open={!!editSan} onClose={() => setEditSan(null)} evento={editSan} />
       <TratoModal open={modal === "trato"} onClose={() => setModal(null)} lotId={lot.id} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} lotSemBrinco={lot} />
     </div>

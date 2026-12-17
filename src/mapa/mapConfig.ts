@@ -10,11 +10,15 @@ export const MAP_STYLE_URL: string =
 
 export const SATELLITE_TILES_URL: string =
   import.meta.env.VITE_SATELLITE_TILES_URL ||
-  "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg";
+  "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg";
 
 export const SATELLITE_ATTRIBUTION: string =
   import.meta.env.VITE_SATELLITE_ATTRIBUTION ||
-  '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> por EOX IT Services GmbH (contém dados Copernicus Sentinel modificados, 2020)';
+  '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> por EOX IT Services GmbH (contém dados Copernicus Sentinel modificados, 2025)';
+
+/** Crédito das imagens das passagens (Copernicus, uso livre com crédito). */
+export const SENTINEL_ATTRIBUTION =
+  'Passagens: <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener">Sentinel-2 L2A</a> (contém dados Copernicus Sentinel modificados)';
 
 /** Fundo liso usado se o provedor de mapa não responder. */
 export const FALLBACK_STYLE: StyleSpecification = {

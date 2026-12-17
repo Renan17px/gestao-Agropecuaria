@@ -69,6 +69,7 @@ describe("projeção de abate", () => {
 describe("arroba, UA e lotação", () => {
   it("arroba = peso x rendimento / 15", () => {
     expect(arrobas(540, 52)).toBeCloseTo(18.72, 2);
+    expect(arrobas(300, 50)).toBe(10);
     expect(arrobas(null, 52)).toBeNull();
     expect(arrobas(0, 52)).toBeNull();
   });

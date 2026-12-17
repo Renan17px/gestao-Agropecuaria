@@ -45,8 +45,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Pasto",
     items: [
-      { to: "/mapa", label: "Mapa e piquetes", icon: Map },
-      { to: "/rotacao", label: "Rotação", icon: RefreshCw, breve: true },
+      { to: "/mapa", label: "Pastos", icon: Map },
+      { to: "/rotacao", label: "Rotação", icon: RefreshCw },
     ],
   },
   {

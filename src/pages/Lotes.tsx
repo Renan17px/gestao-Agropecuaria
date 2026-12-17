@@ -7,7 +7,7 @@ import { useLotStats } from "@/lib/lotes";
 import { diasEntre, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
 import { SISTEMA_LABEL, lotacao, unidadesAnimais, type Sistema } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader } from "@/components/ui";
-import { NumInput, PaddockSelect } from "@/components/selects";
+import { DietSelect, NumInput, PaddockSelect } from "@/components/selects";
 
 export function Lotes() {
   const lots = useLots();
@@ -26,7 +26,7 @@ export function Lotes() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Lotes"
-        description={total > 0 ? `${total.toLocaleString("pt-BR")} cabeças em ${lots.data?.length ?? 0} lotes ativos.` : "Grupos de animais manejados juntos, no mesmo piquete e com a mesma dieta."}
+        description={total > 0 ? `${total.toLocaleString("pt-BR")} cabeças em ${lots.data?.length ?? 0} lotes ativos.` : "Grupos de animais manejados juntos, no mesmo Pasto e com a mesma dieta."}
         actions={<button className="btn-primary" onClick={() => setNovo(true)}><Plus className="h-4 w-4" /> Novo lote</button>}
       />
       <ErrorNote error={lots.error || error} />
@@ -37,7 +37,7 @@ export function Lotes() {
           <EmptyState
             icon={<Layers className="h-9 w-9" />}
             title="Nenhum lote ainda"
-            text="Crie lotes como Recria, Engorda ou Vacas de cria. Depois coloque os animais e o piquete de cada um."
+            text="Crie lotes como Recria, Engorda ou Vacas de cria. Depois coloque os animais e o Pasto de cada um."
             action={<button className="btn-primary" onClick={() => setNovo(true)}><Plus className="h-4 w-4" /> Criar o primeiro lote</button>}
           />
         </div>
@@ -83,7 +83,7 @@ export function Lotes() {
                         {l.paddock_desde && <span className="text-stone-400"> · há {Math.max(0, diasEntre(l.paddock_desde, hoje()))} dias</span>}
                       </>
                     ) : (
-                      <span className="text-stone-400">Sem piquete</span>
+                      <span className="text-stone-400">Sem Pasto</span>
                     )}
                   </p>
                 </Link>
@@ -98,7 +98,6 @@ export function Lotes() {
 }
 
 export function LoteModal({ open, onClose, lot, onSaved }: { open: boolean; onClose: () => void; lot?: Lot; onSaved?: (id: string) => void }) {
-  const diets = useDiets();
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState("");
   const [sistema, setSistema] = useState<Sistema>("pasto");
@@ -172,12 +171,9 @@ export function LoteModal({ open, onClose, lot, onSaved }: { open: boolean; onCl
               {Object.entries(SISTEMA_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label="Piquete"><PaddockSelect value={paddockId} onChange={setPaddockId} /></Field>
-          <Field label="Dieta / suplemento">
-            <select className="input" value={dietId} onChange={(e) => setDietId(e.target.value)}>
-              <option value="">Nenhuma</option>
-              {diets.data?.filter((d) => d.ativo || d.id === dietId).map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
-            </select>
+          <Field label="Pasto"><PaddockSelect value={paddockId} onChange={setPaddockId} /></Field>
+          <Field label="Dieta / suplemento" hint="Dieta nova entra só com o nome; os ingredientes ficam em Dietas e trato.">
+            <DietSelect value={dietId} onChange={setDietId} />
           </Field>
           <Field label="Peso-alvo de saída" hint="Usado na projeção de abate."><NumInput value={alvo} onChange={setAlvo} suffix="kg" placeholder="540" /></Field>
           <Field label="Formado em"><input type="date" className="input" value={inicio} onChange={(e) => setInicio(e.target.value)} /></Field>

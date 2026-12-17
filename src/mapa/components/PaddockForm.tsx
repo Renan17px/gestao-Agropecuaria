@@ -32,7 +32,7 @@ export function PaddockForm({ editing, values, areaHa, existingNames, saving, de
   const [confirmDelete, setConfirmDelete] = useState(false);
   const nome = values.nome.trim();
   const dup = existingNames.some((n) => n.trim().toLocaleLowerCase("pt-BR") === nome.toLocaleLowerCase("pt-BR"));
-  const nomeErro = !nome ? "Dê um nome ao piquete, como “Baixada” ou “Piquete 3”." : nome.length > 60 ? "Use até 60 letras no nome." : dup ? "Já existe um piquete com esse nome. Escolha outro." : null;
+  const nomeErro = !nome ? "Dê um nome ao Pasto, como “Baixada” ou “Pasto 3”." : nome.length > 60 ? "Use até 60 letras no nome." : dup ? "Já existe um Pasto com esse nome. Escolha outro." : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -44,7 +44,7 @@ export function PaddockForm({ editing, values, areaHa, existingNames, saving, de
     <form onSubmit={submit} aria-labelledby="form-titulo" className="flex flex-col" noValidate>
       <header className="flex items-start gap-2 px-4 pt-3.5">
         <h2 id="form-titulo" className="flex-1 text-[20px] leading-tight font-semibold">
-          {editing ? "Editar piquete" : "Novo piquete"}
+          {editing ? "Editar Pasto" : "Novo Pasto"}
         </h2>
         <button type="button" className="btn btn-leve btn-icone -mr-1.5 -mt-1" aria-label="Cancelar e fechar" onClick={onCancel}>
           <X className="h-5 w-5" aria-hidden />
@@ -119,7 +119,7 @@ export function PaddockForm({ editing, values, areaHa, existingNames, saving, de
           Cancelar
         </button>
         <button type="submit" className="btn btn-principal flex-1" disabled={saving}>
-          {saving ? "Salvando piquete" : "Salvar piquete"}
+          {saving ? "Salvando Pasto" : "Salvar Pasto"}
         </button>
       </div>
 
@@ -128,20 +128,20 @@ export function PaddockForm({ editing, values, areaHa, existingNames, saving, de
           {confirmDelete ? (
             <div role="alertdialog" aria-labelledby="apagar-titulo" className="flex flex-col gap-2">
               <p id="apagar-titulo" className="text-[14px]">
-                Apagar “{nome}”? O contorno e o histórico do piquete saem do mapa. Isso não pode ser desfeito.
+                Apagar “{nome}”? O contorno e o histórico do Pasto saem do mapa. Isso não pode ser desfeito.
               </p>
               <div className="flex gap-2">
                 <button type="button" className="btn btn-leve" onClick={() => setConfirmDelete(false)} autoFocus>
-                  Manter piquete
+                  Manter Pasto
                 </button>
                 <button type="button" className="btn btn-alerta" onClick={onDelete} disabled={deleting}>
-                  {deleting ? "Apagando" : "Apagar piquete"}
+                  {deleting ? "Apagando" : "Apagar Pasto"}
                 </button>
               </div>
             </div>
           ) : (
             <button type="button" className="btn btn-alerta" onClick={() => setConfirmDelete(true)}>
-              Apagar piquete
+              Apagar Pasto
             </button>
           )}
         </div>

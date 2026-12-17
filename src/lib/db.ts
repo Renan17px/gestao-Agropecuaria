@@ -87,6 +87,8 @@ export interface Animal {
   pelagem: string | null;
   status: StatusAnimal;
   lot_id: string | null;
+  /** Pasto onde o animal está; independe do lote. */
+  paddock_id: string | null;
   mae_id: string | null;
   pai: string | null;
   origem: "nascido" | "comprado" | "outro";
@@ -333,7 +335,7 @@ export const useSettings = () =>
   );
 
 export const DEFAULT_SETTINGS: Omit<FarmSettings, "farm_id"> = {
-  rendimento_carcaca_pct: 52,
+  rendimento_carcaca_pct: 50,
   peso_ua_kg: 450,
   preco_arroba: null,
   dias_alerta_sanidade: 15,
