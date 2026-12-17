@@ -5,7 +5,7 @@ import { INDEX_LIST, INDICES, type IndexId } from "../indices";
 
 /** Camada do mapa: a foto, um dos índices ou a massa estimada (vem do NDVI). */
 export type Layer = "cor" | IndexId | "massa";
-export type Detail = "ponto" | "piquete";
+export type Detail = "ponto" | "módulo";
 
 interface LayerOption {
   id: Layer;
@@ -123,7 +123,7 @@ function LayerPicker({ value, onChange }: { value: Layer; onChange(l: Layer): vo
 
 const DETAILS: Array<{ id: Detail; label: string }> = [
   { id: "ponto", label: "Ponto a ponto" },
-  { id: "piquete", label: "Média do piquete" },
+  { id: "módulo", label: "Média do módulo" },
 ];
 
 const BASEMAPS: Array<{ id: Basemap; label: string }> = [
@@ -204,7 +204,7 @@ export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, detail, onDe
   const content = (
     <div className="flex flex-col gap-2">
       <LayerPicker value={layer} onChange={onLayer} />
-      {layer !== "cor" && <Segmented label="Como pintar os piquetes" options={DETAILS} value={detail} onChange={onDetail} />}
+      {layer !== "cor" && <Segmented label="Como pintar os módulos" options={DETAILS} value={detail} onChange={onDetail} />}
       <Segmented label="Fundo do mapa" options={BASEMAPS} value={basemap} onChange={onBasemap} />
       {status && (
         <p role="status" className="max-w-[340px] px-1 text-[12px] text-tinta-suave">

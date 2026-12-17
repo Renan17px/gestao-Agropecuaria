@@ -74,7 +74,7 @@ function Capa() {
           Rebanho e pasto na mesma tela.
         </p>
         <p className="mx-auto mt-4 max-w-md text-[1.0625rem] leading-relaxed text-white/65">
-          Controle do gado de corte com a leitura de satélite de cada piquete. Você vê onde o capim está bom e quanto gado ele aguenta.
+          Controle do gado de corte com a leitura de satélite de cada módulo. Você vê onde o capim está bom e quanto gado ele aguenta.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link to="/cadastro" className="btn-ouro">
@@ -95,13 +95,13 @@ function Satelite() {
       <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
         <div className="max-w-lg">
           <h2 className="titulo-largo text-[2rem] leading-[1.1] sm:text-[2.625rem]">
-            Saiba como está o capim antes de mudar o gado de piquete.
+            Saiba como está o capim antes de mudar o gado de módulo.
           </h2>
           <p className="mt-6 text-lg leading-relaxed text-carvao/75">
-            Toda vez que o satélite Sentinel-2 passa pela fazenda, medimos o vigor da pastagem em cada piquete que você desenhou no mapa.
+            Toda vez que o satélite Sentinel-2 passa pela fazenda, medimos o vigor da pastagem em cada módulo que você desenhou no mapa.
           </p>
           <p className="mt-4 text-lg leading-relaxed text-carvao/75">
-            Em vez de um gráfico para interpretar, você recebe a resposta: quantas cabeças o piquete suporta, quantos dias de descanso ele já teve e qual é o próximo da rotação.
+            Em vez de um gráfico para interpretar, você recebe a resposta: quantas cabeças o módulo suporta, quantos dias de descanso ele já teve e qual é o próximo da rotação.
           </p>
         </div>
         <MapaPiquetes />
@@ -132,7 +132,7 @@ function MapaPiquetes() {
       <div className="relative">
         <svg viewBox="0 0 480 360" className="block h-auto w-full" role="img" aria-labelledby="mapa-titulo">
           <title id="mapa-titulo">
-            Exemplo de mapa da fazenda com nove piquetes coloridos pelo vigor da pastagem. O piquete 7 está pronto para receber o lote.
+            Exemplo de mapa da fazenda com nove módulos coloridos pelo vigor da pastagem. O módulo 7 está pronto para receber o lote.
           </title>
           <rect x="0" y="0" width="480" height="360" rx="10" fill="#2a3a1f" />
           {PIQUETES.map((p) => (
@@ -150,7 +150,7 @@ function MapaPiquetes() {
         </svg>
 
         <div className="mt-3 rounded-lg border-l-4 border-ouro bg-white px-4 py-3 text-left sm:absolute sm:-bottom-9 sm:left-[6%] sm:mt-0 sm:w-max sm:border-l-0 sm:shadow-[0_10px_30px_-12px_rgba(20,30,10,0.5)]">
-          <p className="text-sm font-semibold">Piquete 7 pronto para o lote</p>
+          <p className="text-sm font-semibold">Módulo 7 pronto para o lote</p>
           <p className="mt-0.5 text-[0.8125rem] leading-snug text-carvao/65">34 dias de descanso, 2,1 UA/ha sugeridas</p>
         </div>
       </div>
@@ -181,7 +181,7 @@ const AREAS: { titulo: string; itens: string[] }[] = [
   },
   {
     titulo: "Pasto",
-    itens: ["Mapa dos piquetes, desenhado ou importado (KML)", "Vigor de cada piquete pelo satélite", "Lotação e rotação sugeridas", "Aviso quando um piquete começa a cair"],
+    itens: ["Mapa dos módulos, desenhado ou importado (KML)", "Vigor de cada módulo pelo satélite", "Lotação e rotação sugeridas", "Aviso quando um módulo começa a cair"],
   },
   {
     titulo: "Dinheiro",
@@ -218,8 +218,8 @@ function OQueControla() {
 
 const PASSOS = [
   { titulo: "Crie a conta e cadastre a fazenda", texto: "Nome, município e área. Leva dois minutos." },
-  { titulo: "Desenhe os piquetes", texto: "Direto no mapa de satélite, ou importe o arquivo KML que você já tem." },
-  { titulo: "Lance os lotes", texto: "Diga qual lote está em qual piquete. A primeira leitura do satélite chega em poucos dias." },
+  { titulo: "Desenhe os módulos", texto: "Direto no mapa de satélite, ou importe o arquivo KML que você já tem." },
+  { titulo: "Lance os lotes", texto: "Diga qual lote está em qual módulo. A primeira leitura do satélite chega em poucos dias." },
 ];
 
 function ComoComecar() {

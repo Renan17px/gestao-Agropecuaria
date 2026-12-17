@@ -23,7 +23,7 @@ export function LoteFicha() {
   const { stats } = useLotStats();
   const { fin, gestor } = useLotFinance();
   const [aba, setAba] = useState<"animais" | "pesagens" | "sanidade" | "trato">("animais");
-  const [modal, setModal] = useState<null | "editar" | "piquete" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida">(null);
+  const [modal, setModal] = useState<null | "editar" | "módulo" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida">(null);
   const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<{ animais: Animal[]; pesagens: Weighing[]; sanidade: HealthEvent[]; trato: Feeding[] }>("lote", async (f) => {
@@ -74,7 +74,7 @@ export function LoteFicha() {
               <button className="btn-primary" onClick={() => setModal("pesagem")}><Scale className="h-4 w-4" /> Pesagem</button>
               <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
               <button className="btn-secondary" onClick={() => setModal("trato")}><Wheat className="h-4 w-4" /> Trato</button>
-              <button className="btn-secondary" onClick={() => setModal("piquete")}><Fence className="h-4 w-4" /> Mudar de piquete</button>
+              <button className="btn-secondary" onClick={() => setModal("módulo")}><Fence className="h-4 w-4" /> Mudar de módulo</button>
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar lote"><Pencil className="h-4 w-4" /></button>
             </>
           )
@@ -87,8 +87,8 @@ export function LoteFicha() {
             <Stat label="Cabeças" value={(s?.cabecas ?? 0).toLocaleString("pt-BR")} sub={s?.semBrinco ? `${s.identificados} com brinco, ${s.semBrinco} sem` : undefined} />
             <Stat label="Peso médio" value={fmtKg(s?.pesoMedio, 0)} sub={s?.ultimaPesagem ? `pesado ${relativo(s.ultimaPesagem)}` : "sem pesagem"} />
             <Stat label="GMD do lote" value={s?.gmd !== null && s?.gmd !== undefined ? `${fmtNum(s.gmd, 3)} kg` : "—"} sub="por dia, últimas pesagens" tone={(s?.gmd ?? 0) < 0 ? "perigo" : "pasto"} />
-            <Stat label="Piquete" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem piquete"} />
-            <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "piquete sem área" : undefined} />
+            <Stat label="Módulo" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem módulo"} />
+            <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "módulo sem área" : undefined} />
             <Stat
               label="Saída prevista"
               value={proj ? fmtData(proj.data) : "—"}
@@ -214,7 +214,7 @@ export function LoteFicha() {
       )}
 
       <LoteModal open={modal === "editar"} onClose={() => setModal(null)} lot={lot} />
-      <MoverLoteModal open={modal === "piquete"} onClose={() => setModal(null)} lot={lot} />
+      <MoverLoteModal open={modal === "módulo"} onClose={() => setModal(null)} lot={lot} />
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} lotId={lot.id} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} lotId={lot.id} />
       <SanidadeModal open={modal === "sanidade"} onClose={() => setModal(null)} lotId={lot.id} />

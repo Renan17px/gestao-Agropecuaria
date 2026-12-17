@@ -124,7 +124,7 @@ export default function MapaPage() {
   // Na cor natural o valor no mouse é o NDVI.
   const grid = (layer === "cor" ? scene?.grid : shown?.grid) ?? null;
   const gridIds = useMemo(() => area?.paddocks.map((p) => p.id) ?? [], [area]);
-  const effectiveDetail: Detail = grid ? detail : "piquete";
+  const effectiveDetail: Detail = grid ? detail : "módulo";
   const { values, colors, trends } = useMemo(() => {
     const values: Record<string, number | null> = {};
     const colors: Record<string, string> = {};
@@ -154,7 +154,7 @@ export default function MapaPage() {
       return msg.startsWith("Os outros índices") || msg.startsWith("Esta passagem") ? `${msg}.` : `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
     }
     if (shownLoading) return `Carregando o ${indexDef.label} de ${when}…`;
-    if (shown && !shown.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada piquete.";
+    if (shown && !shown.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada módulo.";
     return null;
   })();
 
@@ -251,7 +251,7 @@ export default function MapaPage() {
       setEditor(null);
       setVertices([]);
       setSelectedId(id);
-      say("Piquete salvo");
+      say("Módulo salvo");
     } catch {
       /* a mensagem aparece no formulário */
     }
@@ -263,7 +263,7 @@ export default function MapaPage() {
       await deletePaddock.mutateAsync(editor.id);
       setEditor(null);
       setSelectedId(null);
-      say("Piquete apagado");
+      say("Módulo apagado");
     } catch (e) {
       say(`Não foi possível apagar: ${errorMessage(e)}`, "alerta");
     }
@@ -273,7 +273,7 @@ export default function MapaPage() {
     try {
       await savePaddocks.mutateAsync(EXEMPLOS);
       fittedFarm.current = null;
-      say("6 piquetes de exemplo criados. Apague quando quiser.");
+      say("6 módulos de exemplo criados. Apague quando quiser.");
     } catch (e) {
       say(`Não foi possível criar os exemplos: ${errorMessage(e)}`, "alerta");
     }
@@ -283,7 +283,7 @@ export default function MapaPage() {
     try {
       const n = await deleteExamples.mutateAsync();
       setSelectedId(null);
-      say(n === 1 ? "Piquete de exemplo apagado" : `${n} piquetes de exemplo apagados`);
+      say(n === 1 ? "Módulo de exemplo apagado" : `${n} módulos de exemplo apagados`);
     } catch (e) {
       say(`Não foi possível apagar os exemplos: ${errorMessage(e)}`, "alerta");
     }
@@ -345,7 +345,7 @@ export default function MapaPage() {
       const missing = paddocksQ.error instanceof MissingTableError;
       return (
         <div className="px-4 py-4" role="alert">
-          <h2 className="text-[16px] font-semibold">Os piquetes não carregaram</h2>
+          <h2 className="text-[16px] font-semibold">Os módulos não carregaram</h2>
           <p className="mt-1 text-[14px] text-tinta-suave">
             {missing ? paddocksQ.error.message : `${errorMessage(paddocksQ.error)}. Confira a internet e tente de novo.`}
           </p>
@@ -360,9 +360,9 @@ export default function MapaPage() {
     if (paddocks.length === 0) {
       return (
         <div className="px-4 pt-2 pb-4">
-          <h2 className="text-[20px] font-semibold">Desenhe o primeiro piquete</h2>
+          <h2 className="text-[20px] font-semibold">Desenhe o primeiro módulo</h2>
           <p className="mt-1 text-[14px] text-tinta-suave">
-            Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os piquetes no mapa, o vigor de cada um aparece aqui.
+            Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os módulos no mapa, o vigor de cada um aparece aqui.
           </p>
           <div className="mt-4 flex flex-col gap-2">
             <button type="button" className="btn btn-principal" onClick={() => startDrawing()}>
@@ -376,7 +376,7 @@ export default function MapaPage() {
             <button type="button" className="btn btn-leve -ml-3" onClick={createExamples} disabled={savePaddocks.isPending}>
               {savePaddocks.isPending ? "Criando exemplos" : "Usar dados de exemplo"}
             </button>
-            <p className="text-[12px] text-tinta-suave">Cria 6 piquetes perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
+            <p className="text-[12px] text-tinta-suave">Cria 6 módulos perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
           </div>
         </div>
       );
@@ -389,7 +389,7 @@ export default function MapaPage() {
       <div className="border-t border-nevoa px-3 py-2.5">
         {hasExamples && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-nevoa px-3 py-2 text-[12px]">
-            <span className="flex-1">Você está vendo piquetes de exemplo.</span>
+            <span className="flex-1">Você está vendo módulos de exemplo.</span>
             {canDelete ? (
               <button type="button" className="font-semibold underline underline-offset-2" onClick={removeExamples} disabled={deleteExamples.isPending}>
                 Apagar exemplos
@@ -401,7 +401,7 @@ export default function MapaPage() {
         )}
         <div className="flex gap-2">
           <button type="button" className="btn btn-principal flex-1" onClick={() => startDrawing()} disabled={!!editor}>
-            Desenhar piquete
+            Desenhar módulo
           </button>
           <button type="button" className="btn btn-secundario" onClick={() => setImportOpen(true)} disabled={!!editor}>
             Importar
@@ -559,7 +559,7 @@ export default function MapaPage() {
             setImportOpen(false);
             const b = boundsOf(items.map((i) => i.geometry));
             if (b) mapRef.current?.fitTo(b, true);
-            say(items.length === 1 ? "Piquete salvo" : `${items.length} piquetes salvos`);
+            say(items.length === 1 ? "Módulo salvo" : `${items.length} módulos salvos`);
           } catch {
             /* mensagem no diálogo */
           }
@@ -599,7 +599,7 @@ export default function MapaPage() {
 
         {!drawingActive && (
           <section
-            aria-label="Piquetes"
+            aria-label="Módulos"
             className="painel transicao absolute inset-x-2 bottom-[108px] z-20 flex flex-col overflow-hidden transition-[max-height]"
             style={{ maxHeight: expanded ? "calc(100dvh - 108px - 64px)" : 64 }}
           >
@@ -607,7 +607,7 @@ export default function MapaPage() {
               {farmSelect}
               {!detailOrForm && (
                 <button type="button" className="btn btn-leve shrink-0" aria-expanded={expanded} onClick={() => setSheetOpen((o) => !o)}>
-                  {expanded ? "Recolher" : paddocks.length ? `${paddocks.length} piquetes` : "Ver piquetes"}
+                  {expanded ? "Recolher" : paddocks.length ? `${paddocks.length} módulos` : "Ver módulos"}
                 </button>
               )}
             </div>
@@ -629,7 +629,7 @@ export default function MapaPage() {
       {map}
       {crosshair}
 
-      <aside aria-label="Piquetes da fazenda" className="painel absolute top-4 bottom-4 left-4 z-20 flex w-[320px] flex-col">
+      <aside aria-label="Módulos da fazenda" className="painel absolute top-4 bottom-4 left-4 z-20 flex w-[320px] flex-col">
         <div className="flex items-center gap-1 px-2 pt-2 pb-2">
           <button type="button" className="btn btn-leve btn-icone shrink-0" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
             <Menu className="h-5 w-5" aria-hidden />
@@ -645,7 +645,7 @@ export default function MapaPage() {
       </div>
 
       {detailOrForm && (
-        <aside aria-label={editor ? "Dados do piquete" : "Detalhe do piquete"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
+        <aside aria-label={editor ? "Dados do módulo" : "Detalhe do módulo"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
           style={{ top: detailTop, maxHeight: `calc(100% - ${detailTop}px - 140px)` }}
         >
           {detailOrForm}

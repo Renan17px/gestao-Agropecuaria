@@ -71,7 +71,7 @@ export function SceneTimeline({ scenes, loading, value, onChange, className = ""
       <section aria-label="Linha do tempo das imagens" className={`painel flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 ${className}`}>
         <p className="text-[14px] text-tinta-suave" role={error ? "alert" : undefined}>
           {noArea
-            ? "As passagens do satélite aparecem aqui depois do primeiro piquete."
+            ? "As passagens do satélite aparecem aqui depois do primeiro módulo."
             : error
               ? `As passagens do satélite não carregaram (${error}).`
               : "Nenhuma passagem do satélite sobre a fazenda nos últimos 12 meses."}

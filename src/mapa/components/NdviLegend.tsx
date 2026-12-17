@@ -16,7 +16,7 @@ export function NdviLegend({ layer, detail, date, className = "" }: Props) {
       <section aria-label="Legenda" className={`painel max-w-[260px] px-3 py-2.5 ${className}`}>
         <h2 className="text-[12px] font-semibold">Cor natural</h2>
         <p className="mt-0.5 text-[12px] text-tinta-suave">
-          Foto do Sentinel-2{date ? ` em ${formatSceneDate(date)}` : ""}, como o olho veria. Passe o mouse num piquete para ver o NDVI do ponto.
+          Foto do Sentinel-2{date ? ` em ${formatSceneDate(date)}` : ""}, como o olho veria. Passe o mouse num módulo para ver o NDVI do ponto.
         </p>
       </section>
     );
@@ -27,7 +27,7 @@ export function NdviLegend({ layer, detail, date, className = "" }: Props) {
   const title = massa ? "Massa estimada (kg de MS por ha)" : `${def.label} · ${def.name}`;
   const tick = (v: number) => (massa ? formatThousands(massPoint(v)) : formatIndex(v));
   // Classes fixas só no NDVI (e na massa, que vem dele) com média por piquete.
-  const classes = detail === "piquete" && def.id === "ndvi";
+  const classes = detail === "módulo" && def.id === "ndvi";
 
   return (
     <section aria-label={`Legenda: ${title}`} className={`painel px-3 py-2.5 ${className}`}>

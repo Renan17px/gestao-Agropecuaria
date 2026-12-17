@@ -63,8 +63,12 @@ tempo das imagens embaixo. O código fica em `src/mapa/`.
   `VITE_VIGOR_FONTE=simulado` volta para a `MockVigorSource` (dados simulados, para testes).
   Próximo passo natural: uma Edge Function fazendo a mesma conta no servidor e gravando em `paddock_ndvi`
   (histórico longo e alertas sem depender do navegador).
-- **Camadas:** Vigor (ponto a ponto ou média do piquete, valor do ponto ao passar o mouse ou tocar), Cor
-  natural (foto da passagem, banda TCI) e Massa estimada (conta genérica a partir do NDVI, não calibrada).
+- **Camadas:** Cor natural (foto da passagem, banda TCI); índices NDVI, NDRE, MSAVI, RECI e NDMI
+  (fórmulas em `src/mapa/indices.ts`; as bandas extras B05, B8A e B11 só são baixadas quando o índice é
+  escolhido), cada um ponto a ponto ou pela média do módulo, com o valor do ponto ao passar o mouse ou
+  tocar; e Massa estimada (conta genérica a partir do NDVI, não calibrada).
+- **Nome na tela:** a interface chama os piquetes de "módulos" (pedido do renan, 17/12/2026). No código e
+  no banco continuam `paddocks`/piquete.
 - **Crédito:** os dados do Sentinel-2 são do programa Copernicus, de uso livre (inclusive comercial) com o
   crédito "contém dados Copernicus Sentinel modificados", que o mapa mostra.
 - **Lote no piquete:** vem da visão `lot_overview` (parte de rebanho). Sem ela, todos aparecem "em descanso".

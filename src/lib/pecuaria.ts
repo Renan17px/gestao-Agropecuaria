@@ -45,7 +45,7 @@ export const MOV_LABEL: Record<TipoMov, string> = {
   venda: "Venda",
   morte: "Morte",
   troca_lote: "Troca de lote",
-  troca_piquete: "Troca de piquete",
+  troca_piquete: "Troca de módulo",
   ajuste: "Ajuste",
 };
 

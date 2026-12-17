@@ -34,7 +34,7 @@ export function validatePolygon(poly: PolygonGeometry): ValidationResult {
     return {
       ok: false,
       areaHa,
-      message: `O piquete tem ${areaHa.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ha. A área mínima é 1 ha: aumente o contorno.`,
+      message: `O módulo tem ${areaHa.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ha. A área mínima é 1 ha: aumente o contorno.`,
     };
   }
   return { ok: true, areaHa };

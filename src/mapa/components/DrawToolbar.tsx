@@ -16,8 +16,8 @@ interface Props {
 export function DrawToolbar({ vertices, error, redrawing, onCenterPoint, onUndo, onCancel, onFinish, className = "" }: Props) {
   const area = vertices.length >= 3 && !findSelfIntersection(vertices) ? polygonAreaHa({ type: "Polygon", coordinates: [[...vertices, vertices[0]]] }) : null;
   return (
-    <section aria-label={redrawing ? "Redesenhar contorno" : "Desenhar piquete"} className={`painel px-4 py-3 ${className}`}>
-      <h2 className="text-[16px] font-semibold">{redrawing ? "Redesenhe o contorno" : "Desenhe o piquete"}</h2>
+    <section aria-label={redrawing ? "Redesenhar contorno" : "Desenhar módulo"} className={`painel px-4 py-3 ${className}`}>
+      <h2 className="text-[16px] font-semibold">{redrawing ? "Redesenhe o contorno" : "Desenhe o módulo"}</h2>
       <p className="mt-0.5 text-[14px] text-tinta-suave">
         Clique no mapa em cada canto da cerca. Para fechar, clique no primeiro ponto ou em Concluir.
       </p>
