@@ -58,9 +58,11 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const title = { entrar: "Entrar", cadastro: "Criar conta", esqueci: "Recuperar senha" }[mode];
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-campo-50 to-palha-100 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-black p-4">
       <div className="w-full max-w-sm">
-        <Logo className="mb-6 justify-center text-campo-900" />
+        <Link to="/" aria-label="Voltar à página inicial" className="mb-6 flex justify-center">
+          <Logo className="text-white" />
+        </Link>
         <form onSubmit={onSubmit} className="card space-y-4">
           <h1 className="text-xl font-semibold">{title}</h1>
 
@@ -95,7 +97,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           {info && <p className="rounded-lg bg-campo-50 px-3 py-2 text-sm text-campo-800">{info}</p>}
 
-          <button type="submit" className="btn-primary w-full" disabled={busy}>
+          <button type="submit" className="btn-ouro w-full disabled:cursor-not-allowed disabled:opacity-60" disabled={busy}>
             {busy ? "Aguarde..." : title}
           </button>
 
