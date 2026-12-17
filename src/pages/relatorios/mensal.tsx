@@ -148,7 +148,7 @@ export function MovimentacoesMes() {
           { label: "Entradas", valor: fmtInt(entradas), sub: `${fmtInt(conta("compra"))} compras, ${fmtInt(conta("nascimento"))} nascimentos`, tom: "pasto" },
           { label: "Saídas", valor: fmtInt(saidas), sub: `${fmtInt(conta("venda"))} vendas, ${fmtInt(conta("morte"))} mortes` },
           { label: "Saldo do rebanho", valor: `${entradas - saidas > 0 ? "+" : ""}${fmtInt(entradas - saidas)}`, tom: entradas - saidas < 0 ? "perigo" : "pasto", sub: "cabeças no ano" },
-          { label: "Trocas internas", valor: fmtInt(soma(INTERNAS.map((t) => conta(t)))), sub: "lote, módulo e ajustes" },
+          { label: "Trocas internas", valor: fmtInt(soma(INTERNAS.map((t) => conta(t)))), sub: "lote, pasto e ajustes" },
         ]}
       />
       <Panel title="Entradas menos saídas">

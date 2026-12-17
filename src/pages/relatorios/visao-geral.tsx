@@ -123,7 +123,7 @@ export function VisaoGeral() {
           <button
             className="btn-secondary btn-sm"
             onClick={() =>
-              baixarCsv(`desempenho-lotes-${hoje()}`, ["Lote", "Sistema", "Módulo", "Cabeças", "Peso médio (kg)", "GMD (kg/dia)", "Arrobas", "UA", "UA/ha", "Peso-alvo (kg)", "Saída prevista"], desempenho.map((d) => [d.l.nome, SISTEMA_LABEL[d.l.sistema], d.pad?.nome ?? "", d.s?.cabecas ?? 0, d.s?.pesoMedio ? Math.round(d.s.pesoMedio) : null, d.s?.gmd !== null && d.s?.gmd !== undefined ? Math.round(d.s.gmd * 1000) / 1000 : null, d.arr ? Math.round(d.arr * 10) / 10 : null, d.ua ? Math.round(d.ua * 10) / 10 : null, d.lotacao ? Math.round(d.lotacao * 100) / 100 : null, d.l.peso_alvo_kg, d.proj ? fmtData(d.proj.data) : ""]))
+              baixarCsv(`desempenho-lotes-${hoje()}`, ["Lote", "Sistema", "Pasto", "Cabeças", "Peso médio (kg)", "GMD (kg/dia)", "Arrobas", "UA", "UA/ha", "Peso-alvo (kg)", "Saída prevista"], desempenho.map((d) => [d.l.nome, SISTEMA_LABEL[d.l.sistema], d.pad?.nome ?? "", d.s?.cabecas ?? 0, d.s?.pesoMedio ? Math.round(d.s.pesoMedio) : null, d.s?.gmd !== null && d.s?.gmd !== undefined ? Math.round(d.s.gmd * 1000) / 1000 : null, d.arr ? Math.round(d.arr * 10) / 10 : null, d.ua ? Math.round(d.ua * 10) / 10 : null, d.lotacao ? Math.round(d.lotacao * 100) / 100 : null, d.l.peso_alvo_kg, d.proj ? fmtData(d.proj.data) : ""]))
             }
           >
             <Download className="h-3.5 w-3.5" /> CSV

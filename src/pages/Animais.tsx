@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRightLeft, Beef, Download, LogOut, Plus, Scale, Search } from "lucide-react";
+import { ArrowRightLeft, Beef, MapPinned, Download, LogOut, Plus, Scale, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byId, useFarmQuery, useLots, usePaddocks, type Animal } from "@/lib/db";
 import { fmtData, fmtKg, idade } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, SEXO_LABEL, STATUS_ANIMAL_LABEL, type StatusAnimal } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Table } from "@/components/ui";
-import { EntradaAnimaisModal, MoverAnimaisModal, SaidaModal } from "@/forms/rebanho";
+import { EntradaAnimaisModal, MoverAnimaisModal, MoverModuloModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal } from "@/forms/manejo";
 
 type Row = Animal & { ultimo_peso: number | null; ultima_pesagem: string | null };
@@ -22,7 +22,7 @@ export function Animais() {
   const [categoria, setCategoria] = useState("");
   const [modulo, setModulo] = useState("");
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [modal, setModal] = useState<null | "entrada" | "mover" | "saida" | "pesagem">(null);
+  const [modal, setModal] = useState<null | "entrada" | "mover" | "modulo" | "saida" | "pesagem">(null);
 
   const q = useFarmQuery<Row[]>("animals", async (f) => {
     const { data, error } = await supabase.from("animals").select("*").eq("farm_id", f).eq("status", status).order("brinco").limit(5000);
@@ -119,6 +119,7 @@ export function Animais() {
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-carvao px-4 py-2.5 text-sm text-cal">
           <span className="mr-auto">{selIds.length} selecionado{selIds.length > 1 ? "s" : ""}</span>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("mover")}><ArrowRightLeft className="h-3.5 w-3.5" /> Mudar de lote</button>
+          <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("modulo")}><MapPinned className="h-3.5 w-3.5" /> Mudar de módulo</button>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("saida")}><LogOut className="h-3.5 w-3.5" /> Venda ou morte</button>
           <button className="btn-sm rounded-md text-stone-400 hover:text-white" onClick={() => setSel(new Set())}>Limpar</button>
         </div>
@@ -186,6 +187,7 @@ export function Animais() {
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
+      <MoverModuloModal open={modal === "modulo"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
     </div>
   );

@@ -65,9 +65,9 @@ export function PaddockList({ paddocks, values, colors, valueLabel, trends, lots
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2 px-3 pb-2">
         <label className="relative block">
-          <span className="sr-only">Buscar módulo</span>
+          <span className="sr-only">Buscar pasto</span>
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-tinta-suave" aria-hidden />
-          <input type="search" className="campo pl-8" placeholder="Buscar módulo" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" className="campo pl-8" placeholder="Buscar pasto" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="flex items-center gap-2 text-[12px]">
           <span id="ordenar-rotulo" className="text-tinta-suave">
@@ -93,9 +93,9 @@ export function PaddockList({ paddocks, values, colors, valueLabel, trends, lots
       </div>
 
       {rows.length === 0 ? (
-        <p className="px-4 py-6 text-[14px] text-tinta-suave">Nenhum módulo com “{query}”. Confira o nome ou limpe a busca.</p>
+        <p className="px-4 py-6 text-[14px] text-tinta-suave">Nenhum pasto com “{query}”. Confira o nome ou limpe a busca.</p>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto border-t border-nevoa" aria-label="Módulos">
+        <ul className="min-h-0 flex-1 overflow-y-auto border-t border-nevoa" aria-label="Pastos">
           {rows.map((p) => {
             const v = ndvi[p.id];
             const selected = p.id === selectedId;
@@ -134,7 +134,7 @@ export function PaddockList({ paddocks, values, colors, valueLabel, trends, lots
 
 export function ListSkeleton() {
   return (
-    <div className="flex flex-col gap-0 px-4 pt-2" aria-label="Carregando módulos" role="status">
+    <div className="flex flex-col gap-0 px-4 pt-2" aria-label="Carregando pastos" role="status">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="flex flex-col gap-1.5 border-b border-nevoa py-3">
           <div className="esqueleto h-3.5 w-32" />
