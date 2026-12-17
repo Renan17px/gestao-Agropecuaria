@@ -3,11 +3,17 @@ import { Layers } from "lucide-react";
 import type { Basemap } from "./MapView";
 
 export type Layer = "vigor" | "cor" | "massa";
+export type Detail = "ponto" | "piquete";
 
 const LAYERS: Array<{ id: Layer; label: string }> = [
   { id: "vigor", label: "Vigor (NDVI)" },
   { id: "cor", label: "Cor natural" },
   { id: "massa", label: "Massa estimada" },
+];
+
+const DETAILS: Array<{ id: Detail; label: string }> = [
+  { id: "ponto", label: "Ponto a ponto" },
+  { id: "piquete", label: "Média do piquete" },
 ];
 
 const BASEMAPS: Array<{ id: Basemap; label: string }> = [
@@ -21,6 +27,12 @@ interface Props {
   basemap: Basemap;
   onBasemap(b: Basemap): void;
   compact: boolean;
+  detail: Detail;
+  onDetail(d: Detail): void;
+  /** Aviso vindo de fora (ex.: satélite não carregou). */
+  notice?: string | null;
+  /** Situação da camada escolhida (ex.: "Carregando a imagem de 12 de dezembro"). */
+  status?: string | null;
 }
 
 function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ id: T; label: string }>; value: T; onChange(v: T): void }) {
@@ -63,16 +75,9 @@ function Segmented<T extends string>({ label, options, value, onChange }: { labe
   );
 }
 
-export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, compact }: Props) {
-  const [aviso, setAviso] = useState<string | null>(null);
+export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, detail, onDetail, compact, notice, status }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!aviso) return;
-    const t = window.setTimeout(() => setAviso(null), 5000);
-    return () => window.clearTimeout(t);
-  }, [aviso]);
 
   useEffect(() => {
     if (!open) return;
@@ -86,23 +91,19 @@ export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, compact }: P
     };
   }, [open]);
 
-  const pick = (l: Layer) => {
-    if (l === "vigor") {
-      onLayer(l);
-      setAviso(null);
-      return;
-    }
-    const nome = l === "cor" ? "Cor natural" : "Massa estimada";
-    setAviso(`${nome} depende da etapa de satélite. Por enquanto o mapa mostra o vigor.`);
-  };
-
   const content = (
     <div className="flex flex-col gap-2">
-      <Segmented label="Camada do mapa" options={LAYERS} value={layer} onChange={pick} />
+      <Segmented label="Camada do mapa" options={LAYERS} value={layer} onChange={onLayer} />
+      {layer !== "cor" && <Segmented label="Como pintar os piquetes" options={DETAILS} value={detail} onChange={onDetail} />}
       <Segmented label="Fundo do mapa" options={BASEMAPS} value={basemap} onChange={onBasemap} />
-      {aviso && (
+      {status && (
         <p role="status" className="max-w-[340px] px-1 text-[12px] text-tinta-suave">
-          {aviso}
+          {status}
+        </p>
+      )}
+      {notice && (
+        <p role="alert" className="max-w-[340px] px-1 text-[12px] text-barro-texto">
+          {notice}
         </p>
       )}
     </div>

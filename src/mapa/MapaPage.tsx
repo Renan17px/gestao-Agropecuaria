@@ -7,7 +7,7 @@ import { MapView, type Basemap, type MapViewHandle } from "./components/MapView"
 import { ListSkeleton, PaddockList } from "./components/PaddockList";
 import { PaddockDetail } from "./components/PaddockDetail";
 import { PaddockForm, type FormValues } from "./components/PaddockForm";
-import { LayerSwitcher, type Layer } from "./components/LayerSwitcher";
+import { LayerSwitcher, type Detail, type Layer } from "./components/LayerSwitcher";
 import { SceneTimeline, stepScene } from "./components/SceneTimeline";
 import { NdviLegend } from "./components/NdviLegend";
 import { DrawToolbar } from "./components/DrawToolbar";
@@ -27,8 +27,9 @@ import {
 import { EXEMPLOS } from "./data/examples";
 import { boundsOf, polygonAreaHa, type PolygonGeometry, type Position } from "./geo/geometry";
 import { validatePolygon } from "./geo/validate";
-import { ndviColor } from "./ndvi";
-import { defaultSceneDate, trendAt, useScenes, useVigorSeries, type Trend } from "./vigor/useVigor";
+import { formatSceneDate, ndviColor } from "./ndvi";
+import { defaultSceneDate, trendAt, useFarmArea, useHistory, useSceneVigor, useScenes, useTrueColor, type Trend } from "./vigor/useVigor";
+import { vigorSource } from "./vigor";
 import { useMediaQuery } from "./useMediaQuery";
 
 /** Edição em andamento: desenho do contorno e depois os dados. */
@@ -55,10 +56,9 @@ export default function MapaPage() {
   // ---- dados
   const paddocksQ = usePaddocks(farmId);
   const lotsQ = usePaddockLots(farmId);
-  const scenesQ = useScenes(farmId);
   const paddocks = useMemo(() => paddocksQ.data ?? [], [paddocksQ.data]);
-  const ids = useMemo(() => paddocks.map((p) => p.id), [paddocks]);
-  const seriesQ = useVigorSeries(ids, scenesQ.data);
+  const area = useFarmArea(paddocks);
+  const scenesQ = useScenes(area);
   const savePaddock = useSavePaddock(farmId);
   const savePaddocks = useSavePaddocks(farmId);
   const deletePaddock = useDeletePaddock(farmId);
@@ -68,7 +68,20 @@ export default function MapaPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [layer, setLayer] = useState<Layer>("vigor");
-  const [basemap, setBasemap] = useState<Basemap>("claro");
+  const [detail, setDetail] = useState<Detail>("ponto");
+  const [basemap, setBasemapState] = useState<Basemap>("claro");
+  const [satNotice, setSatNotice] = useState<string | null>(null);
+  const setBasemap = (b: Basemap) => {
+    setSatNotice(null);
+    setBasemapState(b);
+  };
+  const onSatelliteError = useCallback((status: number | null) => {
+    // Volta ao fundo claro e diz o que houve (o status ajuda a achar a causa).
+    setBasemapState("claro");
+    setSatNotice(
+      `As imagens de satélite não carregaram${status ? ` (o servidor de imagens respondeu ${status})` : " (o servidor de imagens não respondeu ou bloqueou o acesso)"}. O mapa voltou ao fundo claro.`,
+    );
+  }, []);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [vertices, setVertices] = useState<Position[]>([]);
   const [drawError, setDrawError] = useState<{ msg: string; point?: Position } | null>(null);
@@ -94,23 +107,42 @@ export default function MapaPage() {
   }, [farmId]);
 
   // ---- valores na data escolhida
-  const sceneIdx = useMemo(() => scenesQ.data?.findIndex((s) => s.date === date) ?? -1, [scenesQ.data, date]);
+  const sceneQ = useSceneVigor(area, date);
+  // placeholderData mantém a data anterior na tela enquanto a nova chega
+  const scene = sceneQ.data && sceneQ.data.date === date ? sceneQ.data : undefined;
+  const sceneLoading = !!date && !!area && !scene && !sceneQ.isError;
+  const history = useHistory(area, scenesQ.data, date, scene);
+  const trueColorQ = useTrueColor(area, date, layer === "cor");
+  const grid = scene?.grid ?? null;
+  const gridIds = useMemo(() => area?.paddocks.map((p) => p.id) ?? [], [area]);
+  const effectiveDetail: Detail = grid ? detail : "piquete";
   const { ndvi, colors, trends } = useMemo(() => {
     const ndvi: Record<string, number | null> = {};
     const colors: Record<string, string> = {};
     const trends: Record<string, Trend> = {};
-    const s = seriesQ.data;
-    if (s && date && sceneIdx >= 0) {
-      for (const id of ids) {
-        const v = s[id]?.[sceneIdx];
-        if (!v) continue;
+    if (scene && date) {
+      for (const [id, v] of Object.entries(scene.stats)) {
         ndvi[id] = v.ndvi;
         colors[id] = ndviColor(v.ndvi);
-        trends[id] = trendAt(s[id], date);
+        trends[id] = trendAt(history.series[id], date);
       }
     }
     return { ndvi, colors, trends };
-  }, [seriesQ.data, ids, date, sceneIdx]);
+  }, [scene, date, history.series]);
+
+  const layerStatus = (() => {
+    const when = date ? formatSceneDate(date) : "";
+    if (layer === "cor") {
+      if (!vigorSource.getTrueColor) return "A cor natural precisa das imagens reais do satélite.";
+      if (trueColorQ.isError) return `A foto de ${when} não carregou. Confira a internet e escolha a data de novo.`;
+      if (trueColorQ.isFetching) return `Carregando a foto de ${when}…`;
+      return null;
+    }
+    if (sceneQ.isError) return `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
+    if (sceneLoading) return `Carregando a imagem de ${when}…`;
+    if (scene && !scene.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada piquete.";
+    return null;
+  })();
 
   const lots = useMemo(() => {
     const m: Record<string, PaddockLot> = {};
@@ -406,8 +438,10 @@ export default function MapaPage() {
     <PaddockDetail
       paddock={selected}
       date={date}
-      vigor={seriesQ.data?.[selected.id]?.[sceneIdx]}
-      series={seriesQ.data?.[selected.id]}
+      vigor={scene?.stats[selected.id]}
+      vigorLoading={sceneLoading}
+      series={history.series[selected.id]}
+      historyPending={history.total - history.loaded}
       trend={trends[selected.id] ?? null}
       lot={lots[selected.id]}
       onClose={() => setSelectedId(null)}
@@ -452,6 +486,9 @@ export default function MapaPage() {
     <SceneTimeline
       scenes={scenesQ.data}
       loading={scenesQ.isLoading}
+      error={scenesQ.isError ? errorMessage(scenesQ.error) : null}
+      onRetry={() => scenesQ.refetch()}
+      noArea={!area && paddocksQ.isSuccess}
       value={date}
       onChange={setDate}
       className={desktop ? "absolute right-4 bottom-4 left-[352px] z-10" : "absolute inset-x-2 bottom-2 z-20"}
@@ -468,11 +505,18 @@ export default function MapaPage() {
       hiddenId={editor?.id && editor.step === "dados" && editor.geometry !== selected?.geometria ? editor.id : null}
       onSelect={(id) => select(id)}
       basemap={basemap}
+      onSatelliteError={onSatelliteError}
       drawing={drawing}
       drawingActive={drawingActive}
       onAddVertex={addVertex}
       onFinishDrawing={finishDrawing}
       padding={padding}
+      layer={layer}
+      detail={effectiveDetail}
+      grid={grid}
+      gridIds={gridIds}
+      trueColor={layer === "cor" ? (trueColorQ.data ?? null) : null}
+      tapShowsValue={!desktop}
     />
   );
 
@@ -522,7 +566,7 @@ export default function MapaPage() {
     const expanded = sheetOpen || !!detailOrForm;
     return (
       <div className="mapa fixed inset-0 overflow-hidden bg-nevoa" data-mapa-raiz tabIndex={-1}>
-        <h1 className="sr-only">Mapa dos piquetes</h1>
+        <h1 className="sr-only">Áreas e módulos</h1>
         {map}
         {crosshair}
         {!drawingActive && (
@@ -530,13 +574,13 @@ export default function MapaPage() {
             <button type="button" className="painel btn btn-icone absolute top-2 left-2 z-20 h-11 w-11" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
               <Menu className="h-5 w-5" aria-hidden />
             </button>
-            <div className="absolute top-2 right-2 z-20">
-              <LayerSwitcher layer={layer} onLayer={setLayer} basemap={basemap} onBasemap={setBasemap} compact />
+            <div className="absolute top-2 right-2 z-30">
+              <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact notice={satNotice} status={layerStatus} />
             </div>
           </>
         )}
         {toolbar}
-        {!expanded && !drawingActive && <NdviLegend className="absolute bottom-[184px] left-2 z-10 origin-bottom-left scale-90" />}
+        {!expanded && !drawingActive && <NdviLegend layer={layer} detail={effectiveDetail} date={date} className="absolute bottom-[184px] left-2 z-10 origin-bottom-left scale-90" />}
 
         {!drawingActive && (
           <section
@@ -562,9 +606,11 @@ export default function MapaPage() {
   }
 
   // ================= computador =================
+  // O painel de camadas tem 2 linhas na cor natural e 3 nas outras (mais o aviso, se houver).
+  const detailTop = (layer === "cor" ? 112 : 158) + (layerStatus || satNotice ? 40 : 0);
   return (
     <div className="mapa fixed inset-0 overflow-hidden bg-nevoa" data-mapa-raiz tabIndex={-1}>
-      <h1 className="sr-only">Mapa dos piquetes</h1>
+      <h1 className="sr-only">Áreas e módulos</h1>
       {map}
       {crosshair}
 
@@ -580,17 +626,19 @@ export default function MapaPage() {
       </aside>
 
       <div className="absolute top-4 right-4 z-20">
-        <LayerSwitcher layer={layer} onLayer={setLayer} basemap={basemap} onBasemap={setBasemap} compact={false} />
+        <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact={false} notice={satNotice} status={layerStatus} />
       </div>
 
       {detailOrForm && (
-        <aside aria-label={editor ? "Dados do piquete" : "Detalhe do piquete"} className="painel absolute top-[112px] right-4 z-20 w-[320px] overflow-y-auto" style={{ maxHeight: "calc(100% - 112px - 140px)" }}>
+        <aside aria-label={editor ? "Dados do piquete" : "Detalhe do piquete"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
+          style={{ top: detailTop, maxHeight: `calc(100% - ${detailTop}px - 140px)` }}
+        >
           {detailOrForm}
         </aside>
       )}
 
       {toolbar}
-      <NdviLegend className="absolute bottom-[128px] left-[352px] z-10" />
+      <NdviLegend layer={layer} detail={effectiveDetail} date={date} className="absolute bottom-[128px] left-[352px] z-10" />
       {timeline}
       {dialogs}
     </div>

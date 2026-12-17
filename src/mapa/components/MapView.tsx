@@ -1,13 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Map as MLMap, Marker, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
+import { Map as MLMap, Marker, setWorkerUrl, type GeoJSONSource, type ImageSource } from "maplibre-gl";
 // O MapLibre 6 acha o worker por import.meta.url, o que quebra com o Vite: aponta à mão.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature, FeatureCollection, Polygon } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Paddock } from "../data/paddocks";
 import { boundsOf, labelPoint, type Bounds, type PolygonGeometry, type Position } from "../geo/geometry";
-import { BRASIL, FALLBACK_STYLE, MAP_STYLE_URL, SATELLITE_ATTRIBUTION, SATELLITE_TILES_URL } from "../mapConfig";
-import { NDVI_SEM_DADO, formatNdvi } from "../ndvi";
+import { BRASIL, FALLBACK_STYLE, MAP_STYLE_URL, SATELLITE_ATTRIBUTION, SATELLITE_TILES_URL, SENTINEL_ATTRIBUTION } from "../mapConfig";
+import { NDVI_SEM_DADO, estimateMass, formatNdvi, formatThousands, massPoint, ndviRampRgb } from "../ndvi";
+import { vigorSource, type TrueColorImage, type VigorGrid } from "../vigor";
+import type { Detail, Layer } from "./LayerSwitcher";
 import { prefersReducedMotion } from "../motion";
 
 export type Basemap = "claro" | "satelite";
@@ -34,17 +36,32 @@ interface Props {
   hiddenId?: string | null;
   onSelect(id: string | null): void;
   basemap: Basemap;
+  /** Chamado quando os tiles de satélite falham (status HTTP, se houver). */
+  onSatelliteError?(status: number | null): void;
   drawing: DrawState | null;
   /** true enquanto o usuário marca pontos (cliques viram vértices). */
   drawingActive: boolean;
   onAddVertex(p: Position): void;
   onFinishDrawing(): void;
   padding: { top: number; right: number; bottom: number; left: number };
+  layer: Layer;
+  /** "ponto": cada pixel com sua cor; "piquete": uma cor por piquete (média). */
+  detail: Detail;
+  /** Valores ponto a ponto da data (null se a fonte não tem). */
+  grid: VigorGrid | null;
+  /** Ids dos piquetes na ordem usada em grid.owner. */
+  gridIds: string[];
+  /** Foto em cor natural da data. */
+  trueColor: TrueColorImage | null;
+  /** Celular: tocar num ponto mostra o valor em vez de abrir o detalhe. */
+  tapShowsValue?: boolean;
 }
 
 setWorkerUrl(workerUrl);
 
 const SRC = "piquetes";
+const SRC_PIXELS = "pixels";
+const SRC_FOTO = "foto";
 const SRC_DRAW = "desenho";
 const TINTA = "#1F2A24";
 const BARRO = "#B4503A";
@@ -100,6 +117,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
   const cursor = useRef<Position | null>(null);
   const [styleReady, setStyleReady] = useState(0);
   const updateLabelsRef = useRef<() => void>(() => {});
+  const tip = useRef<HTMLDivElement | null>(null);
 
   useImperativeHandle(ref, () => ({
     fitTo(bounds, animate = false) {
@@ -149,9 +167,16 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       map.setStyle(FALLBACK_STYLE);
     };
     map.on("error", (e) => {
+      const ev = e as typeof e & { sourceId?: string; error?: { status?: number; message?: string } };
+      if (ev.sourceId === "satelite") {
+        // Tile de satélite que não veio: avisa uma vez por ativação da camada.
+        console.warn("Satélite:", ev.error?.status, ev.error?.message);
+        if (propsRef.current.basemap === "satelite") propsRef.current.onSatelliteError?.(ev.error?.status ?? null);
+        return;
+      }
       // Falha ao baixar o estilo do provedor: segue com fundo liso.
       if (!loaded) fallback();
-      else console.warn("Mapa:", e.error?.message);
+      else console.warn("Mapa:", ev.error?.message);
     });
     const timer = window.setTimeout(fallback, 8000);
 
@@ -173,7 +198,10 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       }
       const f = map.getLayer("piquetes-preenchimento") ? map.queryRenderedFeatures(e.point, { layers: ["piquetes-preenchimento"] })[0] : undefined;
       map.getCanvas().style.cursor = f ? "pointer" : "";
+      showTip(e.point, e.lngLat.lng, e.lngLat.lat);
     });
+    map.on("mouseout", () => hideTip());
+    map.on("movestart", () => hideTip());
     map.on("click", (e) => {
       const p = propsRef.current;
       if (p.drawingActive && p.drawing) {
@@ -189,6 +217,13 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
         p.onAddVertex([Math.round(e.lngLat.lng * 1e7) / 1e7, Math.round(e.lngLat.lat * 1e7) / 1e7]);
         return;
       }
+      // No toque não existe "passar o mouse": o valor do ponto aparece no toque.
+      if (showTip(e.point, e.lngLat.lng, e.lngLat.lat)) {
+        window.clearTimeout(tipTimer);
+        tipTimer = window.setTimeout(hideTip, 4000);
+        // No celular o detalhe cobriria o mapa: o toque só mostra o valor (o nome do piquete abre o detalhe).
+        if (p.tapShowsValue) return;
+      }
       const f = map.getLayer("piquetes-preenchimento") ? map.queryRenderedFeatures(e.point, { layers: ["piquetes-preenchimento"] })[0] : undefined;
       p.onSelect(f ? String(f.properties?.id) : null);
     });
@@ -199,6 +234,55 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
         p.onFinishDrawing();
       }
     });
+
+    let tipTimer = 0;
+    const hideTip = () => {
+      if (tip.current) tip.current.style.display = "none";
+    };
+    /** Mostra o valor do pixel sob o ponto. Devolve false se não há valor a mostrar. */
+    const showTip = (pt: { x: number; y: number }, lon: number, lat: number): boolean => {
+      const p = propsRef.current;
+      const el = tip.current;
+      if (!el) return false;
+      const g = p.grid;
+      const i = g && !p.drawingActive ? g.pixelAt(lon, lat) : -1;
+      const k = i >= 0 ? g!.owner[i] : 0;
+      if (!k) {
+        hideTip();
+        return false;
+      }
+      const v = g!.ndvi[i];
+      const nome = p.paddocks.find((x) => x.id === p.gridIds[k - 1])?.nome ?? "";
+      el.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "num font-semibold";
+      const sub = document.createElement("div");
+      sub.className = "text-tinta-suave";
+      if (Number.isNaN(v)) {
+        head.textContent = "Sem leitura";
+        sub.textContent = `Nuvem ou sombra · ${nome}`;
+      } else if (p.layer === "massa") {
+        head.textContent = `≈ ${formatThousands(massPoint(v))} kg MS/ha`;
+        sub.textContent = `NDVI ${formatNdvi(v)} · ${nome}`;
+      } else {
+        head.textContent = `NDVI ${formatNdvi(v)}`;
+        sub.textContent = `${nome} · ponto de ${g!.resolution} m`;
+      }
+      const sw = document.createElement("span");
+      sw.className = "mapa-dica-cor";
+      sw.style.background = Number.isNaN(v) ? NDVI_SEM_DADO : `rgb(${ndviRampRgb(v).join(" ")})`;
+      head.prepend(sw);
+      el.append(head, sub);
+      el.style.display = "block";
+      const c = map.getContainer();
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const right = pt.x + 14 + w <= c.clientWidth - 8;
+      const x = Math.max(8, Math.min(c.clientWidth - w - 8, right ? pt.x + 14 : pt.x - 14 - w));
+      const y = Math.max(8, Math.min(c.clientHeight - h - 8, pt.y - h - 10));
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      return true;
+    };
 
     const updateLabels = () => {
       for (const { el, bounds } of labels.current.values()) {
@@ -269,13 +353,20 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       const val = document.createElement("div");
       val.className = "num";
       val.style.color = "#55625A";
-      val.textContent = props.ndvi[p.id] === undefined ? "" : props.ndvi[p.id] === null ? "nuvem" : `NDVI ${formatNdvi(props.ndvi[p.id])}`;
+      const nv = props.ndvi[p.id];
+      if (props.layer === "cor" || nv === undefined) val.textContent = "";
+      else if (nv === null) val.textContent = "nuvem";
+      else if (props.layer === "massa") {
+        const m = estimateMass(nv)!;
+        val.textContent = `${formatThousands(m.min)} a ${formatThousands(m.max)} kg/ha`;
+      } else val.textContent = `NDVI ${formatNdvi(nv)}`;
+      val.hidden = !val.textContent;
       l.el.append(nome, val);
       l.el.dataset.selecionado = String(p.id === props.selectedId);
       l.el.style.visibility = p.id === props.hiddenId || props.drawingActive ? "hidden" : "";
     }
     updateLabelsRef.current();
-  }, [props.paddocks, props.ndvi, props.selectedId, props.hiddenId, props.drawingActive]);
+  }, [props.paddocks, props.ndvi, props.selectedId, props.hiddenId, props.drawingActive, props.layer]);
 
   // Cores do vigor, com transição suave ao trocar a data
   useEffect(() => {
@@ -293,13 +384,60 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
     prevSelected.current = props.selectedId;
   }, [props.selectedId, styleReady]);
 
-  // Fundo: claro ou satélite
+  // Fundo (claro ou satélite) e quanto o preenchimento dos piquetes cobre
+  const pixelMode = (props.layer === "vigor" || props.layer === "massa") && props.detail === "ponto" && !!props.grid;
   useEffect(() => {
     const map = mapRef.current;
     if (!map?.getLayer("satelite")) return;
     map.setLayoutProperty("satelite", "visibility", props.basemap === "satelite" ? "visible" : "none");
-    map.setPaintProperty("piquetes-preenchimento", "fill-opacity", props.basemap === "satelite" ? 0.62 : 0.8);
-  }, [props.basemap, styleReady]);
+    // Ponto a ponto e cor natural: o piquete vira só contorno (continua clicável).
+    const fill = pixelMode || props.layer === "cor" ? 0 : props.basemap === "satelite" ? 0.62 : 0.8;
+    map.setPaintProperty("piquetes-preenchimento", "fill-opacity", fill);
+    // Sobre foto (cor natural ou fundo de satélite) o contorno escuro some: vira claro.
+    const sobreFoto = props.layer === "cor" || (props.basemap === "satelite" && pixelMode);
+    map.setPaintProperty("piquetes-contorno", "line-color", sobreFoto ? "#FAFBF8" : TINTA);
+  }, [props.basemap, props.layer, pixelMode, styleReady]);
+
+  // Pixels de vigor / massa
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getLayer("piquetes-preenchimento")) return;
+    const g = props.grid;
+    if (!pixelMode || !g) {
+      if (map.getLayer(SRC_PIXELS)) map.setLayoutProperty(SRC_PIXELS, "visibility", "none");
+      return;
+    }
+    const url = gridToDataUrl(g);
+    const src = map.getSource(SRC_PIXELS) as ImageSource | undefined;
+    if (src) src.updateImage({ url, coordinates: g.corners });
+    else {
+      map.addSource(SRC_PIXELS, { type: "image", url, coordinates: g.corners });
+      map.addLayer(
+        { id: SRC_PIXELS, type: "raster", source: SRC_PIXELS, paint: { "raster-resampling": "nearest", "raster-fade-duration": 0, "raster-opacity": 0.92 } },
+        "piquetes-preenchimento",
+      );
+    }
+    map.setLayoutProperty(SRC_PIXELS, "visibility", "visible");
+  }, [props.grid, pixelMode, styleReady]);
+
+  // Foto em cor natural da passagem
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getLayer("piquetes-preenchimento")) return;
+    const t = props.trueColor;
+    if (props.layer !== "cor" || !t) {
+      if (map.getLayer(SRC_FOTO)) map.setLayoutProperty(SRC_FOTO, "visibility", "none");
+      return;
+    }
+    const src = map.getSource(SRC_FOTO) as ImageSource | undefined;
+    if (src) src.updateImage({ url: t.url, coordinates: t.corners });
+    else {
+      map.addSource(SRC_FOTO, { type: "image", url: t.url, coordinates: t.corners });
+      map.addLayer({ id: SRC_FOTO, type: "raster", source: SRC_FOTO, paint: { "raster-fade-duration": 0 } }, map.getLayer(SRC_PIXELS) ? SRC_PIXELS : "piquetes-preenchimento");
+    }
+    map.setLayoutProperty(SRC_FOTO, "visibility", "visible");
+  }, [props.trueColor, props.layer, styleReady]);
+
 
   // Desenho
   useEffect(() => {
@@ -346,8 +484,35 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
   }
 
   // Estilo inline: o CSS do MapLibre (fora das camadas do Tailwind) força position: relative.
-  return <div ref={container} style={{ position: "absolute", inset: 0 }} />;
+  return (
+    <>
+      <div ref={container} style={{ position: "absolute", inset: 0 }} />
+      <div ref={tip} className="mapa-dica" role="status" aria-live="off" style={{ display: "none" }} />
+    </>
+  );
 });
+
+/** Pinta a grade num PNG: cor contínua dentro dos piquetes, cinza onde a nuvem tapou, transparente fora. */
+function gridToDataUrl(g: VigorGrid): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = g.width;
+  canvas.height = g.height;
+  const ctx = canvas.getContext("2d")!;
+  const img = ctx.createImageData(g.width, g.height);
+  const d = img.data;
+  const sem = hexToRgb(NDVI_SEM_DADO);
+  for (let i = 0; i < g.owner.length; i++) {
+    if (!g.owner[i]) continue;
+    const v = g.ndvi[i];
+    const [r, gg, b] = Number.isNaN(v) ? sem : ndviRampRgb(v);
+    d[i * 4] = r;
+    d[i * 4 + 1] = gg;
+    d[i * 4 + 2] = b;
+    d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL("image/png");
+}
 
 function addLayers(map: MLMap) {
   if (!map.getSource("satelite")) {
@@ -361,7 +526,13 @@ function addLayers(map: MLMap) {
     map.addLayer({ id: "satelite", type: "raster", source: "satelite", layout: { visibility: "none" } });
   }
   if (!map.getSource(SRC)) {
-    map.addSource(SRC, { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id" });
+    map.addSource(SRC, {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+      promoteId: "id",
+      // O vigor vem das passagens do Sentinel-2: o crédito é exigência da licença Copernicus.
+      attribution: vigorSource.kind === "sentinel" ? SENTINEL_ATTRIBUTION : undefined,
+    });
     map.addLayer({
       id: "piquetes-preenchimento",
       type: "fill",
