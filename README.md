@@ -31,6 +31,20 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
   sanidade, funções `move_lot`, `move_animals`, `register_exit`, `adjust_lot_headcount` e as
   visões `stock_balance`, `lot_headcount`, `lot_overview`, `animal_last_weight`. Depende dos piquetes.
 
+- `20261217220000_notas_fiscais.sql`: notas fiscais dos donos. `fiscal_owners` (titulares por CPF e
+  estado do certificado) e `fiscal_invoices` (NF-e encontradas). Só dono e gerente leem; quem grava são
+  as Edge Functions.
+
+### Notas fiscais (Nuvem Fiscal)
+
+Edge Functions em `supabase/functions/`:
+- `nfe-titular`: cadastra o dono na Nuvem Fiscal, envia o certificado A1 (não fica no nosso banco) e liga a
+  busca automática com ciência da operação.
+- `nfe-sincronizar`: traz para o banco as NF-e novas de cada titular da fazenda.
+
+Segredos das Edge Functions: `NUVEM_FISCAL_CLIENT_ID`, `NUVEM_FISCAL_CLIENT_SECRET` e, opcionais,
+`NUVEM_FISCAL_AMBIENTE` (`producao` ou `homologacao`) e `NUVEM_FISCAL_SCOPE`.
+
 Testes de RLS (rodam numa transação e desfazem tudo; o de piquetes precisa do PostGIS):
 `psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql`.
 Testes das contas (GMD, projeção, lotação): `npm test`.

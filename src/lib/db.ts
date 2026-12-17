@@ -377,3 +377,75 @@ export const useMembers = () =>
 export function byId<T extends { id: string }>(rows: T[] | undefined): Map<string, T> {
   return new Map((rows ?? []).map((r) => [r.id, r]));
 }
+
+// ---------------------------------------------------------------------------
+// Notas fiscais dos donos (NF-e via Nuvem Fiscal)
+// ---------------------------------------------------------------------------
+export interface FiscalOwner {
+  id: string;
+  farm_id: string;
+  nome: string;
+  cpf: string;
+  status: "pendente" | "ativo" | "erro";
+  certificado_validade: string | null;
+  certificado_titular: string | null;
+  ultima_busca: string | null;
+  ultimo_erro: string | null;
+}
+
+export interface FiscalInvoice {
+  id: string;
+  owner_id: string;
+  chave_acesso: string;
+  direcao: "compra" | "venda" | "emitida";
+  numero: string | null;
+  serie: string | null;
+  natureza_operacao: string | null;
+  emitente_cpf_cnpj: string | null;
+  emitente_nome: string | null;
+  valor: number | null;
+  data_emissao: string | null;
+  resumo: boolean;
+  situacao: "autorizada" | "cancelada";
+}
+
+export const useFiscalOwners = (enabled = true) =>
+  useFarmQuery<FiscalOwner[]>(
+    "fiscal_owners",
+    (f) => supabase.from("fiscal_owners").select("id, farm_id, nome, cpf, status, certificado_validade, certificado_titular, ultima_busca, ultimo_erro").eq("farm_id", f).order("nome"),
+    [],
+    enabled,
+  );
+
+export const useFiscalInvoices = (desde: string, ate: string, enabled = true) =>
+  useFarmQuery<FiscalInvoice[]>(
+    "fiscal_invoices",
+    (f) =>
+      supabase
+        .from("fiscal_invoices")
+        .select("id, owner_id, chave_acesso, direcao, numero, serie, natureza_operacao, emitente_cpf_cnpj, emitente_nome, valor, data_emissao, resumo, situacao")
+        .eq("farm_id", f)
+        .gte("data_emissao", desde)
+        .lt("data_emissao", ate)
+        .order("data_emissao", { ascending: false })
+        .limit(2000),
+    [desde, ate],
+    enabled,
+  );
+
+/** Chama uma Edge Function e devolve a mensagem de erro em português, se houver. */
+export async function callFunction<T = unknown>(name: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    let msg = error.message;
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === "function") {
+      try {
+        const j = await ctx.json();
+        if (j?.error) msg = j.error;
+      } catch { /* sem corpo */ }
+    }
+    throw new Error(msg);
+  }
+  return data as T;
+}
