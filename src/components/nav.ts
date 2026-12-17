@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Settings,
   Stethoscope,
+  UserCog,
   Wallet,
   Wheat,
   type LucideIcon,
@@ -23,6 +24,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Só aparece para dono e gerente. */
   gestor?: boolean;
+  /** Só aparece para o administrador da plataforma. */
+  admin?: boolean;
   breve?: boolean;
 }
 
@@ -66,7 +69,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
     ],
   },
-  { items: [{ to: "/configuracoes", label: "Configurações", icon: Settings }] },
+  {
+    items: [
+      { to: "/configuracoes", label: "Configurações", icon: Settings },
+      { to: "/usuarios", label: "Usuários", icon: UserCog, admin: true },
+    ],
+  },
 ];
 
 // Mantido para quem importava a lista plana.
