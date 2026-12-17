@@ -109,7 +109,7 @@ export function LotSelect({ value, onChange, vazio = "Sem lote", rapido = true, 
   );
 }
 
-export function PaddockSelect({ value, onChange, vazio = "Sem pasto", ...rest }: Props) {
+export function PaddockSelect({ value, onChange, vazio = "Sem Pasto", ...rest }: Props) {
   const p = usePaddocks();
   return (
     <select className="input" value={value} onChange={(e) => onChange(e.target.value)} {...rest}>

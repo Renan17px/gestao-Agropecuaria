@@ -123,7 +123,7 @@ function LayerPicker({ value, onChange }: { value: Layer; onChange(l: Layer): vo
 
 const DETAILS: Array<{ id: Detail; label: string }> = [
   { id: "ponto", label: "Ponto a ponto" },
-  { id: "pasto", label: "Média do pasto" },
+  { id: "pasto", label: "Média do Pasto" },
 ];
 
 const BASEMAPS: Array<{ id: Basemap; label: string }> = [
@@ -204,7 +204,7 @@ export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, detail, onDe
   const content = (
     <div className="flex flex-col gap-2">
       <LayerPicker value={layer} onChange={onLayer} />
-      {layer !== "cor" && <Segmented label="Como pintar os pastos" options={DETAILS} value={detail} onChange={onDetail} />}
+      {layer !== "cor" && <Segmented label="Como pintar os Pastos" options={DETAILS} value={detail} onChange={onDetail} />}
       <Segmented label="Fundo do mapa" options={BASEMAPS} value={basemap} onChange={onBasemap} />
       {status && (
         <p role="status" className="max-w-[340px] px-1 text-[12px] text-tinta-suave">

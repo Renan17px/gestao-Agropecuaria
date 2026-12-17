@@ -74,7 +74,7 @@ export function LoteFicha() {
               <button className="btn-primary" onClick={() => setModal("pesagem")}><Scale className="h-4 w-4" /> Pesagem</button>
               <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
               <button className="btn-secondary" onClick={() => setModal("trato")}><Wheat className="h-4 w-4" /> Trato</button>
-              <button className="btn-secondary" onClick={() => setModal("pasto")}><Fence className="h-4 w-4" /> Mudar de pasto</button>
+              <button className="btn-secondary" onClick={() => setModal("pasto")}><Fence className="h-4 w-4" /> Mudar de Pasto</button>
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar lote"><Pencil className="h-4 w-4" /></button>
             </>
           )
@@ -87,8 +87,8 @@ export function LoteFicha() {
             <Stat label="Cabeças" value={(s?.cabecas ?? 0).toLocaleString("pt-BR")} sub={s?.semBrinco ? `${s.identificados} com brinco, ${s.semBrinco} sem` : undefined} />
             <Stat label="Peso médio" value={fmtKg(s?.pesoMedio, 0)} sub={s?.ultimaPesagem ? `pesado ${relativo(s.ultimaPesagem)}` : "sem pesagem"} />
             <Stat label="GMD do lote" value={s?.gmd !== null && s?.gmd !== undefined ? `${fmtNum(s.gmd, 3)} kg` : "—"} sub="por dia, últimas pesagens" tone={(s?.gmd ?? 0) < 0 ? "perigo" : "pasto"} />
-            <Stat label="Pasto" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem pasto"} />
-            <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "pasto sem área" : undefined} />
+            <Stat label="Pasto" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem Pasto"} />
+            <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "Pasto sem área" : undefined} />
             <Stat
               label="Saída prevista"
               value={proj ? fmtData(proj.data) : "—"}

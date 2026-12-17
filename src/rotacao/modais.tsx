@@ -402,7 +402,7 @@ export function MedicaoModal({
           <p className="text-sm text-stone-600">
             Cada medição é comparada com o NDVI do Pasto na imagem mais próxima da data. Com medições suficientes do mesmo capim, a fazenda passa a usar a própria reta em vez da genérica.
           </p>
-          <Field label="Pasto" hint={mod ? `Capim: ${mod.tipo_capim ?? "não informado (cadastre em Áreas e Pastos)"}` : undefined}>
+          <Field label="Pasto" hint={mod ? `Capim: ${mod.tipo_capim ?? "não informado (cadastre na tela Pastos)"}` : undefined}>
             <select className="input" value={paddockId} onChange={(e) => setPaddockId(e.target.value)}>
               <option value="">Escolha o Pasto</option>
               {modulos.map((m) => (

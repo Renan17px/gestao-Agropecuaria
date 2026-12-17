@@ -155,7 +155,7 @@ export function Inicio() {
               <Numero label="Cabeças" valor={totais.cabecas.toLocaleString("pt-BR")} sub={`em ${lots.data?.length ?? 0} lotes${totais.semLote ? ` · ${totais.semLote} sem lote` : ""}`} destaque />
               <Numero label="GMD médio do rebanho" valor={totais.gmd !== null ? `${fmtNum(totais.gmd, 3)} kg` : "—"} sub="ponderado pelas cabeças de cada lote" />
               <Numero label="Peso vivo total" valor={totais.peso ? `${fmtNum(totais.peso / 1000, 1)} t` : "—"} sub={totais.peso && totais.cabecas ? `${fmtKg(totais.peso / totais.cabecas, 0)} por cabeça` : "lance pesagens"} />
-              <Numero label="Arrobas no pasto" valor={arr ? `${fmtNum(arr, 0)} @` : "—"} sub={arr && cfg.preco_arroba ? `${fmtBRL(arr * cfg.preco_arroba)} a ${fmtBRL(cfg.preco_arroba)}/@` : `${fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento`} />
+              <Numero label="Arrobas no Pasto" valor={arr ? `${fmtNum(arr, 0)} @` : "—"} sub={arr && cfg.preco_arroba ? `${fmtBRL(arr * cfg.preco_arroba)} a ${fmtBRL(cfg.preco_arroba)}/@` : `${fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento`} />
             </div>
           </section>
 
@@ -206,7 +206,7 @@ export function Inicio() {
                       <span className="numero-sm text-right">{s?.cabecas ?? 0} cab.</span>
                       <span className="hidden text-right text-stone-600 sm:block">{fmtKg(s?.pesoMedio, 0)}</span>
                       <span className={`hidden text-right sm:block ${(s?.gmd ?? 0) < 0 ? "text-red-700" : "text-stone-600"}`}>{s?.gmd !== null && s?.gmd !== undefined ? `${fmtNum(s.gmd, 2)} kg/d` : "—"}</span>
-                      <span className="col-span-2 truncate text-stone-500 sm:col-span-1 sm:text-right">{pad ? `${pad.nome}${l.paddock_desde ? `, ${diasEntre(l.paddock_desde, hoje())} dias` : ""}` : "sem pasto"}</span>
+                      <span className="col-span-2 truncate text-stone-500 sm:col-span-1 sm:text-right">{pad ? `${pad.nome}${l.paddock_desde ? `, ${diasEntre(l.paddock_desde, hoje())} dias` : ""}` : "sem Pasto"}</span>
                     </Link>
                   </li>
                 );

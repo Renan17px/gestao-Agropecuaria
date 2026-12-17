@@ -43,7 +43,7 @@ export function Animais() {
 
   const lotMap = byId(lots.data);
   const paddockMap = byId(paddocks.data);
-  // O animal está no módulo onde o lote dele está.
+  // O animal está no Pasto onde o lote dele está.
   const moduloDe = (a: Animal) => {
     const pid = a.lot_id ? lotMap.get(a.lot_id)?.paddock_id : null;
     return pid ? paddockMap.get(pid) ?? null : null;
@@ -70,7 +70,7 @@ export function Animais() {
   function exportar() {
     baixarCsv(
       `animais-${status}`,
-      ["Brinco", "Nome", "Sexo", "Categoria", "Raça", "Nascimento", "Lote", "Módulo", "Último peso (kg)", "Data da pesagem", "Entrada", "Status"],
+      ["Brinco", "Nome", "Sexo", "Categoria", "Raça", "Nascimento", "Lote", "Pasto", "Último peso (kg)", "Data da pesagem", "Entrada", "Status"],
       rows.map((a) => [a.brinco, a.nome, SEXO_LABEL[a.sexo], CATEGORIA_LABEL[a.categoria], a.raca, fmtData(a.nascimento), a.lot_id ? lotMap.get(a.lot_id)?.nome : "", moduloDe(a)?.nome ?? "", a.ultimo_peso, fmtData(a.ultima_pesagem), fmtData(a.data_entrada), STATUS_ANIMAL_LABEL[a.status]]),
     );
   }
@@ -100,9 +100,9 @@ export function Animais() {
           {lots.data?.filter((l) => l.ativo).map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
         </select>
         {modulosComAnimais.length > 0 && (
-          <select className="input w-auto" value={modulo} onChange={(e) => setModulo(e.target.value)} aria-label="Filtrar por módulo">
-            <option value="">Todos os módulos</option>
-            <option value="-">Fora de módulo</option>
+          <select className="input w-auto" value={modulo} onChange={(e) => setModulo(e.target.value)} aria-label="Filtrar por Pasto">
+            <option value="">Todos os Pastos</option>
+            <option value="-">Fora de Pasto</option>
             {modulosComAnimais.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
           </select>
         )}
@@ -119,7 +119,7 @@ export function Animais() {
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-carvao px-4 py-2.5 text-sm text-cal">
           <span className="mr-auto">{selIds.length} selecionado{selIds.length > 1 ? "s" : ""}</span>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("mover")}><ArrowRightLeft className="h-3.5 w-3.5" /> Mudar de lote</button>
-          <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("modulo")}><MapPinned className="h-3.5 w-3.5" /> Mudar de módulo</button>
+          <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("modulo")}><MapPinned className="h-3.5 w-3.5" /> Mudar de Pasto</button>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("saida")}><LogOut className="h-3.5 w-3.5" /> Venda ou morte</button>
           <button className="btn-sm rounded-md text-stone-400 hover:text-white" onClick={() => setSel(new Set())}>Limpar</button>
         </div>
@@ -143,7 +143,7 @@ export function Animais() {
                 <th className="hidden sm:table-cell">Raça</th>
                 <th className="hidden md:table-cell">Idade</th>
                 <th>Lote</th>
-                <th className="hidden sm:table-cell">Módulo</th>
+                <th className="hidden sm:table-cell">Pasto</th>
                 <th className="num">Último peso</th>
                 <th className="num hidden md:table-cell">Pesado em</th>
               </tr>

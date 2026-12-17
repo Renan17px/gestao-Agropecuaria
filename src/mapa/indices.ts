@@ -70,7 +70,7 @@ export const INDICES: Record<IndexId, IndexDef> = {
     label: "NDRE",
     name: "Clorofila e nitrogênio",
     group: "vegetacao",
-    hint: "Clorofila e nitrogênio. Continua separando o pasto denso quando o NDVI já está no máximo.",
+    hint: "Clorofila e nitrogênio. Continua separando o Pasto denso quando o NDVI já está no máximo.",
     bands: ["nir08", "rededge1"],
     calc: (b) => nd(b.nir08, b.rededge1),
     min: 0.05,
@@ -85,7 +85,7 @@ export const INDICES: Record<IndexId, IndexDef> = {
     label: "MSAVI",
     name: "Vigor sem o solo",
     group: "vegetacao",
-    hint: "Vigor descontando o solo exposto. Melhor em pasto ralo, rebrota ou reforma.",
+    hint: "Vigor descontando o solo exposto. Melhor em Pasto ralo, rebrota ou reforma.",
     bands: ["red", "nir"],
     calc: (b) => {
       const n = b.nir;
@@ -120,7 +120,7 @@ export const INDICES: Record<IndexId, IndexDef> = {
     label: "NDMI",
     name: "Umidade da folha",
     group: "umidade",
-    hint: "Água nas folhas. Mostra o estresse por falta de chuva antes de o pasto secar.",
+    hint: "Água nas folhas. Mostra o estresse por falta de chuva antes de o Pasto secar.",
     bands: ["nir", "swir16"],
     calc: (b) => nd(b.nir, b.swir16),
     min: -0.2,

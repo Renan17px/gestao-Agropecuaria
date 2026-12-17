@@ -140,7 +140,7 @@ function TarefaModal({ open, onClose, task }: { open: boolean; onClose: () => vo
         <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar tarefa</button>
       </>}>
       <div className="space-y-3">
-        <Field label="O que fazer"><input className="input" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Consertar a cerca do pasto 4" /></Field>
+        <Field label="O que fazer"><input className="input" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Consertar a cerca do Pasto 4" /></Field>
         <Field label="Detalhes"><textarea className="input" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
         <Grid>
           <Field label="Para quando"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
