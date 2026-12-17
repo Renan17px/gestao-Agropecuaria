@@ -1,4 +1,5 @@
-import { NDVI_CLASSES, NDVI_SEM_DADO, RAMP_MAX, RAMP_MIN, formatSceneDate, formatThousands, massPoint, rampGradient } from "../ndvi";
+import { NDVI_CLASSES, NDVI_SEM_DADO, formatSceneDate, formatThousands, massPoint } from "../ndvi";
+import { INDICES, formatIndex, indexGradient } from "../indices";
 import type { Detail, Layer } from "./LayerSwitcher";
 
 interface Props {
@@ -7,12 +8,6 @@ interface Props {
   detail: Detail;
   date: string | null;
   className?: string;
-}
-
-const TICKS = [0.3, 0.45, 0.6, 0.75];
-
-function tickLabel(v: number, layer: Layer) {
-  return layer === "massa" ? formatThousands(massPoint(v)) : v.toFixed(2).replace(".", ",");
 }
 
 export function NdviLegend({ layer, detail, date, className = "" }: Props) {
@@ -27,25 +22,17 @@ export function NdviLegend({ layer, detail, date, className = "" }: Props) {
     );
   }
 
-  const title = layer === "massa" ? "Massa estimada (kg de MS por ha)" : "Vigor (NDVI)";
+  const massa = layer === "massa";
+  const def = INDICES[massa ? "ndvi" : layer];
+  const title = massa ? "Massa estimada (kg de MS por ha)" : `${def.label} · ${def.name}`;
+  const tick = (v: number) => (massa ? formatThousands(massPoint(v)) : formatIndex(v));
+  // Classes fixas só no NDVI (e na massa, que vem dele) com média por piquete.
+  const classes = detail === "piquete" && def.id === "ndvi";
+
   return (
     <section aria-label={`Legenda: ${title}`} className={`painel px-3 py-2.5 ${className}`}>
       <h2 className="text-[12px] font-semibold">{title}</h2>
-      {detail === "ponto" ? (
-        <>
-          <div className="mt-1.5 h-2.5 w-[228px] rounded-sm" style={{ background: rampGradient() }} aria-hidden />
-          <div className="num relative mt-1 h-4 w-[228px] text-[12px] text-tinta-suave" aria-hidden>
-            {TICKS.map((t) => (
-              <span key={t} className="absolute -translate-x-1/2" style={{ left: `${((t - RAMP_MIN) / (RAMP_MAX - RAMP_MIN)) * 100}%` }}>
-                {tickLabel(t, layer)}
-              </span>
-            ))}
-          </div>
-          <p className="sr-only">
-            Escala contínua, do marrom (baixo) ao verde escuro (alto). Marcas em {TICKS.map((t) => tickLabel(t, layer)).join(", ")}.
-          </p>
-        </>
-      ) : (
+      {classes ? (
         <>
           <ul className="mt-1.5 flex gap-0.5" aria-label="Classes">
             {NDVI_CLASSES.map((c) => (
@@ -59,11 +46,29 @@ export function NdviLegend({ layer, detail, date, className = "" }: Props) {
           </ul>
           <div className="num mt-1 flex w-[228px] justify-between text-[12px] text-tinta-suave" aria-hidden>
             <span>baixo</span>
-            {TICKS.map((t) => (
-              <span key={t}>{tickLabel(t, layer)}</span>
+            {def.ticks.map((t) => (
+              <span key={t}>{tick(t)}</span>
             ))}
             <span>alto</span>
           </div>
+        </>
+      ) : (
+        <>
+          <div className="mt-1.5 h-2.5 w-[228px] rounded-sm" style={{ background: indexGradient(def) }} aria-hidden />
+          <div className="num relative mt-1 h-4 w-[228px] text-[12px] text-tinta-suave" aria-hidden>
+            {def.ticks.map((t) => (
+              <span key={t} className="absolute -translate-x-1/2" style={{ left: `${((t - def.min) / (def.max - def.min)) * 100}%` }}>
+                {tick(t)}
+              </span>
+            ))}
+          </div>
+          <div className="mt-0.5 flex w-[228px] justify-between text-[12px] text-tinta-suave" aria-hidden>
+            <span>{def.low}</span>
+            <span>{def.high}</span>
+          </div>
+          <p className="sr-only">
+            Escala contínua de {def.low} a {def.high}. Marcas em {def.ticks.map(tick).join(", ")}.
+          </p>
         </>
       )}
       <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-tinta-suave">

@@ -3,6 +3,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { vigorSource, type FarmArea, type PaddockStat, type Scene, type SceneVigor } from "./index";
 import { CLEAN_PCT, daysBetween } from "../ndvi";
 import type { Paddock } from "../data/paddocks";
+import type { IndexId } from "../indices";
 
 /** Hash FNV-1a curto, para a chave da área mudar quando um contorno muda. */
 function hash(text: string): string {
@@ -73,12 +74,12 @@ export function useScenes(area: FarmArea | null) {
   return q;
 }
 
-/** Vigor de todos os piquetes na data, ponto a ponto quando a fonte permite. */
-export function useSceneVigor(area: FarmArea | null, date: string | null) {
+/** Um índice (NDVI por padrão) em todos os piquetes na data, ponto a ponto quando a fonte permite. */
+export function useSceneVigor(area: FarmArea | null, date: string | null, index: IndexId = "ndvi", enabled = true) {
   return useQuery({
-    queryKey: ["vigor-cena", vigorSource.kind, area?.key, date, "detalhe"],
-    queryFn: ({ signal }) => vigorSource.getSceneVigor(area!, date!, "detalhe", signal),
-    enabled: !!area && !!date,
+    queryKey: ["vigor-cena", vigorSource.kind, area?.key, date, "detalhe", index],
+    queryFn: ({ signal }) => vigorSource.getSceneVigor(area!, date!, "detalhe", index, signal),
+    enabled: enabled && !!area && !!date,
     staleTime: Infinity,
     gcTime: 15 * 60_000,
     retry: 1,
@@ -121,8 +122,8 @@ export function useHistory(area: FarmArea | null, scenes: Scene[] | undefined, d
 
   const results = useQueries({
     queries: dates.map((d) => ({
-      queryKey: ["vigor-cena", vigorSource.kind, area?.key, d, "resumo"],
-      queryFn: ({ signal }: { signal: AbortSignal }) => vigorSource.getSceneVigor(area!, d, "resumo", signal),
+      queryKey: ["vigor-cena", vigorSource.kind, area?.key, d, "resumo", "ndvi"],
+      queryFn: ({ signal }: { signal: AbortSignal }) => vigorSource.getSceneVigor(area!, d, "resumo", "ndvi", signal),
       enabled: !!area,
       staleTime: Infinity,
       gcTime: 15 * 60_000,
@@ -139,7 +140,7 @@ export function useHistory(area: FarmArea | null, scenes: Scene[] | undefined, d
     results.forEach((r, i) => r.data && points.push({ date: dates[i], stats: r.data.stats }));
     if (current && date && !points.some((p) => p.date === date)) points.push({ date, stats: current.stats });
     points.sort((a, b) => a.date.localeCompare(b.date));
-    for (const p of area.paddocks) out[p.id] = points.map((pt) => ({ date: pt.date, ndvi: pt.stats[p.id]?.ndvi ?? null, validPct: pt.stats[p.id]?.validPct ?? 0 }));
+    for (const p of area.paddocks) out[p.id] = points.map((pt) => ({ date: pt.date, ndvi: pt.stats[p.id]?.value ?? null, validPct: pt.stats[p.id]?.validPct ?? 0 }));
     return out;
     // results muda de identidade a cada render; `loaded` resume o que importa
     // eslint-disable-next-line react-hooks/exhaustive-deps

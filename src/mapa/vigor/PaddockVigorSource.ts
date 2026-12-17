@@ -12,6 +12,7 @@
  * As telas não mudam.
  */
 import type { PolygonGeometry, Position } from "../geo/geometry";
+import type { IndexId } from "../indices";
 
 /** Área da fazenda: os piquetes que entram na conta. */
 export interface FarmArea {
@@ -30,10 +31,10 @@ export interface Scene {
   estimated?: boolean;
 }
 
-/** Vigor de um piquete numa passagem. */
+/** Média de um índice num piquete, numa passagem. */
 export interface PaddockStat {
-  /** NDVI médio do piquete, de -1 a 1. null quando a nuvem não deixou medir. */
-  ndvi: number | null;
+  /** Valor médio do índice no piquete. null quando a nuvem não deixou medir. */
+  value: number | null;
   /** Porcentagem de pixels válidos dentro do piquete, 0 a 100. */
   validPct: number;
 }
@@ -42,8 +43,8 @@ export interface PaddockStat {
 export interface VigorGrid {
   width: number;
   height: number;
-  /** NDVI de cada pixel, linha a linha de cima para baixo. NaN = sem leitura (nuvem, sombra, fora da imagem). */
-  ndvi: Float32Array;
+  /** Valor do índice em cada pixel, linha a linha de cima para baixo. NaN = sem leitura (nuvem, sombra, fora da imagem). */
+  values: Float32Array;
   /** Para cada pixel: posição do piquete em FarmArea.paddocks + 1; 0 = fora dos piquetes. */
   owner: Uint16Array;
   /** Cantos em lon/lat na ordem do MapLibre: superior esquerdo, superior direito, inferior direito, inferior esquerdo. */
@@ -56,6 +57,7 @@ export interface VigorGrid {
 
 export interface SceneVigor {
   date: string;
+  index: IndexId;
   stats: Record<string, PaddockStat>;
   /** null quando a fonte não tem valores ponto a ponto (dados simulados). */
   grid: VigorGrid | null;
@@ -80,8 +82,8 @@ export interface PaddockVigorSource {
    * estimativas por valores medidos). Chama onScene a cada passagem conferida.
    */
   refineScenes?(area: FarmArea, scenes: Scene[], onScene: (date: string, validPct: number) => void, signal?: AbortSignal): Promise<void>;
-  /** Vigor de todos os piquetes numa passagem. */
-  getSceneVigor(area: FarmArea, date: string, quality: Quality, signal?: AbortSignal): Promise<SceneVigor>;
+  /** Um índice (NDVI por padrão) em todos os piquetes numa passagem. */
+  getSceneVigor(area: FarmArea, date: string, quality: Quality, index?: IndexId, signal?: AbortSignal): Promise<SceneVigor>;
   /** Foto em cor natural da passagem (null se a fonte não tem foto). */
   getTrueColor?(area: FarmArea, date: string, signal?: AbortSignal): Promise<TrueColorImage | null>;
 }

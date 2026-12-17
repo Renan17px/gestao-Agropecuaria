@@ -12,11 +12,12 @@
  */
 import proj4 from "proj4";
 import type { PolygonGeometry } from "../geo/geometry";
+import { INDICES, type Band, type IndexId } from "../indices";
 import { todayIso } from "../ndvi";
 import { cacheGet, cacheSet } from "../satelite/cache";
 import { openLevel, readWindow, readWindowRgb, type CogLevel } from "../satelite/cog";
 import {
-  computeNdvi,
+  computeIndex,
   paddockStats,
   pixelIndex,
   rasterizePaddocks,
@@ -114,6 +115,29 @@ function utmWindow(level: CogLevel, win: PixWin): UtmWindow {
   };
 }
 
+/**
+ * Lê um arquivo na grade `win`: abre o nível mais próximo da resolução da grade
+ * e encaixa cada pixel da grade no pixel do arquivo que contém o seu centro.
+ * Serve para bandas de 20 m (B05, B8A, B11) e para a SCL numa grade de 10 m.
+ */
+async function readOnGrid(href: string, win: UtmWindow, signal?: AbortSignal): Promise<ArrayLike<number>> {
+  const lvl = await openLevel(href, win.res, signal);
+  const src = fullWindow([win.x0, win.y0 - win.height * win.res, win.x0 + win.width * win.res, win.y0], lvl);
+  const data = await readPadded(lvl, src, signal);
+  const sw = src.right - src.left;
+  const sh = src.bottom - src.top;
+  if (Math.abs(lvl.res - win.res) < 1e-6 && sw === win.width && sh === win.height) return data;
+  const colMap = new Int32Array(win.width);
+  for (let col = 0; col < win.width; col++)
+    colMap[col] = Math.min(sw - 1, Math.max(0, Math.floor((win.x0 + (col + 0.5) * win.res - lvl.originX) / lvl.res) - src.left));
+  const out = new Uint16Array(win.width * win.height);
+  for (let row = 0; row < win.height; row++) {
+    const r = Math.min(sh - 1, Math.max(0, Math.floor((lvl.originY - (win.y0 - (row + 0.5) * win.res)) / lvl.res) - src.top));
+    for (let col = 0; col < win.width; col++) out[row * win.width + col] = data[r * sw + colMap[col]];
+  }
+  return out;
+}
+
 const RESOLUTIONS = [10, 20, 40, 80, 160];
 
 /** Resolução de "detalhe": a mais fina que deixa a janela com até ~640 pixels de lado. */
@@ -128,14 +152,14 @@ function summaryRes(minAreaM2: number, sizeM: number): number {
   return ok.length ? ok[ok.length - 1] : fine;
 }
 
-interface CachedNdvi {
-  v: 1;
+interface CachedIndex {
+  v: 2;
   x0: number;
   y0: number;
   width: number;
   height: number;
   res: number;
-  ndvi: Float32Array;
+  values: Float32Array;
 }
 
 interface CachedRgb {
@@ -239,8 +263,9 @@ export class SentinelVigorSource implements PaddockVigorSource {
     return pct;
   }
 
-  async getSceneVigor(area: FarmArea, date: string, quality: Quality, signal?: AbortSignal): Promise<SceneVigor> {
+  async getSceneVigor(area: FarmArea, date: string, quality: Quality, index: IndexId = "ndvi", signal?: AbortSignal): Promise<SceneVigor> {
     const it = this.item(area, date);
+    const def = INDICES[index];
     const { polys } = this.geometry(area);
     const proj = projectionFor(it.epsg);
     const bounds = utmBounds(polys, proj, 0);
@@ -248,46 +273,39 @@ export class SentinelVigorSource implements PaddockVigorSource {
     const minArea = Math.min(...area.paddocks.map((p) => polyAreaM2(p.geometria, proj)));
     const res = quality === "detalhe" ? detailRes(size) : summaryRes(minArea, size);
 
-    const key = `ndvi|${it.id}|${area.key}|${res}`;
-    let c = await cacheGet<CachedNdvi>(key);
-    if (!c || c.v !== 1) {
-      const [red, nir] = await Promise.all([openLevel(it.red, res, signal), openLevel(it.nir, res, signal)]);
-      const pw = fullWindow(bounds, red);
-      const win = utmWindow(red, pw);
-      const sclLvl = await openLevel(it.scl, Math.max(20, red.res), signal);
-      // Janela da SCL que cobre a mesma área (a SCL tem pixel de 20 m ou mais).
-      const sclWin = fullWindow([win.x0, win.y0 - win.height * win.res, win.x0 + win.width * win.res, win.y0], sclLvl);
-      const [r, n, s] = await Promise.all([readPadded(red, pw, signal), readPadded(nir, pw, signal), readPadded(sclLvl, sclWin, signal)]);
-      const sw = sclWin.right - sclWin.left;
-      const sh = sclWin.bottom - sclWin.top;
-      const colMap = new Int32Array(win.width);
-      const rowMap = new Int32Array(win.height);
-      for (let col = 0; col < win.width; col++)
-        colMap[col] = Math.min(sw - 1, Math.max(0, Math.floor((win.x0 + (col + 0.5) * win.res - sclLvl.originX) / sclLvl.res) - sclWin.left));
-      for (let row = 0; row < win.height; row++)
-        rowMap[row] = Math.min(sh - 1, Math.max(0, Math.floor((sclLvl.originY - (win.y0 - (row + 0.5) * win.res)) / sclLvl.res) - sclWin.top));
-      const ndvi = computeNdvi(r, n, (i) => s[rowMap[(i / win.width) | 0] * sw + colMap[i % win.width]], it.scale);
-      c = { v: 1, x0: win.x0, y0: win.y0, width: win.width, height: win.height, res: win.res, ndvi };
+    const key = `indice|${index}|${it.id}|${area.key}|${res}`;
+    let c = await cacheGet<CachedIndex>(key);
+    if (!c || c.v !== 2) {
+      const missing = def.bands.filter((b) => !it.bands[b]);
+      if (missing.length) throw new Error(`Esta passagem não tem a banda necessária para o ${def.label}`);
+      // A grade sai da banda vermelha (10 m); as bandas de 20 m e a SCL são lidas e
+      // encaixadas pixel a pixel (vizinho mais próximo).
+      const red = await openLevel(it.bands.red!, res, signal);
+      const win = utmWindow(red, fullWindow(bounds, red));
+      const [scl, ...vals] = await Promise.all([readOnGrid(it.scl, win, signal), ...def.bands.map((b) => readOnGrid(it.bands[b]!, win, signal))]);
+      const bands = Object.fromEntries(def.bands.map((b, i) => [b, vals[i]])) as Record<Band, ArrayLike<number>>;
+      const values = computeIndex(bands, def.calc, (i) => scl[i], it.scale);
+      c = { v: 2, x0: win.x0, y0: win.y0, width: win.width, height: win.height, res: win.res, values };
       void cacheSet(key, c);
     }
 
     const win: UtmWindow = { x0: c.x0, y0: c.y0, width: c.width, height: c.height, res: c.res };
     const owner = rasterizePaddocks(polys, proj, win);
-    const stats = paddockStats(c.ndvi, owner, area.paddocks.length);
+    const stats = paddockStats(c.values, owner, area.paddocks.length);
     const out: Record<string, PaddockStat> = {};
     area.paddocks.forEach((p, k) => {
-      out[p.id] = { ndvi: stats[k].ndvi, validPct: stats[k].validPct };
+      out[p.id] = { value: stats[k].value, validPct: stats[k].validPct };
     });
     const grid: VigorGrid = {
       width: c.width,
       height: c.height,
-      ndvi: c.ndvi,
+      values: c.values,
       owner,
       corners: windowCorners(win, proj),
       resolution: Math.round(c.res),
       pixelAt: (lon, lat) => pixelIndex(win, proj, lon, lat),
     };
-    return { date, stats: out, grid };
+    return { date, index, stats: out, grid };
   }
 
   async getTrueColor(area: FarmArea, date: string, signal?: AbortSignal): Promise<TrueColorImage | null> {

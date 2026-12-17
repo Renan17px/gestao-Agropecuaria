@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeNdvi, paddockStats, pixelIndex, rasterizePaddocks, validPctFromScl, type Projection, type UtmWindow } from "./grid";
+import { computeIndex, computeNdvi, paddockStats, pixelIndex, rasterizePaddocks, validPctFromScl, type Projection, type UtmWindow } from "./grid";
 import { pickPerDay, type S2Item } from "./stac";
 import type { PolygonGeometry } from "../geo/geometry";
 
@@ -53,9 +53,9 @@ describe("computeNdvi e médias", () => {
     const ndvi = new Float32Array([0.6, 0.8, NaN, NaN, NaN, NaN, NaN, NaN, 0.5]);
     const owner = new Uint16Array([1, 1, 1, 1, 2, 2, 2, 2, 2]);
     const [a, b] = paddockStats(ndvi, owner, 2);
-    expect(a.ndvi).toBeCloseTo(0.7, 3);
+    expect(a.value).toBeCloseTo(0.7, 3);
     expect(a.validPct).toBe(50);
-    expect(b.ndvi).toBeNull();
+    expect(b.value).toBeNull();
     expect(b.validPct).toBe(20); // 1 de 5: pouco para representar o piquete
   });
 
@@ -70,8 +70,16 @@ describe("computeNdvi e médias", () => {
   });
 });
 
+describe("computeIndex", () => {
+  it("aplica a fórmula do índice com várias bandas", () => {
+    // NDMI = (B08 - B11) / (B08 + B11): 0,30 e 0,15 de refletância dão 1/3
+    const v = computeIndex({ nir: [4000], swir16: [2500] }, (b) => (b.nir - b.swir16) / (b.nir + b.swir16), () => 4);
+    expect(v[0]).toBeCloseTo(1 / 3, 5);
+  });
+});
+
 describe("pickPerDay", () => {
-  const base = { epsg: 32720, red: "", nir: "", scl: "", visual: "" };
+  const base = { epsg: 32720, bands: {}, scl: "", visual: "" };
   it("fica com o bloco que cobre a fazenda e, empatado, com menos nuvem", () => {
     const farm: [number, number, number, number] = [-59.9, -6.9, -59.8, -6.8];
     const items: S2Item[] = [

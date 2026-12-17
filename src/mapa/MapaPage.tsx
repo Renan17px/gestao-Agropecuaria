@@ -27,7 +27,8 @@ import {
 import { EXEMPLOS } from "./data/examples";
 import { boundsOf, polygonAreaHa, type PolygonGeometry, type Position } from "./geo/geometry";
 import { validatePolygon } from "./geo/validate";
-import { formatSceneDate, ndviColor } from "./ndvi";
+import { NDVI_SEM_DADO, formatSceneDate, ndviColor } from "./ndvi";
+import { INDICES, indexColor, type IndexId } from "./indices";
 import { defaultSceneDate, trendAt, useFarmArea, useHistory, useSceneVigor, useScenes, useTrueColor, type Trend } from "./vigor/useVigor";
 import { vigorSource } from "./vigor";
 import { useMediaQuery } from "./useMediaQuery";
@@ -67,7 +68,7 @@ export default function MapaPage() {
   // ---- estado da tela (único para mapa, lista e detalhe)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
-  const [layer, setLayer] = useState<Layer>("vigor");
+  const [layer, setLayer] = useState<Layer>("ndvi");
   const [detail, setDetail] = useState<Detail>("ponto");
   const [basemap, setBasemapState] = useState<Basemap>("claro");
   const [satNotice, setSatNotice] = useState<string | null>(null);
@@ -107,28 +108,38 @@ export default function MapaPage() {
   }, [farmId]);
 
   // ---- valores na data escolhida
+  // O NDVI sempre carrega (lista, tendência, massa, detalhe); outro índice só quando escolhido.
+  const indexId: IndexId = layer === "cor" || layer === "massa" ? "ndvi" : layer;
+  const indexDef = INDICES[indexId];
   const sceneQ = useSceneVigor(area, date);
+  const indexQ = useSceneVigor(area, date, indexId, indexId !== "ndvi");
   // placeholderData mantém a data anterior na tela enquanto a nova chega
   const scene = sceneQ.data && sceneQ.data.date === date ? sceneQ.data : undefined;
   const sceneLoading = !!date && !!area && !scene && !sceneQ.isError;
+  const shownQ = indexId === "ndvi" ? sceneQ : indexQ;
+  const shown = shownQ.data && shownQ.data.date === date && shownQ.data.index === indexId ? shownQ.data : undefined;
+  const shownLoading = !!date && !!area && !shown && !shownQ.isError;
   const history = useHistory(area, scenesQ.data, date, scene);
   const trueColorQ = useTrueColor(area, date, layer === "cor");
-  const grid = scene?.grid ?? null;
+  // Na cor natural o valor no mouse é o NDVI.
+  const grid = (layer === "cor" ? scene?.grid : shown?.grid) ?? null;
   const gridIds = useMemo(() => area?.paddocks.map((p) => p.id) ?? [], [area]);
   const effectiveDetail: Detail = grid ? detail : "piquete";
-  const { ndvi, colors, trends } = useMemo(() => {
-    const ndvi: Record<string, number | null> = {};
+  const { values, colors, trends } = useMemo(() => {
+    const values: Record<string, number | null> = {};
     const colors: Record<string, string> = {};
     const trends: Record<string, Trend> = {};
-    if (scene && date) {
-      for (const [id, v] of Object.entries(scene.stats)) {
-        ndvi[id] = v.ndvi;
-        colors[id] = ndviColor(v.ndvi);
-        trends[id] = trendAt(history.series[id], date);
+    if (shown && date) {
+      for (const [id, v] of Object.entries(shown.stats)) {
+        values[id] = v.value;
+        // NDVI e massa por classes; os outros índices pela escala contínua
+        colors[id] = indexId === "ndvi" ? ndviColor(v.value) : indexColor(indexDef, v.value, NDVI_SEM_DADO);
+        // A tendência usa o histórico do NDVI
+        if (indexId === "ndvi") trends[id] = trendAt(history.series[id], date);
       }
     }
-    return { ndvi, colors, trends };
-  }, [scene, date, history.series]);
+    return { values, colors, trends };
+  }, [shown, date, history.series, indexId, indexDef]);
 
   const layerStatus = (() => {
     const when = date ? formatSceneDate(date) : "";
@@ -138,9 +149,12 @@ export default function MapaPage() {
       if (trueColorQ.isFetching) return `Carregando a foto de ${when}…`;
       return null;
     }
-    if (sceneQ.isError) return `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
-    if (sceneLoading) return `Carregando a imagem de ${when}…`;
-    if (scene && !scene.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada piquete.";
+    if (shownQ.isError) {
+      const msg = shownQ.error instanceof Error ? shownQ.error.message : "";
+      return msg.startsWith("Os outros índices") || msg.startsWith("Esta passagem") ? `${msg}.` : `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
+    }
+    if (shownLoading) return `Carregando o ${indexDef.label} de ${when}…`;
+    if (shown && !shown.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada piquete.";
     return null;
   })();
 
@@ -367,7 +381,7 @@ export default function MapaPage() {
         </div>
       );
     }
-    return <PaddockList paddocks={paddocks} ndvi={ndvi} trends={trends} lots={lots} selectedId={selectedId} onSelect={(id) => select(id, true)} />;
+    return <PaddockList paddocks={paddocks} values={values} colors={colors} valueLabel={indexDef.label} trends={trends} lots={lots} selectedId={selectedId} onSelect={(id) => select(id, true)} />;
   })();
 
   const listFooter =
@@ -439,6 +453,7 @@ export default function MapaPage() {
       paddock={selected}
       date={date}
       vigor={scene?.stats[selected.id]}
+      index={indexId === "ndvi" ? null : { def: indexDef, value: shown?.stats[selected.id]?.value, loading: shownLoading }}
       vigorLoading={sceneLoading}
       series={history.series[selected.id]}
       historyPending={history.total - history.loaded}
@@ -500,7 +515,7 @@ export default function MapaPage() {
       ref={mapRef}
       paddocks={paddocks}
       colors={colors}
-      ndvi={ndvi}
+      values={values}
       selectedId={selectedId}
       hiddenId={editor?.id && editor.step === "dados" && editor.geometry !== selected?.geometria ? editor.id : null}
       onSelect={(id) => select(id)}
@@ -625,7 +640,7 @@ export default function MapaPage() {
         {listFooter}
       </aside>
 
-      <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 right-4 z-30">
         <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact={false} notice={satNotice} status={layerStatus} />
       </div>
 

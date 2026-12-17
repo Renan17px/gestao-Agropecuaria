@@ -7,7 +7,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Paddock } from "../data/paddocks";
 import { boundsOf, labelPoint, type Bounds, type PolygonGeometry, type Position } from "../geo/geometry";
 import { BRASIL, FALLBACK_STYLE, MAP_STYLE_URL, SATELLITE_ATTRIBUTION, SATELLITE_TILES_URL, SENTINEL_ATTRIBUTION } from "../mapConfig";
-import { NDVI_SEM_DADO, estimateMass, formatNdvi, formatThousands, massPoint, ndviRampRgb } from "../ndvi";
+import { NDVI_SEM_DADO, estimateMass, formatNdvi, formatThousands, massPoint } from "../ndvi";
+import { INDICES, formatIndex, indexColor, indexRgb, type IndexDef } from "../indices";
 import { vigorSource, type TrueColorImage, type VigorGrid } from "../vigor";
 import type { Detail, Layer } from "./LayerSwitcher";
 import { prefersReducedMotion } from "../motion";
@@ -30,7 +31,8 @@ interface Props {
   paddocks: Paddock[];
   /** Cor do vigor por piquete, na data escolhida. */
   colors: Record<string, string>;
-  ndvi: Record<string, number | null>;
+  /** Valor médio do índice mostrado, por piquete (null = nuvem). */
+  values: Record<string, number | null>;
   selectedId: string | null;
   /** Piquete escondido (o que está sendo redesenhado). */
   hiddenId?: string | null;
@@ -251,7 +253,8 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
         hideTip();
         return false;
       }
-      const v = g!.ndvi[i];
+      const v = g!.values[i];
+      const def = layerIndex(p.layer);
       const nome = p.paddocks.find((x) => x.id === p.gridIds[k - 1])?.nome ?? "";
       el.replaceChildren();
       const head = document.createElement("div");
@@ -265,12 +268,12 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
         head.textContent = `≈ ${formatThousands(massPoint(v))} kg MS/ha`;
         sub.textContent = `NDVI ${formatNdvi(v)} · ${nome}`;
       } else {
-        head.textContent = `NDVI ${formatNdvi(v)}`;
+        head.textContent = `${def.label} ${formatIndex(v)}`;
         sub.textContent = `${nome} · ponto de ${g!.resolution} m`;
       }
       const sw = document.createElement("span");
       sw.className = "mapa-dica-cor";
-      sw.style.background = Number.isNaN(v) ? NDVI_SEM_DADO : `rgb(${ndviRampRgb(v).join(" ")})`;
+      sw.style.background = indexColor(def, v, NDVI_SEM_DADO);
       head.prepend(sw);
       el.append(head, sub);
       el.style.display = "block";
@@ -353,20 +356,20 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       const val = document.createElement("div");
       val.className = "num";
       val.style.color = "#55625A";
-      const nv = props.ndvi[p.id];
+      const nv = props.values[p.id];
       if (props.layer === "cor" || nv === undefined) val.textContent = "";
       else if (nv === null) val.textContent = "nuvem";
       else if (props.layer === "massa") {
         const m = estimateMass(nv)!;
         val.textContent = `${formatThousands(m.min)} a ${formatThousands(m.max)} kg/ha`;
-      } else val.textContent = `NDVI ${formatNdvi(nv)}`;
+      } else val.textContent = `${layerIndex(props.layer).label} ${formatIndex(nv)}`;
       val.hidden = !val.textContent;
       l.el.append(nome, val);
       l.el.dataset.selecionado = String(p.id === props.selectedId);
       l.el.style.visibility = p.id === props.hiddenId || props.drawingActive ? "hidden" : "";
     }
     updateLabelsRef.current();
-  }, [props.paddocks, props.ndvi, props.selectedId, props.hiddenId, props.drawingActive, props.layer]);
+  }, [props.paddocks, props.values, props.selectedId, props.hiddenId, props.drawingActive, props.layer]);
 
   // Cores do vigor, com transição suave ao trocar a data
   useEffect(() => {
@@ -385,7 +388,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
   }, [props.selectedId, styleReady]);
 
   // Fundo (claro ou satélite) e quanto o preenchimento dos piquetes cobre
-  const pixelMode = (props.layer === "vigor" || props.layer === "massa") && props.detail === "ponto" && !!props.grid;
+  const pixelMode = props.layer !== "cor" && props.detail === "ponto" && !!props.grid;
   useEffect(() => {
     const map = mapRef.current;
     if (!map?.getLayer("satelite")) return;
@@ -407,7 +410,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       if (map.getLayer(SRC_PIXELS)) map.setLayoutProperty(SRC_PIXELS, "visibility", "none");
       return;
     }
-    const url = gridToDataUrl(g);
+    const url = gridToDataUrl(g, layerIndex(props.layer));
     const src = map.getSource(SRC_PIXELS) as ImageSource | undefined;
     if (src) src.updateImage({ url, coordinates: g.corners });
     else {
@@ -418,7 +421,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       );
     }
     map.setLayoutProperty(SRC_PIXELS, "visibility", "visible");
-  }, [props.grid, pixelMode, styleReady]);
+  }, [props.grid, pixelMode, props.layer, styleReady]);
 
   // Foto em cor natural da passagem
   useEffect(() => {
@@ -493,7 +496,12 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
 });
 
 /** Pinta a grade num PNG: cor contínua dentro dos piquetes, cinza onde a nuvem tapou, transparente fora. */
-function gridToDataUrl(g: VigorGrid): string {
+/** Índice usado para pintar a camada (a massa e a foto usam o NDVI). */
+function layerIndex(l: Layer): IndexDef {
+  return INDICES[l === "cor" || l === "massa" ? "ndvi" : l];
+}
+
+function gridToDataUrl(g: VigorGrid, def: IndexDef): string {
   const canvas = document.createElement("canvas");
   canvas.width = g.width;
   canvas.height = g.height;
@@ -503,8 +511,8 @@ function gridToDataUrl(g: VigorGrid): string {
   const sem = hexToRgb(NDVI_SEM_DADO);
   for (let i = 0; i < g.owner.length; i++) {
     if (!g.owner[i]) continue;
-    const v = g.ndvi[i];
-    const [r, gg, b] = Number.isNaN(v) ? sem : ndviRampRgb(v);
+    const v = g.values[i];
+    const [r, gg, b] = Number.isNaN(v) ? sem : indexRgb(def, v);
     d[i * 4] = r;
     d[i * 4 + 1] = gg;
     d[i * 4 + 2] = b;

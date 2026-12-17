@@ -8,16 +8,20 @@ export type SortKey = "nome" | "vigor" | "area";
 
 interface Props {
   paddocks: Paddock[];
-  ndvi: Record<string, number | null>;
+  /** Valor do índice mostrado no mapa, por piquete. */
+  values: Record<string, number | null>;
+  colors: Record<string, string>;
+  /** Sigla do índice (NDVI, NDRE…). */
+  valueLabel: string;
   trends: Record<string, Trend>;
   lots: Record<string, PaddockLot>;
   selectedId: string | null;
   onSelect(id: string): void;
 }
 
-const SORTS: Array<{ id: SortKey; label: string }> = [
+const sorts = (valueLabel: string): Array<{ id: SortKey; label: string }> => [
   { id: "nome", label: "Nome" },
-  { id: "vigor", label: "Vigor" },
+  { id: "vigor", label: valueLabel === "NDVI" ? "Vigor" : valueLabel },
   { id: "area", label: "Área" },
 ];
 
@@ -41,7 +45,8 @@ export function lotText(p: Paddock, lot: PaddockLot | undefined): string {
   return lot.cabecas != null ? `${lot.nome} · ${lot.cabecas} cab.` : lot.nome;
 }
 
-export function PaddockList({ paddocks, ndvi, trends, lots, selectedId, onSelect }: Props) {
+export function PaddockList({ paddocks, values, colors, valueLabel, trends, lots, selectedId, onSelect }: Props) {
+  const ndvi = values;
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("nome");
 
@@ -69,7 +74,7 @@ export function PaddockList({ paddocks, ndvi, trends, lots, selectedId, onSelect
             Ordenar por
           </span>
           <div role="group" aria-labelledby="ordenar-rotulo" className="flex gap-0.5">
-            {SORTS.map((s) => (
+            {sorts(valueLabel).map((s) => (
               <button
                 key={s.id}
                 type="button"
@@ -105,9 +110,9 @@ export function PaddockList({ paddocks, ndvi, trends, lots, selectedId, onSelect
                   {selected && <span className="absolute inset-y-1.5 left-1 w-[3px] rounded-full bg-capim" aria-hidden />}
                   <span className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{p.nome}</span>
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm ring-1 ring-tinta/10" style={{ background: ndviColor(v) }} aria-hidden />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm ring-1 ring-tinta/10" style={{ background: colors[p.id] ?? ndviColor(v) }} aria-hidden />
                     <span className="num w-9 text-right text-[14px]">
-                      <span className="sr-only">NDVI </span>
+                      <span className="sr-only">{valueLabel} </span>
                       {v === null ? <span className="text-tinta-suave">nuvem</span> : formatNdvi(v)}
                     </span>
                     <TrendIcon trend={trends[p.id] ?? null} />

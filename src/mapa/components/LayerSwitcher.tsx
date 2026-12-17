@@ -1,15 +1,125 @@
 import { useEffect, useRef, useState } from "react";
-import { Layers } from "lucide-react";
+import { ChevronDown, Layers } from "lucide-react";
 import type { Basemap } from "./MapView";
+import { INDEX_LIST, INDICES, type IndexId } from "../indices";
 
-export type Layer = "vigor" | "cor" | "massa";
+/** Camada do mapa: a foto, um dos índices ou a massa estimada (vem do NDVI). */
+export type Layer = "cor" | IndexId | "massa";
 export type Detail = "ponto" | "piquete";
 
-const LAYERS: Array<{ id: Layer; label: string }> = [
-  { id: "vigor", label: "Vigor (NDVI)" },
-  { id: "cor", label: "Cor natural" },
-  { id: "massa", label: "Massa estimada" },
+interface LayerOption {
+  id: Layer;
+  label: string;
+  hint: string;
+}
+
+const GROUPS: Array<{ title: string; options: LayerOption[] }> = [
+  { title: "Foto", options: [{ id: "cor", label: "Cor natural", hint: "A imagem do satélite como o olho veria." }] },
+  {
+    title: "Índices de vegetação",
+    options: INDEX_LIST.filter((d) => d.group === "vegetacao").map((d) => ({ id: d.id, label: d.label, hint: d.hint })),
+  },
+  {
+    title: "Índice de umidade",
+    options: INDEX_LIST.filter((d) => d.group === "umidade").map((d) => ({ id: d.id, label: d.label, hint: d.hint })),
+  },
+  {
+    title: "Estimativa",
+    options: [{ id: "massa", label: "Massa estimada", hint: "Quilos de matéria seca por hectare, pela conta genérica a partir do NDVI." }],
+  },
 ];
+const ALL_OPTIONS = GROUPS.flatMap((g) => g.options);
+
+export function layerLabel(l: Layer): string {
+  if (l === "cor") return "Cor natural";
+  if (l === "massa") return "Massa estimada";
+  return `${INDICES[l].label} · ${INDICES[l].name}`;
+}
+
+/** Lista das camadas, aberta por um botão (são muitas para ficarem todas à vista). */
+function LayerPicker({ value, onChange }: { value: Layer; onChange(l: Layer): void }) {
+  const [open, setOpen] = useState(false);
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const idx = ALL_OPTIONS.findIndex((o) => o.id === value);
+  useEffect(() => {
+    if (open) refs.current[idx]?.focus();
+    // só ao abrir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  let n = -1;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="lista-camadas"
+        onClick={() => setOpen((o) => !o)}
+        className="transicao flex min-h-10 w-full items-center gap-2 rounded-[10px] bg-nevoa px-3 text-left transition-colors hover:bg-[#e1e7dd]"
+      >
+        <span className="text-[12px] text-tinta-suave">Camada</span>
+        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{layerLabel(value)}</span>
+        <ChevronDown className={`transicao h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <div
+          id="lista-camadas"
+          role="radiogroup"
+          aria-label="Camada do mapa"
+          className="mt-1 max-h-[min(420px,60dvh)] overflow-y-auto"
+          onKeyDown={(e) => {
+            const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setOpen(false);
+              return;
+            }
+            if (!d) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const next = (idx + d + ALL_OPTIONS.length) % ALL_OPTIONS.length;
+            onChange(ALL_OPTIONS[next].id);
+            refs.current[next]?.focus();
+          }}
+        >
+          {GROUPS.map((g) => (
+            <div key={g.title} role="group" aria-label={g.title} className="border-t border-nevoa first:border-t-0">
+              <p className="px-2.5 pt-2 pb-0.5 text-[12px] text-tinta-suave" aria-hidden>
+                {g.title}
+              </p>
+              {g.options.map((o) => {
+                const i = ++n;
+                const on = o.id === value;
+                return (
+                  <button
+                    key={o.id}
+                    ref={(el) => {
+                      refs.current[i] = el;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => {
+                      onChange(o.id);
+                      setOpen(false);
+                    }}
+                    className={`transicao flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left transition-colors ${on ? "bg-nevoa" : "hover:bg-nevoa/60"}`}
+                  >
+                    <span className={`flex items-center gap-1.5 text-[14px] ${on ? "font-semibold" : ""}`}>
+                      {on && <span className="h-1.5 w-1.5 rounded-full bg-capim" aria-hidden />}
+                      {o.label}
+                    </span>
+                    <span className="text-[12px] leading-snug text-tinta-suave">{o.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const DETAILS: Array<{ id: Detail; label: string }> = [
   { id: "ponto", label: "Ponto a ponto" },
@@ -93,7 +203,7 @@ export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, detail, onDe
 
   const content = (
     <div className="flex flex-col gap-2">
-      <Segmented label="Camada do mapa" options={LAYERS} value={layer} onChange={onLayer} />
+      <LayerPicker value={layer} onChange={onLayer} />
       {layer !== "cor" && <Segmented label="Como pintar os piquetes" options={DETAILS} value={detail} onChange={onDetail} />}
       <Segmented label="Fundo do mapa" options={BASEMAPS} value={basemap} onChange={onBasemap} />
       {status && (
@@ -109,7 +219,7 @@ export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, detail, onDe
     </div>
   );
 
-  if (!compact) return <div className="painel p-1.5">{content}</div>;
+  if (!compact) return <div className="painel w-[340px] p-1.5">{content}</div>;
 
   return (
     <div ref={box} className="relative">
