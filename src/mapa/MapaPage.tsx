@@ -566,7 +566,7 @@ export default function MapaPage() {
     const expanded = sheetOpen || !!detailOrForm;
     return (
       <div className="mapa fixed inset-0 overflow-hidden bg-nevoa" data-mapa-raiz tabIndex={-1}>
-        <h1 className="sr-only">Mapa dos piquetes</h1>
+        <h1 className="sr-only">Áreas e módulos</h1>
         {map}
         {crosshair}
         {!drawingActive && (
@@ -610,7 +610,7 @@ export default function MapaPage() {
   const detailTop = (layer === "cor" ? 112 : 158) + (layerStatus || satNotice ? 40 : 0);
   return (
     <div className="mapa fixed inset-0 overflow-hidden bg-nevoa" data-mapa-raiz tabIndex={-1}>
-      <h1 className="sr-only">Mapa dos piquetes</h1>
+      <h1 className="sr-only">Áreas e módulos</h1>
       {map}
       {crosshair}
 
