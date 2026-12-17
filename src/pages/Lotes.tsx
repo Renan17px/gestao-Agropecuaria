@@ -8,6 +8,7 @@ import { diasEntre, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
 import { SISTEMA_LABEL, lotacao, unidadesAnimais, type Sistema } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader } from "@/components/ui";
 import { DietSelect, NumInput, PaddockSelect } from "@/components/selects";
+import { AlternarPeso, useModoPeso } from "@/components/PesoLote";
 
 export function Lotes() {
   const lots = useLots();
@@ -15,6 +16,7 @@ export function Lotes() {
   const diets = useDiets();
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
+  const [modoPeso, setModoPeso] = useModoPeso();
   const { stats, isLoading, error } = useLotStats();
   const [novo, setNovo] = useState(false);
   const padMap = byId(paddocks.data);
@@ -27,7 +29,14 @@ export function Lotes() {
       <PageHeader
         title="Lotes"
         description={total > 0 ? `${total.toLocaleString("pt-BR")} cabeças em ${lots.data?.length ?? 0} lotes ativos.` : "Grupos de animais manejados juntos, no mesmo Pasto e com a mesma dieta."}
-        actions={<button className="btn-primary" onClick={() => setNovo(true)}><Plus className="h-4 w-4" /> Novo lote</button>}
+        actions={
+          <>
+            {(lots.data?.length ?? 0) > 0 && (
+              <span className="flex items-center gap-2 text-sm text-stone-500">Peso <AlternarPeso value={modoPeso} onChange={setModoPeso} /></span>
+            )}
+            <button className="btn-primary" onClick={() => setNovo(true)}><Plus className="h-4 w-4" /> Novo lote</button>
+          </>
+        }
       />
       <ErrorNote error={lots.error || error} />
       {lots.isLoading || isLoading ? (
@@ -64,8 +73,8 @@ export function Lotes() {
                   </p>
                   <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-stone-100 pt-3 text-sm">
                     <div>
-                      <dt className="text-xs text-stone-500">Peso médio</dt>
-                      <dd className="numero-sm">{fmtKg(s?.pesoMedio, 0)}</dd>
+                      <dt className="text-xs text-stone-500">{modoPeso === "total" ? "Peso total" : "Peso médio"}</dt>
+                      <dd className="numero-sm">{fmtKg(modoPeso === "total" ? s?.pesoTotal : s?.pesoMedio, 0)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-stone-500">GMD</dt>

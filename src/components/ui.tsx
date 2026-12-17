@@ -164,11 +164,11 @@ export function Badge({ children, tone = "neutro" }: { children: ReactNode; tone
 // ---------------------------------------------------------------------------
 // Números grandes (a marca do app: Archivo largo)
 // ---------------------------------------------------------------------------
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "pasto" | "ouro" | "perigo" }) {
+export function Stat({ label, value, sub, tone }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: "pasto" | "ouro" | "perigo" }) {
   const color = tone === "pasto" ? "text-[#3f6a1f]" : tone === "ouro" ? "text-[#8a6514]" : tone === "perigo" ? "text-red-700" : "text-stone-900";
   return (
     <div className="min-w-0">
-      <p className="text-sm text-stone-500">{label}</p>
+      <div className="text-sm text-stone-500">{label}</div>
       <p className={`numero mt-0.5 truncate text-2xl ${color}`}>{value}</p>
       {sub && <p className="mt-0.5 truncate text-xs text-stone-500">{sub}</p>}
     </div>
