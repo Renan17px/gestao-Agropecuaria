@@ -29,8 +29,8 @@ export const CATEGORIA_SEXO: Record<Categoria, Sexo> = {
 export type Sexo = "M" | "F";
 export const SEXO_LABEL: Record<Sexo, string> = { M: "Macho", F: "Fêmea" };
 
-export type StatusAnimal = "ativo" | "vendido" | "morto";
-export const STATUS_ANIMAL_LABEL: Record<StatusAnimal, string> = { ativo: "No rebanho", vendido: "Vendido", morto: "Morto" };
+export type StatusAnimal = "ativo" | "vendido" | "morto" | "transferido";
+export const STATUS_ANIMAL_LABEL: Record<StatusAnimal, string> = { ativo: "No rebanho", vendido: "Vendido", morto: "Morto", transferido: "Transferido" };
 
 export const RACAS = ["Nelore", "Angus", "Brahman", "Senepol", "Tabapuã", "Guzerá", "Gir", "Girolando", "Hereford", "Simental", "Cruzado"];
 export const CAPINS = ["Brachiaria brizantha (Marandu)", "Brachiaria decumbens", "Brachiaria humidicola", "Mombaça", "Tanzânia", "Massai", "Tifton", "Andropogon", "Capim nativo"];
@@ -38,7 +38,9 @@ export const CAPINS = ["Brachiaria brizantha (Marandu)", "Brachiaria decumbens",
 export type Sistema = "pasto" | "semiconfinamento" | "confinamento";
 export const SISTEMA_LABEL: Record<Sistema, string> = { pasto: "Pasto", semiconfinamento: "Semiconfinamento", confinamento: "Confinamento" };
 
-export type TipoMov = "compra" | "nascimento" | "venda" | "morte" | "troca_lote" | "troca_piquete" | "ajuste";
+export type TipoMov =
+  | "compra" | "nascimento" | "venda" | "morte" | "troca_lote" | "troca_piquete" | "ajuste"
+  | "transferencia_saida" | "transferencia_entrada";
 export const MOV_LABEL: Record<TipoMov, string> = {
   compra: "Compra",
   nascimento: "Nascimento",
@@ -47,6 +49,8 @@ export const MOV_LABEL: Record<TipoMov, string> = {
   troca_lote: "Troca de lote",
   troca_piquete: "Troca de Pasto",
   ajuste: "Ajuste",
+  transferencia_saida: "Transferência (saída)",
+  transferencia_entrada: "Transferência (entrada)",
 };
 
 export type TipoSanidade = "vacina" | "vermifugo" | "carrapaticida" | "antibiotico" | "vitamina" | "exame" | "outro";

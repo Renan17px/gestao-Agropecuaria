@@ -91,7 +91,7 @@ export interface Animal {
   paddock_id: string | null;
   mae_id: string | null;
   pai: string | null;
-  origem: "nascido" | "comprado" | "outro";
+  origem: "nascido" | "comprado" | "outro" | "transferido";
   data_entrada: string;
   peso_entrada_kg: number | null;
   valor_compra: number | null;
@@ -191,6 +191,7 @@ export interface StockMove {
   partner_id: string | null;
   feeding_id: string | null;
   health_event_id: string | null;
+  transfer_id?: string | null;
   observacao: string | null;
   created_at: string;
 }

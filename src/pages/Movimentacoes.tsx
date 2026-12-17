@@ -24,6 +24,8 @@ const TONE: Record<TipoMov, "pasto" | "ouro" | "perigo" | "neutro" | "escuro"> =
   troca_lote: "neutro",
   troca_piquete: "neutro",
   ajuste: "neutro",
+  transferencia_saida: "escuro",
+  transferencia_entrada: "escuro",
 };
 
 export function Movimentacoes() {
@@ -48,7 +50,7 @@ export function Movimentacoes() {
   const rows = useMemo(() => (q.data ?? []).filter((m) => !tipo || m.tipo === tipo), [q.data, tipo]);
   const resumo = useMemo(() => {
     const soma = (t: TipoMov[]) => (q.data ?? []).filter((m) => t.includes(m.tipo)).reduce((s, m) => s + m.quantidade, 0);
-    return { entradas: soma(["compra"]), nascimentos: soma(["nascimento"]), vendas: soma(["venda"]), mortes: soma(["morte"]) };
+    return { entradas: soma(["compra"]), nascimentos: soma(["nascimento"]), vendas: soma(["venda"]), mortes: soma(["morte"]), transfEntrada: soma(["transferencia_entrada"]), transfSaida: soma(["transferencia_saida"]) };
   }, [q.data]);
 
   const lotMap = byId(lots.data);
@@ -92,6 +94,11 @@ export function Movimentacoes() {
           <Stat label="Vendas" value={resumo.vendas.toLocaleString("pt-BR")} sub="cabeças no período" tone="ouro" />
           <Stat label="Mortes" value={resumo.mortes.toLocaleString("pt-BR")} sub="cabeças no período" tone={resumo.mortes > 0 ? "perigo" : undefined} />
         </div>
+        {(resumo.transfEntrada > 0 || resumo.transfSaida > 0) && (
+          <p className="mt-4 border-t border-stone-100 pt-3 text-sm text-stone-600">
+            Transferências entre fazendas no período: {resumo.transfEntrada.toLocaleString("pt-BR")} {resumo.transfEntrada === 1 ? "cabeça chegou" : "cabeças chegaram"} e {resumo.transfSaida.toLocaleString("pt-BR")} {resumo.transfSaida === 1 ? "saiu" : "saíram"}.
+          </p>
+        )}
       </Panel>
 
       <div className="mb-4 flex flex-wrap gap-2">

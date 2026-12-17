@@ -8,6 +8,7 @@ import { CATEGORIAS, CATEGORIA_LABEL, SEXO_LABEL, STATUS_ANIMAL_LABEL, type Stat
 import { baixarCsv } from "@/lib/csv";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Table } from "@/components/ui";
+import { BotaoOutraFazenda, TransferirAnimaisModal } from "@/forms/transferencia";
 import { EntradaAnimaisModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal } from "@/forms/manejo";
 
@@ -47,7 +48,7 @@ export function Animais() {
   const [modulo, setModulo] = useState("");
   const [ordem, setOrdem] = useLocalStorage<Ordem>("animais-ordem", { campo: "brinco", dir: "asc" });
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [modal, setModal] = useState<null | "entrada" | "mover" | "modulo" | "saida" | "pesagem">(null);
+  const [modal, setModal] = useState<null | "entrada" | "mover" | "modulo" | "saida" | "pesagem" | "fazenda">(null);
 
   const q = useFarmQuery<Row[]>("animals", async (f) => {
     const { data, error } = await supabase.from("animals").select("*").eq("farm_id", f).eq("status", status).order("brinco").limit(5000);
@@ -191,6 +192,7 @@ export function Animais() {
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("mover")}><ArrowRightLeft className="h-3.5 w-3.5" /> Mudar de lote</button>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("modulo")}><MapPinned className="h-3.5 w-3.5" /> Mudar de Pasto</button>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("saida")}><LogOut className="h-3.5 w-3.5" /> Venda ou morte</button>
+          <BotaoOutraFazenda onClick={() => setModal("fazenda")} className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 [&>svg]:h-3.5 [&>svg]:w-3.5" />
           <button className="btn-sm rounded-md text-stone-400 hover:text-white" onClick={() => setSel(new Set())}>Limpar</button>
         </div>
       )}
@@ -257,6 +259,7 @@ export function Animais() {
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
+      <TransferirAnimaisModal open={modal === "fazenda"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
       <MoverPastoModal open={modal === "modulo"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
     </div>

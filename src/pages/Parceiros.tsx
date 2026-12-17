@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Handshake, Mail, Phone, Plus, Search } from "lucide-react";
+import { Handshake, Mail, Phone, Plus, Search, Truck } from "lucide-react";
+import { CopiarParaFazendaModal, useDestinos } from "@/forms/transferencia";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
@@ -13,6 +14,8 @@ export function Parceiros() {
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState<"" | TipoParceiro>("");
   const [modal, setModal] = useState<Partner | "novo" | null>(null);
+  const [levar, setLevar] = useState<Partner | null>(null);
+  const destinos = useDestinos();
   const rows = useMemo(() => {
     const t = busca.trim().toLowerCase();
     return (p.data ?? []).filter((x) => (!tipo || x.tipo === tipo) && (!t || [x.nome, x.cidade, x.documento].some((v) => (v ?? "").toLowerCase().includes(t))));
@@ -39,7 +42,7 @@ export function Parceiros() {
       <Panel flush>
         {p.isLoading ? <Loading /> : (
           <Table
-            head={<tr><th>Nome</th><th>Tipo</th><th className="hidden sm:table-cell">Contato</th><th className="hidden md:table-cell">Cidade</th></tr>}
+            head={<tr><th>Nome</th><th>Tipo</th><th className="hidden sm:table-cell">Contato</th><th className="hidden md:table-cell">Cidade</th>{destinos.length > 0 && <th className="w-10" />}</tr>}
             empty={rows.length === 0 && <EmptyState icon={<Handshake className="h-8 w-8" />} title={p.data?.length ? "Ninguém com esses filtros" : "Nenhum parceiro cadastrado"} action={!p.data?.length ? <button className="btn-primary" onClick={() => setModal("novo")}>Novo parceiro</button> : undefined} />}
           >
             {rows.map((x) => (
@@ -52,12 +55,18 @@ export function Parceiros() {
                   {!x.telefone && !x.email && "—"}
                 </td>
                 <td className="hidden text-stone-600 md:table-cell">{[x.cidade, x.uf].filter(Boolean).join(" / ") || "—"}</td>
+                {destinos.length > 0 && (
+                  <td className="text-right">
+                    <button className="btn-ghost btn-sm" title="Levar para outra fazenda" aria-label={`Levar ${x.nome} para outra fazenda`} onClick={(e) => { e.stopPropagation(); setLevar(x); }}><Truck className="h-3.5 w-3.5" /></button>
+                  </td>
+                )}
               </tr>
             ))}
           </Table>
         )}
       </Panel>
       <ParceiroModal open={modal !== null} onClose={() => setModal(null)} partner={modal === "novo" ? null : modal} />
+      {levar && <CopiarParaFazendaModal open onClose={() => setLevar(null)} tipo="parceiro" registro={levar} />}
     </div>
   );
 }

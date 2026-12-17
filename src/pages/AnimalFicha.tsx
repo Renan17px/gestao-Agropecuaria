@@ -22,6 +22,7 @@ import {
 import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
 import { AnimalEditModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal, ReproModal, SanidadeModal } from "@/forms/manejo";
+import { BotaoOutraFazenda, TransferirAnimaisModal } from "@/forms/transferencia";
 
 interface Ficha {
   animal: Animal;
@@ -44,7 +45,7 @@ export function AnimalFicha() {
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const [aba, setAba] = useState<"peso" | "sanidade" | "repro" | "historico">("peso");
-  const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "modulo" | "saida">(null);
+  const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "modulo" | "saida" | "fazenda">(null);
   const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<Ficha | null>("animal", async (f) => {
@@ -109,7 +110,7 @@ export function AnimalFicha() {
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="numero">{a.brinco}</span>
             {a.nome && <span className="text-lg font-normal text-stone-500">{a.nome}</span>}
-            {!ativo && <Badge tone={a.status === "morto" ? "perigo" : "ouro"}>{STATUS_ANIMAL_LABEL[a.status]} em {fmtData(a.data_saida)}</Badge>}
+            {!ativo && <Badge tone={a.status === "morto" ? "perigo" : a.status === "transferido" ? "neutro" : "ouro"}>{STATUS_ANIMAL_LABEL[a.status]} em {fmtData(a.data_saida)}</Badge>}
           </span>
         }
         description={[CATEGORIA_LABEL[a.categoria], SEXO_LABEL[a.sexo], a.raca, a.pelagem].filter(Boolean).join(", ")}
@@ -122,6 +123,7 @@ export function AnimalFicha() {
               <button className="btn-secondary" onClick={() => setModal("mover")}><ArrowRightLeft className="h-4 w-4" /> Mudar de lote</button>
               <button className="btn-secondary" onClick={() => setModal("modulo")}><MapPinned className="h-4 w-4" /> Mudar de Pasto</button>
               <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Saída</button>
+              <BotaoOutraFazenda onClick={() => setModal("fazenda")} />
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar"><Pencil className="h-4 w-4" /></button>
             </>
           ) : (
@@ -143,7 +145,7 @@ export function AnimalFicha() {
           />
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-stone-100 pt-4 text-sm sm:grid-cols-4">
-          <div><dt className="text-stone-500">Entrada</dt><dd>{fmtData(a.data_entrada)} · {a.origem === "nascido" ? "nascimento" : a.origem === "comprado" ? "compra" : "outra"}</dd></div>
+          <div><dt className="text-stone-500">Entrada</dt><dd>{fmtData(a.data_entrada)} · {a.origem === "nascido" ? "nascimento" : a.origem === "comprado" ? "compra" : a.origem === "transferido" ? "veio de outra fazenda" : "outra"}</dd></div>
           <div>
             <dt className="text-stone-500">Valor de compra</dt>
             <dd>
@@ -300,6 +302,7 @@ export function AnimalFicha() {
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={[a.id]} />
       <MoverPastoModal open={modal === "modulo"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={[a.id]} />
+      <TransferirAnimaisModal open={modal === "fazenda"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
     </div>
   );
 }
