@@ -10,7 +10,7 @@ import { AuthPage } from "@/pages/AuthPage";
 import { RedefinirSenha } from "@/pages/RedefinirSenha";
 import { NovaFazenda } from "@/pages/NovaFazenda";
 import { Inicio } from "@/pages/Inicio";
-import { EmBreve } from "@/pages/EmBreve";
+import { Loading } from "@/components/ui";
 import { Configuracoes } from "@/pages/Configuracoes";
 import { Animais } from "@/pages/Animais";
 import { AnimalFicha } from "@/pages/AnimalFicha";
@@ -27,6 +27,7 @@ import { Relatorios } from "@/pages/Relatorios";
 
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
+const RotacaoPage = lazy(() => import("@/rotacao/RotacaoPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -58,7 +59,7 @@ export default function App() {
                   />
                   <Route element={<AppLayout />}>
                     <Route index element={<Inicio />} />
-                    <Route path="/rotacao" element={<EmBreve titulo="Rotação" descricao="Qual módulo usar a seguir, por quantos dias e quando voltar." />} />
+                    <Route path="/rotacao" element={<Suspense fallback={<Loading />}><RotacaoPage /></Suspense>} />
                     <Route path="/lotes" element={<Lotes />} />
                     <Route path="/lotes/:id" element={<LoteFicha />} />
                     <Route path="/animais" element={<Animais />} />
