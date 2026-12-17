@@ -333,7 +333,7 @@ export const useSettings = () =>
   );
 
 export const DEFAULT_SETTINGS: Omit<FarmSettings, "farm_id"> = {
-  rendimento_carcaca_pct: 52,
+  rendimento_carcaca_pct: 50,
   peso_ua_kg: 450,
   preco_arroba: null,
   dias_alerta_sanidade: 15,

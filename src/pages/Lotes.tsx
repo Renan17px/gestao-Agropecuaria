@@ -7,7 +7,7 @@ import { useLotStats } from "@/lib/lotes";
 import { diasEntre, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
 import { SISTEMA_LABEL, lotacao, unidadesAnimais, type Sistema } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader } from "@/components/ui";
-import { NumInput, PaddockSelect } from "@/components/selects";
+import { DietSelect, NumInput, PaddockSelect } from "@/components/selects";
 
 export function Lotes() {
   const lots = useLots();
@@ -98,7 +98,6 @@ export function Lotes() {
 }
 
 export function LoteModal({ open, onClose, lot, onSaved }: { open: boolean; onClose: () => void; lot?: Lot; onSaved?: (id: string) => void }) {
-  const diets = useDiets();
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState("");
   const [sistema, setSistema] = useState<Sistema>("pasto");
@@ -173,11 +172,8 @@ export function LoteModal({ open, onClose, lot, onSaved }: { open: boolean; onCl
             </select>
           </Field>
           <Field label="Piquete"><PaddockSelect value={paddockId} onChange={setPaddockId} /></Field>
-          <Field label="Dieta / suplemento">
-            <select className="input" value={dietId} onChange={(e) => setDietId(e.target.value)}>
-              <option value="">Nenhuma</option>
-              {diets.data?.filter((d) => d.ativo || d.id === dietId).map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
-            </select>
+          <Field label="Dieta / suplemento" hint="Dieta nova entra só com o nome; os ingredientes ficam em Dietas e trato.">
+            <DietSelect value={dietId} onChange={setDietId} />
           </Field>
           <Field label="Peso-alvo de saída" hint="Usado na projeção de abate."><NumInput value={alvo} onChange={setAlvo} suffix="kg" placeholder="540" /></Field>
           <Field label="Formado em"><input type="date" className="input" value={inicio} onChange={(e) => setInicio(e.target.value)} /></Field>
