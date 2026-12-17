@@ -21,6 +21,8 @@ interface Props {
   basemap: Basemap;
   onBasemap(b: Basemap): void;
   compact: boolean;
+  /** Aviso vindo de fora (ex.: satélite não carregou). */
+  notice?: string | null;
 }
 
 function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ id: T; label: string }>; value: T; onChange(v: T): void }) {
@@ -63,7 +65,7 @@ function Segmented<T extends string>({ label, options, value, onChange }: { labe
   );
 }
 
-export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, compact }: Props) {
+export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, compact, notice }: Props) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -103,6 +105,11 @@ export function LayerSwitcher({ layer, onLayer, basemap, onBasemap, compact }: P
       {aviso && (
         <p role="status" className="max-w-[340px] px-1 text-[12px] text-tinta-suave">
           {aviso}
+        </p>
+      )}
+      {notice && (
+        <p role="alert" className="max-w-[340px] px-1 text-[12px] text-barro-texto">
+          {notice}
         </p>
       )}
     </div>

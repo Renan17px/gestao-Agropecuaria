@@ -68,7 +68,19 @@ export default function MapaPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [layer, setLayer] = useState<Layer>("vigor");
-  const [basemap, setBasemap] = useState<Basemap>("claro");
+  const [basemap, setBasemapState] = useState<Basemap>("claro");
+  const [satNotice, setSatNotice] = useState<string | null>(null);
+  const setBasemap = (b: Basemap) => {
+    setSatNotice(null);
+    setBasemapState(b);
+  };
+  const onSatelliteError = useCallback((status: number | null) => {
+    // Volta ao fundo claro e diz o que houve (o status ajuda a achar a causa).
+    setBasemapState("claro");
+    setSatNotice(
+      `As imagens de satélite não carregaram${status ? ` (o servidor de imagens respondeu ${status})` : " (o servidor de imagens não respondeu ou bloqueou o acesso)"}. O mapa voltou ao fundo claro.`,
+    );
+  }, []);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [vertices, setVertices] = useState<Position[]>([]);
   const [drawError, setDrawError] = useState<{ msg: string; point?: Position } | null>(null);
@@ -468,6 +480,7 @@ export default function MapaPage() {
       hiddenId={editor?.id && editor.step === "dados" && editor.geometry !== selected?.geometria ? editor.id : null}
       onSelect={(id) => select(id)}
       basemap={basemap}
+      onSatelliteError={onSatelliteError}
       drawing={drawing}
       drawingActive={drawingActive}
       onAddVertex={addVertex}
@@ -531,7 +544,7 @@ export default function MapaPage() {
               <Menu className="h-5 w-5" aria-hidden />
             </button>
             <div className="absolute top-2 right-2 z-20">
-              <LayerSwitcher layer={layer} onLayer={setLayer} basemap={basemap} onBasemap={setBasemap} compact />
+              <LayerSwitcher layer={layer} onLayer={setLayer} basemap={basemap} onBasemap={setBasemap} compact notice={satNotice} />
             </div>
           </>
         )}
@@ -580,7 +593,7 @@ export default function MapaPage() {
       </aside>
 
       <div className="absolute top-4 right-4 z-20">
-        <LayerSwitcher layer={layer} onLayer={setLayer} basemap={basemap} onBasemap={setBasemap} compact={false} />
+        <LayerSwitcher layer={layer} onLayer={setLayer} basemap={basemap} onBasemap={setBasemap} compact={false} notice={satNotice} />
       </div>
 
       {detailOrForm && (

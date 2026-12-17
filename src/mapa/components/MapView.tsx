@@ -34,6 +34,8 @@ interface Props {
   hiddenId?: string | null;
   onSelect(id: string | null): void;
   basemap: Basemap;
+  /** Chamado quando os tiles de satélite falham (status HTTP, se houver). */
+  onSatelliteError?(status: number | null): void;
   drawing: DrawState | null;
   /** true enquanto o usuário marca pontos (cliques viram vértices). */
   drawingActive: boolean;
@@ -149,9 +151,16 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       map.setStyle(FALLBACK_STYLE);
     };
     map.on("error", (e) => {
+      const ev = e as typeof e & { sourceId?: string; error?: { status?: number; message?: string } };
+      if (ev.sourceId === "satelite") {
+        // Tile de satélite que não veio: avisa uma vez por ativação da camada.
+        console.warn("Satélite:", ev.error?.status, ev.error?.message);
+        if (propsRef.current.basemap === "satelite") propsRef.current.onSatelliteError?.(ev.error?.status ?? null);
+        return;
+      }
       // Falha ao baixar o estilo do provedor: segue com fundo liso.
       if (!loaded) fallback();
-      else console.warn("Mapa:", e.error?.message);
+      else console.warn("Mapa:", ev.error?.message);
     });
     const timer = window.setTimeout(fallback, 8000);
 
