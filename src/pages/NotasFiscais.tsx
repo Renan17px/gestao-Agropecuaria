@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
-import { byId, callFunction, run, useFarmMutation, useFiscalInvoices, useFiscalOwners, type FiscalInvoice, type FiscalOwner } from "@/lib/db";
+import { byId, callFunction, run, useFarmMutation, useFiscalInvoices, useFiscalOwnerKeys, useFiscalOwners, type FiscalInvoice, type FiscalOwner } from "@/lib/db";
 import { addDays, fmtBRL, fmtData, hoje } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { UFS } from "@/lib/ufs";
@@ -36,6 +36,8 @@ export function NotasFiscais() {
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const owners = useFiscalOwners(gestor);
+  const chaves = useFiscalOwnerKeys(gestor);
+  const sufixo = new Map((chaves.data ?? []).map((k) => [k.owner_id, k.sufixo]));
   const [per, setPer] = useState<Periodo>("90");
   const [desde, ate] = periodo(per);
   const notas = useFiscalInvoices(desde, ate, gestor);
@@ -57,7 +59,7 @@ export function NotasFiscais() {
     } catch (e) {
       setSync({ rodando: false, erro: e, msg: null });
     }
-    await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "fiscal_owners" || q.queryKey[0] === "fiscal_invoices" });
+    await qc.invalidateQueries({ predicate: (q) => ["fiscal_owners", "fiscal_owners_keys", "fiscal_invoices"].includes(q.queryKey[0] as string) });
   }
 
   // Ao abrir a tela, busca sozinho se a última busca tem mais de 1 hora.
@@ -87,7 +89,7 @@ export function NotasFiscais() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Notas fiscais"
-        description="NF-e de compra e venda em nome dos donos: as recebidas chegam sozinhas da SEFAZ e as de venda podem ser emitidas aqui, com o certificado digital de cada um."
+        description="NF-e de compra e venda em nome dos donos: as recebidas chegam sozinhas da SEFAZ e as de venda podem ser emitidas aqui. A ligação com a SEFAZ é feita pela Notaas, com o certificado digital de cada dono."
         actions={<>
           <button className="btn-ghost" disabled={sync.rodando || !owners.data?.length} onClick={buscarAgora}>
             <RefreshCw className={`h-4 w-4 ${sync.rodando ? "animate-spin" : ""}`} /> {sync.rodando ? "Buscando..." : "Buscar agora"}
@@ -101,12 +103,12 @@ export function NotasFiscais() {
           <EmptyState
             icon={<UserRound className="h-8 w-8" />}
             title="Nenhum titular cadastrado"
-            text="Cadastre cada dono com o certificado digital A1 (e-CPF) dele. A partir daí as notas em que ele aparece chegam sozinhas."
+            text="Crie um projeto na Notaas para cada dono (com o certificado A1 dele) e cole aqui a chave de API do projeto. A partir daí as notas em que ele aparece chegam sozinhas."
             action={<button className="btn-primary" onClick={() => setModal("novo")}>Adicionar titular</button>}
           />
         ) : (
           <ul className="divide-y divide-stone-200">
-            {owners.data.map((o) => <TitularLinha key={o.id} o={o} onTrocar={() => setModal(o)} />)}
+            {owners.data.map((o) => <TitularLinha key={o.id} o={o} sufixo={sufixo.get(o.id) ?? null} onTrocar={() => setModal(o)} />)}
           </ul>
         )}
       </Panel>
@@ -173,32 +175,31 @@ export function NotasFiscais() {
   );
 }
 
-function TitularLinha({ o, onTrocar }: { o: FiscalOwner; onTrocar: () => void }) {
+function TitularLinha({ o, sufixo, onTrocar }: { o: FiscalOwner; sufixo: string | null; onTrocar: () => void }) {
   const { current } = useFarm();
   const [err, setErr] = useState<unknown>(null);
   const remover = useFarmMutation(async () => { await callFunction("nfe-titular", { action: "remover", farm_id: current!.id, owner_id: o.id }); });
-  const dias = o.certificado_validade ? Math.floor((new Date(o.certificado_validade).getTime() - Date.now()) / 86_400_000) : null;
   return (
     <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{o.nome} <span className="font-normal text-stone-500">· {mascaraCpf(o.cpf)}</span></p>
+        <p className="font-medium">{o.nome} <span className="font-normal text-stone-500">· {mascaraCpf(o.cpf)}{o.uf ? ` · ${o.uf}` : ""}</span></p>
         <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-stone-500">
           {o.status === "ativo" && <Badge tone="pasto">Buscando notas</Badge>}
-          {o.status === "pendente" && <Badge tone="alerta">Falta o certificado</Badge>}
-          {o.status === "erro" && <Badge tone="perigo">Erro na última busca</Badge>}
-          {dias !== null && (dias < 0 ? <Badge tone="perigo">Certificado vencido</Badge> : <span className={dias < 30 ? "text-amber-800" : ""}>Certificado até {fmtData(o.certificado_validade!.slice(0, 10))}</span>)}
+          {o.status === "pendente" && <Badge tone="alerta">Falta a chave da Notaas</Badge>}
+          {o.status === "erro" && <Badge tone="perigo">Precisa de atenção</Badge>}
+          {sufixo && <span>Chave da Notaas terminada em …{sufixo}</span>}
           {o.ultima_busca && <span>Última busca {new Date(o.ultima_busca).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}
         </p>
         {o.status === "erro" && o.ultimo_erro && <p className="mt-1 flex items-start gap-1 text-xs text-red-700"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{o.ultimo_erro}</p>}
         <ErrorNote error={err} />
       </div>
       <div className="flex gap-2">
-        <button className="btn-ghost" onClick={onTrocar}><KeyRound className="h-4 w-4" /> {o.status === "pendente" ? "Enviar certificado" : "Trocar certificado"}</button>
+        <button className="btn-ghost" onClick={onTrocar}><KeyRound className="h-4 w-4" /> {sufixo ? "Editar ou trocar chave" : "Colar chave da Notaas"}</button>
         <button
           className="btn-ghost text-red-700"
           aria-label={`Remover ${o.nome}`}
           disabled={remover.isPending}
-          onClick={() => confirmar(`Remover ${o.nome}? As notas dele somem do app e a busca para.`) && remover.mutate(undefined, { onError: setErr })}
+          onClick={() => confirmar(`Remover ${o.nome}? As notas recebidas dele somem do app e a busca para. O projeto na Notaas continua lá.`) && remover.mutate(undefined, { onError: setErr })}
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -250,103 +251,61 @@ function NotaLinha({ n, titular }: { n: FiscalInvoice; titular?: string }) {
   );
 }
 
-function lerArquivoBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ""));
-    r.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
-    r.readAsDataURL(file);
-  });
-}
-
 function TitularModal({ open, onClose, owner, onSalvo }: { open: boolean; onClose: () => void; owner: FiscalOwner | null; onSalvo: () => void }) {
   const { current } = useFarm();
-  const vazio = { nome: "", cpf: "", email: "", cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: current?.state ?? "", codigo_municipio: "", senha: "" };
+  const vazio = { nome: "", cpf: "", uf: current?.state ?? "", chave: "" };
   const [f, setF] = useState(vazio);
-  const [arquivo, setArquivo] = useState<File | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     setErr(null);
-    setArquivo(null);
-    setF(owner ? { ...vazio, nome: owner.nome, cpf: mascaraCpf(owner.cpf) } : vazio);
+    setAviso(null);
+    setF(owner ? { nome: owner.nome, cpf: mascaraCpf(owner.cpf), uf: owner.uf ?? current?.state ?? "", chave: "" } : vazio);
   }, [open, owner]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
 
-  async function buscarCep() {
-    const cep = f.cep.replace(/\D/g, "");
-    if (cep.length !== 8 || !current) return;
-    setBuscandoCep(true);
-    try {
-      const r = await callFunction<{ logradouro: string; bairro: string; cidade: string; uf: string; codigo_municipio: string }>("nfe-titular", { action: "cep", farm_id: current.id, cep });
-      setF((s) => ({ ...s, logradouro: s.logradouro || r.logradouro, bairro: s.bairro || r.bairro, cidade: r.cidade, uf: r.uf, codigo_municipio: r.codigo_municipio }));
-    } catch (e) {
-      setErr(e);
-    } finally {
-      setBuscandoCep(false);
-    }
-  }
-
   const salvar = useFarmMutation(async (_: void, farmId) => {
-    if (!arquivo) throw new Error("Escolha o arquivo do certificado (.pfx ou .p12).");
-    if (arquivo.size > 50_000) throw new Error("Esse arquivo é grande demais para um certificado A1.");
-    const certificado = await lerArquivoBase64(arquivo);
-    return callFunction("nfe-titular", {
+    if (!owner && !f.chave.trim()) throw new Error("Cole a chave de API do projeto do titular na Notaas.");
+    return callFunction<{ aviso: string | null }>("nfe-titular", {
       action: "salvar",
       farm_id: farmId,
+      owner_id: owner?.id,
       nome: f.nome,
       cpf: f.cpf,
-      email: f.email,
-      endereco: { cep: f.cep, logradouro: f.logradouro, numero: f.numero, complemento: f.complemento, bairro: f.bairro, cidade: f.cidade, uf: f.uf, codigo_municipio: f.codigo_municipio },
-      certificado,
-      senha: f.senha,
+      uf: f.uf,
+      chave_api: f.chave.trim() || undefined,
     });
-  }, () => {
-    onClose();
+  }, (r) => {
     onSalvo();
+    if (r?.aviso) setAviso(r.aviso);
+    else onClose();
   });
 
   return (
-    <Modal open={open} onClose={onClose} title={owner ? `Certificado de ${owner.nome}` : "Adicionar titular"} wide
+    <Modal open={open} onClose={onClose} title={owner ? `Titular ${owner.nome}` : "Adicionar titular"}
       footer={<>
-        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
-        <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>{salvar.isPending ? "Enviando..." : "Salvar e buscar notas"}</button>
+        <button className="btn-ghost" onClick={onClose}>{aviso ? "Fechar" : "Cancelar"}</button>
+        {!aviso && <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>{salvar.isPending ? "Conferindo a chave..." : "Salvar e buscar notas"}</button>}
       </>}>
       <div className="space-y-3">
         <p className="rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-600">
-          Use o certificado <b>A1 (arquivo .pfx)</b> do e-CPF do próprio titular. O arquivo e a senha vão direto para a Nuvem Fiscal, que faz a consulta na SEFAZ. Eles não ficam guardados no app.
+          Antes, no painel da Notaas, crie um <b>projeto</b> com o CPF do titular, envie lá o certificado <b>A1 (e-CPF)</b> dele e gere uma <b>chave de API</b> do projeto (começa com <code>ntaas_</code>). O certificado fica só na Notaas; a chave fica guardada cifrada no servidor e não aparece de novo.
         </p>
         <Grid>
           <Field label="Nome completo"><input className="input" value={f.nome} onChange={(e) => set("nome", e.target.value)} /></Field>
           <Field label="CPF"><input className="input" inputMode="numeric" value={f.cpf} disabled={!!owner} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" /></Field>
-          <Field label="E-mail" hint="A Nuvem Fiscal pede um e-mail de contato do titular."><input className="input" type="email" value={f.email} onChange={(e) => set("email", e.target.value)} /></Field>
-          <Field label="CEP" hint={buscandoCep ? "Buscando endereço..." : "Preenche a cidade sozinho."}>
-            <input className="input" inputMode="numeric" value={f.cep} onChange={(e) => set("cep", e.target.value)} onBlur={buscarCep} placeholder="00000-000" />
-          </Field>
-        </Grid>
-        <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
-          <Field label="Rua ou estrada"><input className="input" value={f.logradouro} onChange={(e) => set("logradouro", e.target.value)} /></Field>
-          <Field label="Número"><input className="input" value={f.numero} onChange={(e) => set("numero", e.target.value)} placeholder="S/N" /></Field>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_5.5rem]">
-          <Field label="Bairro ou localidade"><input className="input" value={f.bairro} onChange={(e) => set("bairro", e.target.value)} /></Field>
-          <Field label="Cidade" hint={f.codigo_municipio ? `Código IBGE ${f.codigo_municipio}` : "Informe o CEP para achar o código da cidade."}>
-            <input className="input" value={f.cidade} onChange={(e) => set("cidade", e.target.value)} />
-          </Field>
-          <Field label="UF">
+          <Field label="UF da propriedade" hint="Define se a venda é dentro ou fora do estado.">
             <select className="input" value={f.uf} onChange={(e) => set("uf", e.target.value)}>
               <option value="">—</option>
               {UFS.map((u) => <option key={u}>{u}</option>)}
             </select>
           </Field>
-        </div>
-        <Grid>
-          <Field label="Certificado A1 (.pfx ou .p12)">
-            <input className="input" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+          <Field label="Chave de API do projeto na Notaas" hint={owner ? "Deixe em branco para manter a chave atual." : undefined}>
+            <input className="input font-mono" type="password" autoComplete="off" spellCheck={false} value={f.chave} onChange={(e) => set("chave", e.target.value)} placeholder="ntaas_..." />
           </Field>
-          <Field label="Senha do certificado"><input className="input" type="password" autoComplete="off" value={f.senha} onChange={(e) => set("senha", e.target.value)} /></Field>
         </Grid>
+        {aviso && <p className="flex items-start gap-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{aviso}</p>}
         <ErrorNote error={err} />
       </div>
     </Modal>

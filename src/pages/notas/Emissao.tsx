@@ -45,7 +45,7 @@ export function Emitidas() {
       </div>
       {!settings.isLoading && !configurados.length && (
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Para emitir, cadastre o titular com o certificado e preencha a aba <b>Configurar emissão</b>.
+          Para emitir, cadastre o titular com a chave da Notaas e preencha a aba <b>Configurar emissão</b>.
         </p>
       )}
       <ErrorNote error={emissions.error} />
@@ -101,7 +101,7 @@ function EmissaoLinha({ e, titular, onReenviar }: { e: FiscalEmission; titular?:
       <tr className={e.status === "cancelado" ? "opacity-60" : ""}>
         <td className="whitespace-nowrap">{fmtData(e.data_emissao.slice(0, 10))}</td>
         <td className="whitespace-nowrap">
-          Nº {e.numero} <span className="text-xs text-stone-500">série {e.serie}</span>
+          {e.numero ? <>Nº {e.numero} <span className="text-xs text-stone-500">série {e.serie}</span></> : <span className="text-stone-500">Sem número ainda</span>}
           {e.ambiente === "homologacao" && <span className="ml-1"><Badge tone="alerta">Teste</Badge></span>}
         </td>
         <td className="min-w-[10rem]">
@@ -409,10 +409,6 @@ const CST_OPCOES: Array<[string, string]> = [
   ["50", "50 · Suspensão"],
   ["51", "51 · Diferimento"],
   ["90", "90 · Outras"],
-  ["102", "102 · Simples, sem crédito"],
-  ["103", "103 · Simples, isenta"],
-  ["300", "300 · Simples, imune"],
-  ["400", "400 · Simples, não tributada"],
 ];
 
 export function ConfigEmissao() {
@@ -420,11 +416,12 @@ export function ConfigEmissao() {
   const settings = useFiscalSettings();
   const ativos = (owners.data ?? []).filter((o) => o.status !== "pendente");
   if (owners.isLoading || settings.isLoading) return <Loading />;
-  if (!ativos.length) return <EmptyState title="Cadastre um titular com certificado primeiro" text="A emissão usa o mesmo certificado A1 da busca de notas." />;
+  if (!ativos.length) return <EmptyState title="Cadastre um titular com a chave da Notaas primeiro" text="A emissão usa o mesmo projeto da Notaas (e o mesmo certificado A1) da busca de notas." />;
   return (
     <div className="space-y-5">
       <p className="rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-600">
         CFOP, NCM e ICMS da venda de gado mudam de estado para estado. Os valores abaixo são só um ponto de partida: <b>peça ao contador para conferir</b> antes de passar para produção.
+        O ambiente (teste ou produção) também precisa ser trocado no projeto do titular, no painel da Notaas: os dois têm que estar iguais.
       </p>
       {ativos.map((o) => <ConfigTitular key={o.id} o={o} s={settings.data?.find((x) => x.owner_id === o.id)} />)}
     </div>
@@ -437,10 +434,7 @@ function ConfigTitular({ o, s }: { o: FiscalOwner; s?: FiscalSettings }) {
   const inicial = useMemo(() => ({
     ambiente: s?.ambiente ?? "homologacao",
     inscricao_estadual: s?.inscricao_estadual ?? "",
-    crt: String(s?.crt ?? 3),
-    serie: String(s?.serie ?? 1),
-    proximo_numero_homologacao: String(s?.proximo_numero_homologacao ?? 1),
-    proximo_numero_producao: String(s?.proximo_numero_producao ?? 1),
+    serie: String(s?.serie ?? 920),
     natureza_operacao: s?.natureza_operacao ?? "Venda de produção do estabelecimento",
     cfop_interna: s?.cfop_interna ?? "5101",
     cfop_interestadual: s?.cfop_interestadual ?? "6101",
@@ -471,7 +465,6 @@ function ConfigTitular({ o, s }: { o: FiscalOwner; s?: FiscalSettings }) {
         owner_id: o.id,
         config: {
           ...f,
-          crt: Number(f.crt),
           serie: Number(f.serie),
           aliquota_icms_interna: parseNum(f.aliquota_icms_interna) ?? 0,
           aliquota_icms_interestadual: parseNum(f.aliquota_icms_interestadual) ?? 0,
@@ -496,17 +489,9 @@ function ConfigTitular({ o, s }: { o: FiscalOwner; s?: FiscalSettings }) {
     <Panel title={`${o.nome}${s ? "" : " · ainda não configurado"}`} actions={<Badge tone={f.ambiente === "producao" ? "perigo" : "alerta"}>{f.ambiente === "producao" ? "Produção" : "Teste (homologação)"}</Badge>}>
       <div className="space-y-3">
         <Grid cols={3}>
-          <Field label="Inscrição estadual de produtor"><input className="input" value={f.inscricao_estadual} onChange={(e) => set("inscricao_estadual", e.target.value)} /></Field>
-          <Field label="Regime">
-            <select className="input" value={f.crt} onChange={(e) => set("crt", e.target.value)}>
-              <option value="3">Regime normal (produtor pessoa física)</option>
-              <option value="1">Simples Nacional</option>
-            </select>
-          </Field>
-          <Field label="Série"><input className="input" inputMode="numeric" value={f.serie} onChange={(e) => set("serie", e.target.value)} /></Field>
-          <Field label="Próximo número (teste)"><input className="input" inputMode="numeric" value={f.proximo_numero_homologacao} onChange={(e) => set("proximo_numero_homologacao", e.target.value)} /></Field>
-          <Field label="Próximo número (produção)" hint="Se o titular já emitia em outro sistema, continue a numeração dele.">
-            <input className="input" inputMode="numeric" value={f.proximo_numero_producao} onChange={(e) => set("proximo_numero_producao", e.target.value)} />
+          <Field label="Inscrição estadual de produtor" hint="Só números; a mesma cadastrada no projeto da Notaas."><input className="input" value={f.inscricao_estadual} onChange={(e) => set("inscricao_estadual", e.target.value)} /></Field>
+          <Field label="Série" hint="Produtor rural com CPF: 920 a 969. O número da nota a Notaas dá sozinha.">
+            <input className="input" inputMode="numeric" value={f.serie} onChange={(e) => set("serie", e.target.value)} />
           </Field>
           <Field label="NCM" hint="01022990: bovinos vivos, exceto reprodutores de raça pura."><input className="input" value={f.ncm} onChange={(e) => set("ncm", e.target.value)} /></Field>
         </Grid>

@@ -379,16 +379,15 @@ export function byId<T extends { id: string }>(rows: T[] | undefined): Map<strin
 }
 
 // ---------------------------------------------------------------------------
-// Notas fiscais dos donos (NF-e via Nuvem Fiscal)
+// Notas fiscais dos donos (NF-e via Notaas)
 // ---------------------------------------------------------------------------
 export interface FiscalOwner {
   id: string;
   farm_id: string;
   nome: string;
   cpf: string;
+  uf: string | null;
   status: "pendente" | "ativo" | "erro";
-  certificado_validade: string | null;
-  certificado_titular: string | null;
   ultima_busca: string | null;
   ultimo_erro: string | null;
 }
@@ -412,7 +411,16 @@ export interface FiscalInvoice {
 export const useFiscalOwners = (enabled = true) =>
   useFarmQuery<FiscalOwner[]>(
     "fiscal_owners",
-    (f) => supabase.from("fiscal_owners").select("id, farm_id, nome, cpf, status, certificado_validade, certificado_titular, ultima_busca, ultimo_erro").eq("farm_id", f).order("nome"),
+    (f) => supabase.from("fiscal_owners").select("id, farm_id, nome, cpf, uf, status, ultima_busca, ultimo_erro").eq("farm_id", f).order("nome"),
+    [],
+    enabled,
+  );
+
+/** Quais titulares têm chave da Notaas salva (só o final da chave, nunca ela inteira). */
+export const useFiscalOwnerKeys = (enabled = true) =>
+  useFarmQuery<Array<{ owner_id: string; sufixo: string; updated_at: string }>>(
+    "fiscal_owners_keys",
+    (f) => supabase.rpc("fiscal_owner_key_info", { p_farm_id: f }),
     [],
     enabled,
   );
@@ -454,10 +462,7 @@ export interface FiscalSettings {
   owner_id: string;
   ambiente: "homologacao" | "producao";
   inscricao_estadual: string | null;
-  crt: number;
   serie: number;
-  proximo_numero_homologacao: number;
-  proximo_numero_producao: number;
   natureza_operacao: string;
   cfop_interna: string;
   cfop_interestadual: string;
@@ -501,8 +506,8 @@ export interface FiscalEmission {
   transaction_id: string | null;
   ambiente: "homologacao" | "producao";
   status: "pendente" | "autorizado" | "rejeitado" | "denegado" | "cancelado" | "erro";
-  serie: number;
-  numero: number;
+  serie: number | null;
+  numero: number | null;
   chave_acesso: string | null;
   data_emissao: string;
   valor: number;

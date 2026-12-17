@@ -31,25 +31,32 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
   sanidade, funções `move_lot`, `move_animals`, `register_exit`, `adjust_lot_headcount` e as
   visões `stock_balance`, `lot_headcount`, `lot_overview`, `animal_last_weight`. Depende dos piquetes.
 
-- `20261217220000_notas_fiscais.sql`: notas fiscais dos donos. `fiscal_owners` (titulares por CPF e
-  estado do certificado) e `fiscal_invoices` (NF-e encontradas). Só dono e gerente leem; quem grava são
-  as Edge Functions.
-- `20261217230000_emissao_nfe.sql`: emissão de NF-e de venda. `fiscal_emission_settings` (regras fiscais e
-  numeração de cada titular, começa em homologação) e `fiscal_emissions` (notas emitidas), mais a função
-  `reserve_nfe_number`, que só as Edge Functions chamam.
+- `20261217220000_notas_fiscais.sql`: notas fiscais dos donos. `fiscal_owners` (titulares por CPF) e
+  `fiscal_invoices` (NF-e encontradas). Só dono e gerente leem; quem grava são as Edge Functions.
+- `20261217230000_emissao_nfe.sql`: emissão de NF-e de venda. `fiscal_emission_settings` (regras fiscais de
+  cada titular, começa em homologação) e `fiscal_emissions` (notas emitidas).
+- `20261218000000_notaas.sql`: troca de provedor para a Notaas. `fiscal_owner_keys` guarda, no Supabase Vault,
+  a chave de API do projeto de cada titular na Notaas (só `service_role` lê, por `get_fiscal_owner_key`;
+  o app vê só os 4 últimos caracteres por `fiscal_owner_key_info`). Série de produtor rural 920 a 969;
+  a numeração passa a ser da Notaas.
 
-### Notas fiscais (Nuvem Fiscal)
+### Notas fiscais (Notaas)
+
+Cada dono (titular) é um **projeto** na [Notaas](https://docs.notaas.com.br), com o CPF dele, o certificado
+A1 (e-CPF, enviado no painel da Notaas) e uma chave de API (`ntaas_...`). O ambiente (homologação ou
+produção) é escolhido no projeto, no painel da Notaas, e precisa bater com o da tela "Configurar emissão".
+Plano grátis da Notaas: 1 CPF em produção, 5 em homologação, 20 notas por mês. "Notas Recebidas" está em
+beta e precisa ser pedida no painel.
 
 Edge Functions em `supabase/functions/`:
-- `nfe-titular`: cadastra o dono na Nuvem Fiscal, envia o certificado A1 (não fica no nosso banco) e liga a
-  busca automática com ciência da operação.
-- `nfe-sincronizar`: traz para o banco as NF-e novas de cada titular da fazenda.
+- `nfe-titular`: cadastra o titular e guarda a chave de API do projeto dele (cifrada no Vault).
+- `nfe-sincronizar`: traz para o banco as NF-e recebidas de cada titular (`GET /recebidas` da Notaas).
 - `nfe-emitir`: regras fiscais do titular, emissão da NF-e de venda de gado, consulta, cancelamento,
-  DANFE e XML. Testes da montagem da nota: `deno test supabase/functions/_shared/nfepayload.test.ts`.
+  DANFE e XML. Endereço do comprador por CNPJ (BrasilAPI) e por CEP (ViaCEP).
+  Testes da montagem da nota: `deno test --allow-env supabase/functions/_shared/nfepayload.test.ts`.
 
-Segredos das Edge Functions: `NUVEM_FISCAL_CLIENT_ID`, `NUVEM_FISCAL_CLIENT_SECRET` e, opcionais,
-`NUVEM_FISCAL_SCOPE` e `NUVEM_FISCAL_API_URL`. O ambiente da emissão (homologação ou produção) é escolhido por
-titular na tela, e só passa para produção depois de marcar que o contador conferiu as regras.
+Nenhum segredo global é preciso: as chaves ficam por titular, no Vault. Opcional: `NOTAAS_API_URL`.
+A emissão só passa para produção depois de marcar que o contador conferiu as regras.
 
 Testes de RLS (rodam numa transação e desfazem tudo; o de piquetes precisa do PostGIS):
 `psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql` `-f supabase/tests/rls_notas_fiscais.sql` e `-f supabase/tests/rls_emissao_nfe.sql`.
