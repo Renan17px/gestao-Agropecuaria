@@ -397,9 +397,9 @@ export function MoverAnimaisModal({ open, onClose, ids, onDone }: { open: boolea
 }
 
 // ---------------------------------------------------------------------------
-// Mudar animais de módulo
-// O módulo acompanha o lote: o animal passa para um lote que já está no
-// módulo de destino, ou para um lote novo criado ali na hora.
+// Mudar animais de Pasto
+// O Pasto acompanha o lote: o animal passa para um lote que já está no
+// Pasto de destino, ou para um lote novo criado ali na hora.
 // ---------------------------------------------------------------------------
 export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open: boolean; onClose: () => void; ids: string[]; rotulo?: string; onDone?: () => void }) {
   const lots = useLots();
@@ -416,7 +416,7 @@ export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open:
   const modulo = paddocks.data?.find((p) => p.id === paddockId);
   const lotesAli = useMemo(() => (lots.data ?? []).filter((l) => l.ativo && paddockId && l.paddock_id === paddockId), [lots.data, paddockId]);
 
-  // Ao trocar de módulo: com um lote só, já escolhe ele; sem lote, sugere criar.
+  // Ao trocar de Pasto: com um lote só, já escolhe ele; sem lote, sugere criar.
   useEffect(() => {
     if (!paddockId) return;
     setDestino(lotesAli.length === 1 ? lotesAli[0].id : lotesAli.length === 0 ? "novo" : "");
@@ -424,9 +424,9 @@ export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open:
   }, [paddockId, lotesAli, modulo]);
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
-    if (!paddockId) throw new Error("Escolha o módulo de destino.");
+    if (!paddockId) throw new Error("Escolha o Pasto de destino.");
     let lotId = destino;
-    if (!lotId) throw new Error("Escolha em qual lote do módulo os animais vão ficar.");
+    if (!lotId) throw new Error("Escolha em qual lote do Pasto os animais vão ficar.");
     if (lotId === "novo") {
       if (!nomeNovo.trim()) throw new Error("Dê um nome para o lote novo.");
       const r = await run<{ id: string }>(
@@ -437,21 +437,21 @@ export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open:
     await run(supabase.rpc("move_animals", { p_animal_ids: ids, p_lot_id: lotId, p_data: data }));
   }, () => { onDone?.(); onClose(); });
 
-  const titulo = rotulo ? `Mudar ${rotulo} de módulo` : `Mudar ${ids.length} ${ids.length === 1 ? "animal" : "animais"} de módulo`;
+  const titulo = rotulo ? `Mudar ${rotulo} de Pasto` : `Mudar ${ids.length} ${ids.length === 1 ? "animal" : "animais"} de Pasto`;
   const cab = (id: string) => heads.data?.find((h) => h.lot_id === id)?.cabecas ?? 0;
 
   return (
     <Modal open={open} onClose={onClose} title={titulo}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de módulo</button></>}>
+      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de Pasto</button></>}>
       <div className="space-y-4">
         <Grid>
-          <Field label="Módulo de destino"><PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Escolha o módulo" /></Field>
+          <Field label="Pasto de destino"><PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Escolha o Pasto" /></Field>
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
         </Grid>
 
         {paddockId && (
           <fieldset>
-            <legend className="label">Fica em qual lote do módulo</legend>
+            <legend className="label">Fica em qual lote do Pasto</legend>
             <div className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200">
               {lotesAli.map((l) => (
                 <label key={l.id} className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === l.id ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
@@ -470,8 +470,8 @@ export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open:
             </div>
             <p className="mt-2 text-xs text-stone-500">
               {lotesAli.length
-                ? "O módulo acompanha o lote. Os animais entram no lote escolhido e ficam onde ele estiver."
-                : "Ainda não tem lote nesse módulo. Os animais formam um lote novo, já colocado lá."}
+                ? "O Pasto acompanha o lote. Os animais entram no lote escolhido e ficam onde ele estiver."
+                : "Ainda não tem lote nesse Pasto. Os animais formam um lote novo, já colocado lá."}
             </p>
           </fieldset>
         )}
@@ -494,11 +494,11 @@ export function MoverLoteModal({ open, onClose, lot }: { open: boolean; onClose:
   }, onClose);
   if (!lot) return null;
   return (
-    <Modal open={open} onClose={onClose} title={`Mudar ${lot.nome} de pasto`}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de pasto</button></>}>
+    <Modal open={open} onClose={onClose} title={`Mudar ${lot.nome} de Pasto`}
+      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de Pasto</button></>}>
       <div className="space-y-3">
-        <Field label="Pasto de destino" hint="O pasto de onde o lote saiu entra em descanso, se ficar vazio.">
-          <PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Tirar do pasto" />
+        <Field label="Pasto de destino" hint="O Pasto de onde o lote saiu entra em descanso, se ficar vazio.">
+          <PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Tirar do Pasto" />
         </Field>
         <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
         <ErrorNote error={err} />

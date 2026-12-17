@@ -154,7 +154,7 @@ export default function MapaPage() {
       return msg.startsWith("Os outros índices") || msg.startsWith("Esta passagem") ? `${msg}.` : `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
     }
     if (shownLoading) return `Carregando o ${indexDef.label} de ${when}…`;
-    if (shown && !shown.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada pasto.";
+    if (shown && !shown.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada Pasto.";
     return null;
   })();
 
@@ -273,7 +273,7 @@ export default function MapaPage() {
     try {
       await savePaddocks.mutateAsync(EXEMPLOS);
       fittedFarm.current = null;
-      say("6 pastos de exemplo criados. Apague quando quiser.");
+      say("6 Pastos de exemplo criados. Apague quando quiser.");
     } catch (e) {
       say(`Não foi possível criar os exemplos: ${errorMessage(e)}`, "alerta");
     }
@@ -283,7 +283,7 @@ export default function MapaPage() {
     try {
       const n = await deleteExamples.mutateAsync();
       setSelectedId(null);
-      say(n === 1 ? "Pasto de exemplo apagado" : `${n} pastos de exemplo apagados`);
+      say(n === 1 ? "Pasto de exemplo apagado" : `${n} Pastos de exemplo apagados`);
     } catch (e) {
       say(`Não foi possível apagar os exemplos: ${errorMessage(e)}`, "alerta");
     }
@@ -345,7 +345,7 @@ export default function MapaPage() {
       const missing = paddocksQ.error instanceof MissingTableError;
       return (
         <div className="px-4 py-4" role="alert">
-          <h2 className="text-[16px] font-semibold">Os pastos não carregaram</h2>
+          <h2 className="text-[16px] font-semibold">Os Pastos não carregaram</h2>
           <p className="mt-1 text-[14px] text-tinta-suave">
             {missing ? paddocksQ.error.message : `${errorMessage(paddocksQ.error)}. Confira a internet e tente de novo.`}
           </p>
@@ -360,9 +360,9 @@ export default function MapaPage() {
     if (paddocks.length === 0) {
       return (
         <div className="px-4 pt-2 pb-4">
-          <h2 className="text-[20px] font-semibold">Desenhe o primeiro pasto</h2>
+          <h2 className="text-[20px] font-semibold">Desenhe o primeiro Pasto</h2>
           <p className="mt-1 text-[14px] text-tinta-suave">
-            Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os pastos no mapa, o vigor de cada um aparece aqui.
+            Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os Pastos no mapa, o vigor de cada um aparece aqui.
           </p>
           <div className="mt-4 flex flex-col gap-2">
             <button type="button" className="btn btn-principal" onClick={() => startDrawing()}>
@@ -376,7 +376,7 @@ export default function MapaPage() {
             <button type="button" className="btn btn-leve -ml-3" onClick={createExamples} disabled={savePaddocks.isPending}>
               {savePaddocks.isPending ? "Criando exemplos" : "Usar dados de exemplo"}
             </button>
-            <p className="text-[12px] text-tinta-suave">Cria 6 pastos perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
+            <p className="text-[12px] text-tinta-suave">Cria 6 Pastos perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
           </div>
         </div>
       );
@@ -389,7 +389,7 @@ export default function MapaPage() {
       <div className="border-t border-nevoa px-3 py-2.5">
         {hasExamples && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-nevoa px-3 py-2 text-[12px]">
-            <span className="flex-1">Você está vendo pastos de exemplo.</span>
+            <span className="flex-1">Você está vendo Pastos de exemplo.</span>
             {canDelete ? (
               <button type="button" className="font-semibold underline underline-offset-2" onClick={removeExamples} disabled={deleteExamples.isPending}>
                 Apagar exemplos
@@ -401,7 +401,7 @@ export default function MapaPage() {
         )}
         <div className="flex gap-2">
           <button type="button" className="btn btn-principal flex-1" onClick={() => startDrawing()} disabled={!!editor}>
-            Desenhar pasto
+            Desenhar Pasto
           </button>
           <button type="button" className="btn btn-secundario" onClick={() => setImportOpen(true)} disabled={!!editor}>
             Importar
@@ -559,7 +559,7 @@ export default function MapaPage() {
             setImportOpen(false);
             const b = boundsOf(items.map((i) => i.geometry));
             if (b) mapRef.current?.fitTo(b, true);
-            say(items.length === 1 ? "Pasto salvo" : `${items.length} pastos salvos`);
+            say(items.length === 1 ? "Pasto salvo" : `${items.length} Pastos salvos`);
           } catch {
             /* mensagem no diálogo */
           }
@@ -581,7 +581,7 @@ export default function MapaPage() {
     const expanded = sheetOpen || !!detailOrForm;
     return (
       <div className="mapa fixed inset-0 overflow-hidden bg-nevoa" data-mapa-raiz tabIndex={-1}>
-        <h1 className="sr-only">Áreas e pastos</h1>
+        <h1 className="sr-only">Pastos</h1>
         {map}
         {crosshair}
         {!drawingActive && (
@@ -607,7 +607,7 @@ export default function MapaPage() {
               {farmSelect}
               {!detailOrForm && (
                 <button type="button" className="btn btn-leve shrink-0" aria-expanded={expanded} onClick={() => setSheetOpen((o) => !o)}>
-                  {expanded ? "Recolher" : paddocks.length ? `${paddocks.length} pastos` : "Ver pastos"}
+                  {expanded ? "Recolher" : paddocks.length ? `${paddocks.length} Pastos` : "Ver Pastos"}
                 </button>
               )}
             </div>
@@ -625,7 +625,7 @@ export default function MapaPage() {
   const detailTop = (layer === "cor" ? 112 : 158) + (layerStatus || satNotice ? 40 : 0);
   return (
     <div className="mapa fixed inset-0 overflow-hidden bg-nevoa" data-mapa-raiz tabIndex={-1}>
-      <h1 className="sr-only">Áreas e pastos</h1>
+      <h1 className="sr-only">Pastos</h1>
       {map}
       {crosshair}
 
@@ -645,7 +645,7 @@ export default function MapaPage() {
       </div>
 
       {detailOrForm && (
-        <aside aria-label={editor ? "Dados do pasto" : "Detalhe do pasto"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
+        <aside aria-label={editor ? "Dados do Pasto" : "Detalhe do Pasto"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
           style={{ top: detailTop, maxHeight: `calc(100% - ${detailTop}px - 140px)` }}
         >
           {detailOrForm}

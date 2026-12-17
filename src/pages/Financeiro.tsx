@@ -224,7 +224,7 @@ function PorLote() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-3xl text-sm text-stone-600">
           Custos = despesas lançadas no lote + trato (pelo custo médio do estoque). Receitas = vendas lançadas no lote
-          {cfg.preco_arroba ? <> + o rebanho atual a {fmtBRL(cfg.preco_arroba)}/@ ({fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento)</> : <>. Informe o preço da arroba em <Link to="/configuracoes" className="underline">Configurações</Link> para incluir o valor do rebanho que ainda está no pasto</>}.
+          {cfg.preco_arroba ? <> + o rebanho atual a {fmtBRL(cfg.preco_arroba)}/@ ({fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento)</> : <>. Informe o preço da arroba em <Link to="/configuracoes" className="underline">Configurações</Link> para incluir o valor do rebanho que ainda está no Pasto</>}.
         </p>
         <button className="btn-secondary" onClick={exportar} disabled={!linhas.length}><Download className="h-4 w-4" /> Exportar CSV</button>
       </div>

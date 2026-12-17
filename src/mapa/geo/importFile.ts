@@ -14,7 +14,7 @@ export interface ImportResult {
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export async function importPaddockFile(file: File): Promise<ImportResult> {
-  if (file.size > MAX_BYTES) throw new Error("O arquivo passa de 5 MB. Exporte só os pastos da fazenda e tente de novo.");
+  if (file.size > MAX_BYTES) throw new Error("O arquivo passa de 5 MB. Exporte só os Pastos da fazenda e tente de novo.");
   const name = file.name.toLowerCase();
   if (name.endsWith(".kmz")) throw new Error("Arquivos KMZ ainda não são aceitos. No Google Earth, salve como KML e importe de novo.");
   const text = await file.text();
@@ -142,7 +142,7 @@ export function parseKml(text: string): ImportResult {
 
 function finish(polygons: ImportedPolygon[], skipped: number): ImportResult {
   if (polygons.length === 0) {
-    throw new Error("Nenhum polígono encontrado no arquivo. Os pastos precisam estar desenhados como áreas, não como linhas ou pontos.");
+    throw new Error("Nenhum polígono encontrado no arquivo. Os Pastos precisam estar desenhados como áreas, não como linhas ou pontos.");
   }
   const warnings: string[] = [];
   if (skipped > 0) warnings.push(`${skipped} ${skipped === 1 ? "item foi ignorado" : "itens foram ignorados"} por não ser área (linha, ponto ou coordenada inválida).`);

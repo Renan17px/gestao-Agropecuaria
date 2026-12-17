@@ -60,8 +60,8 @@ export function ImportDialog({ open, existingNames, saving, serverError, onClose
   const problems = items.map((it, i) => {
     const v = validatePolygon(it.geometry);
     if (!v.ok) return { area: v.areaHa, msg: v.message! };
-    if (!it.name.trim()) return { area: v.areaHa, msg: "Dê um nome a este pasto." };
-    if (existing.has(lower(it.name))) return { area: v.areaHa, msg: "Já existe um pasto com esse nome. Troque o nome." };
+    if (!it.name.trim()) return { area: v.areaHa, msg: "Dê um nome a este Pasto." };
+    if (existing.has(lower(it.name))) return { area: v.areaHa, msg: "Já existe um Pasto com esse nome. Troque o nome." };
     if (items.some((o, j) => j < i && o.include && lower(o.name) === lower(it.name))) return { area: v.areaHa, msg: "Nome repetido no arquivo. Troque o nome." };
     return { area: v.areaHa, msg: null };
   });
@@ -83,9 +83,9 @@ export function ImportDialog({ open, existingNames, saving, serverError, onClose
         <header className="flex items-start gap-2 px-5 pt-4">
           <div className="flex-1">
             <h2 id="importar-titulo" className="text-[20px] font-semibold">
-              Importar pastos
+              Importar Pastos
             </h2>
-            <p className="mt-0.5 text-[14px] text-tinta-suave">Arquivo KML (Google Earth) ou GeoJSON. Cada área do arquivo vira um pasto.</p>
+            <p className="mt-0.5 text-[14px] text-tinta-suave">Arquivo KML (Google Earth) ou GeoJSON. Cada área do arquivo vira um Pasto.</p>
           </div>
           <button type="button" className="btn btn-leve btn-icone -mr-2" aria-label="Fechar" onClick={onClose}>
             <X className="h-5 w-5" aria-hidden />
@@ -118,12 +118,12 @@ export function ImportDialog({ open, existingNames, saving, serverError, onClose
                   type="checkbox"
                   className="mt-2.5 h-4 w-4 accent-[var(--color-capim)]"
                   checked={it.include}
-                  aria-label={`Importar ${it.name || "pasto sem nome"}`}
+                  aria-label={`Importar ${it.name || "Pasto sem nome"}`}
                   onChange={(e) => setItems(items.map((x) => (x.key === it.key ? { ...x, include: e.target.checked } : x)))}
                 />
                 <div className="min-w-0 flex-1">
                   <label className="sr-only" htmlFor={`imp-${it.key}`}>
-                    Nome do pasto {i + 1}
+                    Nome do Pasto {i + 1}
                   </label>
                   <input
                     id={`imp-${it.key}`}
@@ -161,7 +161,7 @@ export function ImportDialog({ open, existingNames, saving, serverError, onClose
             disabled={saving || blocked || ready.length === 0}
             onClick={() => onSave(ready.map(({ name, geometry }) => ({ name: name.trim(), geometry })))}
           >
-            {saving ? "Salvando" : ready.length > 1 ? `Salvar ${ready.length} pastos` : "Salvar pasto"}
+            {saving ? "Salvando" : ready.length > 1 ? `Salvar ${ready.length} Pastos` : "Salvar Pasto"}
           </button>
         </footer>
       </div>

@@ -159,7 +159,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
     });
     map.touchZoomRotate.disableRotation();
     mapRef.current = map;
-    map.getCanvas().setAttribute("aria-label", "Mapa dos pastos. Use as setas para mover e + ou - para aproximar.");
+    map.getCanvas().setAttribute("aria-label", "Mapa dos Pastos. Use as setas para mover e + ou - para aproximar.");
 
     let fellBack = false;
     let loaded = false;

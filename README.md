@@ -45,7 +45,7 @@ Testes das contas (GMD, projeção, lotação): `npm test`.
 - No rebanho, qualquer membro lança e edita (pesagem, sanidade, trato, tarefas); apagar é só de dono e gerente.
 - O financeiro (lançamentos e valores) é só de dono e gerente; o vaqueiro não vê.
 
-## Áreas e pastos (`/mapa`)
+## Pastos (`/mapa`)
 
 Tela cheia com MapLibre GL: lista de piquetes à esquerda, detalhe à direita, camadas no canto e a linha do
 tempo das imagens embaixo. O código fica em `src/mapa/`.
@@ -65,9 +65,9 @@ tempo das imagens embaixo. O código fica em `src/mapa/`.
   (histórico longo e alertas sem depender do navegador).
 - **Camadas:** Cor natural (foto da passagem, banda TCI); índices NDVI, NDRE, MSAVI, RECI e NDMI
   (fórmulas em `src/mapa/indices.ts`; as bandas extras B05, B8A e B11 só são baixadas quando o índice é
-  escolhido), cada um ponto a ponto ou pela média do pasto, com o valor do ponto ao passar o mouse ou
+  escolhido), cada um ponto a ponto ou pela média do Pasto, com o valor do ponto ao passar o mouse ou
   tocar; e Massa estimada (conta genérica a partir do NDVI, não calibrada).
-- **Nome na tela:** a interface chama os piquetes de "pastos" e a tela de "Áreas e pastos" (pedido do renan, 17/12/2026). No código e
+- **Nome na tela:** a interface chama os piquetes de "Pastos" (sempre com P maiúsculo) e a tela de "Pastos" (pedido do renan, 17/12/2026). No código e
   no banco continuam `paddocks`/piquete.
 - **Crédito:** os dados do Sentinel-2 são do programa Copernicus, de uso livre (inclusive comercial) com o
   crédito "contém dados Copernicus Sentinel modificados", que o mapa mostra.

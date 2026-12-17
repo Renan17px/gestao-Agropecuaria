@@ -58,7 +58,7 @@ export default function App() {
                   />
                   <Route element={<AppLayout />}>
                     <Route index element={<Inicio />} />
-                    <Route path="/rotacao" element={<EmBreve titulo="Rotação" descricao="Qual pasto usar a seguir, por quantos dias e quando voltar." />} />
+                    <Route path="/rotacao" element={<EmBreve titulo="Rotação" descricao="Qual Pasto usar a seguir, por quantos dias e quando voltar." />} />
                     <Route path="/lotes" element={<Lotes />} />
                     <Route path="/lotes/:id" element={<LoteFicha />} />
                     <Route path="/animais" element={<Animais />} />

@@ -120,7 +120,7 @@ export function AnimalFicha() {
               <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
               {a.sexo === "F" && <button className="btn-secondary" onClick={() => setModal("repro")}><HeartPulse className="h-4 w-4" /> Reprodução</button>}
               <button className="btn-secondary" onClick={() => setModal("mover")}><ArrowRightLeft className="h-4 w-4" /> Mudar de lote</button>
-              <button className="btn-secondary" onClick={() => setModal("modulo")}><MapPinned className="h-4 w-4" /> Mudar de módulo</button>
+              <button className="btn-secondary" onClick={() => setModal("modulo")}><MapPinned className="h-4 w-4" /> Mudar de Pasto</button>
               <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Saída</button>
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar"><Pencil className="h-4 w-4" /></button>
             </>

@@ -16,7 +16,7 @@ export function NdviLegend({ layer, detail, date, className = "" }: Props) {
       <section aria-label="Legenda" className={`painel max-w-[260px] px-3 py-2.5 ${className}`}>
         <h2 className="text-[12px] font-semibold">Cor natural</h2>
         <p className="mt-0.5 text-[12px] text-tinta-suave">
-          Foto do Sentinel-2{date ? ` em ${formatSceneDate(date)}` : ""}, como o olho veria. Passe o mouse num pasto para ver o NDVI do ponto.
+          Foto do Sentinel-2{date ? ` em ${formatSceneDate(date)}` : ""}, como o olho veria. Passe o mouse num Pasto para ver o NDVI do ponto.
         </p>
       </section>
     );

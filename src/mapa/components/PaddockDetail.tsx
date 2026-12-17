@@ -54,14 +54,14 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
           <span className="h-5 w-5 rounded ring-1 ring-tinta/10" style={{ background: ndviColor(v) }} aria-hidden />
           <span className="num text-[28px] leading-none font-semibold">{v == null ? "—" : formatNdvi(v)}</span>
           <span className="text-[14px]">
-            {vigorLoading && !vigor ? "Carregando a imagem" : cls ? cls.label : "Sem leitura: nuvem sobre o pasto"}
+            {vigorLoading && !vigor ? "Carregando a imagem" : cls ? cls.label : "Sem leitura: nuvem sobre o Pasto"}
           </span>
           <span className="ml-auto">
             <TrendIcon trend={trend} />
           </span>
         </div>
         {vigor && vigor.validPct < CLEAN_PCT && v != null && (
-          <p className="mt-1.5 text-[12px] text-palha-texto">Só {vigor.validPct}% do pasto estava sem nuvem: o valor pode estar baixo.</p>
+          <p className="mt-1.5 text-[12px] text-palha-texto">Só {vigor.validPct}% do Pasto estava sem nuvem: o valor pode estar baixo.</p>
         )}
         <Sparkline series={series} date={date} pending={historyPending} />
       </section>
@@ -75,7 +75,7 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
           <div className="mt-1 flex items-center gap-2.5">
             <span className="h-4 w-4 rounded ring-1 ring-tinta/10" style={{ background: indexColor(index.def, index.value, NDVI_SEM_DADO) }} aria-hidden />
             <span className="num text-[20px] leading-none font-semibold">{index.loading ? "…" : formatIndex(index.value)}</span>
-            {!index.loading && index.value == null && <span className="text-[14px]">Sem leitura: nuvem sobre o pasto</span>}
+            {!index.loading && index.value == null && <span className="text-[14px]">Sem leitura: nuvem sobre o Pasto</span>}
           </div>
           <p className="mt-1 text-[12px] text-tinta-suave">{index.def.hint}</p>
         </section>
@@ -106,7 +106,7 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
 
       <div className="border-t border-nevoa px-4 py-3">
         <button type="button" className="btn btn-secundario w-full" onClick={onEdit}>
-          Editar pasto
+          Editar Pasto
         </button>
       </div>
     </article>

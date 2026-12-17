@@ -34,7 +34,7 @@ export function validatePolygon(poly: PolygonGeometry): ValidationResult {
     return {
       ok: false,
       areaHa,
-      message: `O pasto tem ${areaHa.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ha. A área mínima é 1 ha: aumente o contorno.`,
+      message: `O Pasto tem ${areaHa.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ha. A área mínima é 1 ha: aumente o contorno.`,
     };
   }
   return { ok: true, areaHa };
