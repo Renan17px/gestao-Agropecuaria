@@ -1,9 +1,7 @@
 /**
- * Implementação SIMULADA de PaddockVigorSource.
- *
- * PRÓXIMA ETAPA: trocar por uma implementação que lê a tabela paddock_ndvi do
- * Supabase (preenchida pela Edge Function fetch-paddock-ndvi com o Sentinel-2).
- * As telas não mudam: elas só conhecem a interface.
+ * Implementação SIMULADA de PaddockVigorSource, para testes e demonstração
+ * (VITE_VIGOR_FONTE=simulado). O padrão do app é a SentinelVigorSource, com
+ * as passagens reais. Aqui não há valores ponto a ponto (grid = null).
  *
  * Os valores são determinísticos: o mesmo piquete na mesma data sempre dá o
  * mesmo número, em qualquer carregamento. Modelo:
@@ -13,7 +11,7 @@
  *   - NDVI com sazonalidade (pico no fim do verão, vale no fim da seca),
  *     diferença própria de cada piquete e ciclos de pastejo e rebrota.
  */
-import type { PaddockVigor, PaddockVigorSource, Scene } from "./PaddockVigorSource";
+import type { FarmArea, PaddockStat, PaddockVigorSource, Scene, SceneVigor } from "./PaddockVigorSource";
 
 const DAY = 86_400_000;
 const REVISIT_DAYS = 5;
@@ -89,11 +87,12 @@ function trueNdvi(paddockId: string, ms: number): number {
 }
 
 export class MockVigorSource implements PaddockVigorSource {
+  readonly kind = "simulado" as const;
   /** "Hoje" fixo opcional, para testes. */
   constructor(private readonly now: () => number = () => Date.now()) {}
 
-  async listScenes(farmId: string): Promise<Scene[]> {
-    void farmId; // no mock a nuvem é a mesma para toda a região
+  async listScenes(area: FarmArea): Promise<Scene[]> {
+    void area; // no simulado a nuvem é a mesma para toda a região
     // A imagem do dia só fica pronta no dia seguinte.
     const last = Math.floor((this.now() - DAY - ANCHOR) / DAY / REVISIT_DAYS);
     const first = last - Math.floor(365 / REVISIT_DAYS);
@@ -105,16 +104,22 @@ export class MockVigorSource implements PaddockVigorSource {
     return scenes;
   }
 
-  async getPaddockVigor(paddockId: string, sceneDate: string): Promise<PaddockVigor> {
+  async getSceneVigor(area: FarmArea, date: string): Promise<SceneVigor> {
+    const stats: Record<string, PaddockStat> = {};
+    for (const p of area.paddocks) stats[p.id] = this.paddock(p.id, date);
+    return { date, stats, grid: null };
+  }
+
+  paddock(paddockId: string, sceneDate: string): PaddockStat {
     const ms = parseIso(sceneDate);
     const scene = sceneValidPct(sceneDate);
     // Cada piquete pega um pedaço diferente da nuvem.
     const local = clamp(Math.round(scene + (rand(`local:${paddockId}:${sceneDate}`) - 0.5) * 24), 0, 100);
-    if (local < 25) return { paddockId, date: sceneDate, ndvi: null, validPct: local };
+    if (local < 25) return { ndvi: null, validPct: local };
 
     // Nuvem fina que escapa da máscara puxa o NDVI para baixo.
     const haze = local < 70 ? ((70 - local) / 70) * 0.12 : 0;
     const ndvi = Math.round(clamp(trueNdvi(paddockId, ms) - haze, 0, 1) * 1000) / 1000;
-    return { paddockId, date: sceneDate, ndvi, validPct: local };
+    return { ndvi, validPct: local };
   }
 }

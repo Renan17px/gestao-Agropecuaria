@@ -224,5 +224,16 @@ html { scroll-behavior: smooth; }
 
 /* Fora da camada: precisa vencer o CSS do MapLibre, que não usa camadas. */
 /* Crédito do mapa acima da linha do tempo (o crédito é exigência das licenças). */
-.mapa .maplibregl-ctrl-bottom-right { bottom: 112px; right: 4px; }
-@media (min-width: 768px) { .mapa .maplibregl-ctrl-bottom-right { bottom: 124px; right: 12px; } }
+.mapa .maplibregl-ctrl-bottom-right { top: 58px; bottom: auto; right: 4px; }
+@media (min-width: 768px) { .mapa .maplibregl-ctrl-bottom-right { top: auto; bottom: 124px; right: 12px; } }
+
+/* Valor do ponto sob o mouse (camadas ponto a ponto). */
+.mapa-dica {
+  position: absolute; top: 0; left: 0; z-index: 15; pointer-events: none;
+  max-width: 260px; padding: 6px 10px; border-radius: 8px;
+  background: var(--color-papel); color: var(--color-tinta);
+  font-family: var(--font-mapa); font-size: 12px; line-height: 1.35;
+  box-shadow: 0 2px 10px rgb(31 42 36 / 0.18), 0 0 0 1px rgb(31 42 36 / 0.08);
+}
+.mapa-dica .font-semibold { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.mapa-dica-cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px rgb(31 42 36 / 0.15); }

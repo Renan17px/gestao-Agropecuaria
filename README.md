@@ -50,14 +50,27 @@ Testes das contas (GMD, projeção, lotação): `npm test`.
 Tela cheia com MapLibre GL: lista de piquetes à esquerda, detalhe à direita, camadas no canto e a linha do
 tempo das imagens embaixo. O código fica em `src/mapa/`.
 
-- **Vigor (NDVI):** as telas só conhecem a interface `PaddockVigorSource` (`src/mapa/vigor/`). Hoje a
-  implementação é a `MockVigorSource`, com dados simulados e determinísticos (passagem a cada 5 dias,
-  nuvens e sazonalidade). A etapa do Sentinel-2 troca a instância em `src/mapa/vigor/index.ts` por uma
-  leitura da tabela `paddock_ndvi`, sem mexer nas telas.
+- **Vigor (NDVI) real, ponto a ponto:** as telas só conhecem a interface `PaddockVigorSource`
+  (`src/mapa/vigor/`). A implementação padrão, `SentinelVigorSource`, usa as passagens reais do
+  Sentinel-2 L2A (10 m, a cada ~5 dias) do acervo aberto na AWS, sem conta nem chave:
+  1. o catálogo STAC Earth Search (`VITE_STAC_URL`, padrão `https://earth-search.aws.element84.com/v1`,
+     coleção `sentinel-2-c1-l2a`) lista as passagens dos últimos 12 meses sobre a fazenda;
+  2. o navegador baixa só a janela da fazenda das bandas B04, B08 e da classificação SCL (nuvem e sombra),
+     por requisições de intervalo nos arquivos COG (`src/mapa/satelite/`);
+  3. NDVI por pixel, média por piquete só com pixels sem nuvem, e % limpa medida dentro dos piquetes.
+  Os cálculos ficam no IndexedDB do navegador (passagem antiga não muda): a segunda visita não baixa nada.
+  Primeira visita de uma fazenda de ~1 500 ha: ~4 s até a primeira imagem e ~15 MB com o histórico.
+  `VITE_VIGOR_FONTE=simulado` volta para a `MockVigorSource` (dados simulados, para testes).
+  Próximo passo natural: uma Edge Function fazendo a mesma conta no servidor e gravando em `paddock_ndvi`
+  (histórico longo e alertas sem depender do navegador).
+- **Camadas:** Vigor (ponto a ponto ou média do piquete, valor do ponto ao passar o mouse ou tocar), Cor
+  natural (foto da passagem, banda TCI) e Massa estimada (conta genérica a partir do NDVI, não calibrada).
+- **Crédito:** os dados do Sentinel-2 são do programa Copernicus, de uso livre (inclusive comercial) com o
+  crédito "contém dados Copernicus Sentinel modificados", que o mapa mostra.
 - **Lote no piquete:** vem da visão `lot_overview` (parte de rebanho). Sem ela, todos aparecem "em descanso".
 - **Fundo do mapa:** configurável por variável de ambiente, sem chave no código (veja `.env.example`):
   `VITE_MAP_STYLE_URL` (padrão: OpenFreeMap Positron), `VITE_SATELLITE_TILES_URL` e
-  `VITE_SATELLITE_ATTRIBUTION` (padrão: Sentinel-2 cloudless 2020, da EOX). Se o provedor não responder,
+  `VITE_SATELLITE_ATTRIBUTION` (padrão: Sentinel-2 cloudless 2025, da EOX: mosaico anual sem nuvem, não é a imagem do dia). Se o provedor não responder,
   o mapa segue com fundo liso.
 - **Licença dos mapas:** confira os termos de uso de cada provedor antes de produção. O Sentinel-2
   cloudless da EOX tem licença própria por ano de mosaico (alguns anos não permitem uso comercial), e

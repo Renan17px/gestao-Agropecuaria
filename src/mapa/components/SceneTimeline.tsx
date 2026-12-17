@@ -8,6 +8,11 @@ interface Props {
   value: string | null;
   onChange(date: string): void;
   className?: string;
+  /** Erro ao buscar as passagens. */
+  error?: string | null;
+  onRetry?(): void;
+  /** Fazenda sem piquetes: não há onde procurar passagens. */
+  noArea?: boolean;
 }
 
 /** Passo do teclado: setas andam uma passagem; com Shift pulam para a próxima imagem limpa. */
@@ -30,7 +35,7 @@ export function stepScene(scenes: Scene[], current: string | null, key: string, 
   return scenes[Math.min(n - 1, Math.max(0, next))].date;
 }
 
-export function SceneTimeline({ scenes, loading, value, onChange, className = "" }: Props) {
+export function SceneTimeline({ scenes, loading, value, onChange, className = "", error, onRetry, noArea }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const list = scenes ?? [];
@@ -38,7 +43,7 @@ export function SceneTimeline({ scenes, loading, value, onChange, className = ""
   const sel = list[idx];
 
   const lastClean = useMemo(() => {
-    for (let i = list.length - 1; i >= 0; i--) if (list[i].validPct >= CLEAN_PCT) return list[i];
+    for (let i = list.length - 1; i >= 0; i--) if (!list[i].estimated && list[i].validPct >= CLEAN_PCT) return list[i];
     return null;
   }, [list]);
   const staleDays = lastClean ? daysBetween(lastClean.date, todayIso()) : null;
@@ -61,6 +66,25 @@ export function SceneTimeline({ scenes, loading, value, onChange, className = ""
     if (list[i].date !== value) onChange(list[i].date);
   };
 
+  if (noArea || error || (!loading && scenes && !list.length)) {
+    return (
+      <section aria-label="Linha do tempo das imagens" className={`painel flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 ${className}`}>
+        <p className="text-[14px] text-tinta-suave" role={error ? "alert" : undefined}>
+          {noArea
+            ? "As passagens do satélite aparecem aqui depois do primeiro piquete."
+            : error
+              ? `As passagens do satélite não carregaram (${error}).`
+              : "Nenhuma passagem do satélite sobre a fazenda nos últimos 12 meses."}
+        </p>
+        {error && onRetry && (
+          <button type="button" className="btn btn-secundario" onClick={onRetry}>
+            Tentar de novo
+          </button>
+        )}
+      </section>
+    );
+  }
+
   if (loading || !list.length) {
     return (
       <section aria-label="Linha do tempo das imagens" className={`painel px-4 py-3 ${className}`}>
@@ -70,7 +94,7 @@ export function SceneTimeline({ scenes, loading, value, onChange, className = ""
     );
   }
 
-  const text = sel ? `${formatSceneDate(sel.date)}, ${sel.validPct}% limpa` : "";
+  const text = sel ? `${formatSceneDate(sel.date)}, ${sel.estimated ? "cerca de " : ""}${sel.validPct}% limpa` : "";
   const ruim = sel && sel.validPct < CLEAN_PCT;
 
   return (
@@ -118,7 +142,8 @@ export function SceneTimeline({ scenes, loading, value, onChange, className = ""
           {list.map((s, i) => {
             const selected = i === idx;
             const h = 4 + (s.validPct / 100) * 26;
-            const op = s.validPct >= CLEAN_PCT ? 0.78 : s.validPct >= 30 ? 0.38 : 0.18;
+            // Passagem ainda não conferida sobre a fazenda: traço mais apagado.
+            const op = (s.validPct >= CLEAN_PCT ? 0.78 : s.validPct >= 30 ? 0.38 : 0.18) * (s.estimated ? 0.45 : 1);
             return (
               <div key={s.date} className="flex h-full flex-1 items-end justify-center">
                 <span
