@@ -374,15 +374,23 @@ function toForm(a: Animal) {
 }
 
 // ---------------------------------------------------------------------------
-// Mudar animais de lote
+// Mudar animais de lote (o Pasto só muda se a pessoa marcar)
 // ---------------------------------------------------------------------------
 export function MoverAnimaisModal({ open, onClose, ids, onDone }: { open: boolean; onClose: () => void; ids: string[]; onDone?: () => void }) {
+  const lots = useLots();
+  const paddocks = usePaddocks();
   const [lotId, setLotId] = useState("");
+  const [levarPasto, setLevarPasto] = useState(false);
   const [data, setData] = useState(hoje());
   const [err, setErr] = useState<unknown>(null);
-  useEffect(() => { if (open) setErr(null); }, [open]);
+  useEffect(() => { if (open) { setErr(null); setLevarPasto(false); } }, [open]);
+  const lot = lots.data?.find((l) => l.id === lotId);
+  const pastoDoLote = lot?.paddock_id ? paddocks.data?.find((p) => p.id === lot.paddock_id) : undefined;
   const salvar = useFarmMutation(async () => {
     await run(supabase.rpc("move_animals", { p_animal_ids: ids, p_lot_id: lotId || null, p_data: data }));
+    if (levarPasto && pastoDoLote) {
+      await run(supabase.rpc("move_animals_paddock", { p_animal_ids: ids, p_paddock_id: pastoDoLote.id, p_data: data }));
+    }
   }, () => { onDone?.(); onClose(); });
   return (
     <Modal open={open} onClose={onClose} title={`Mudar ${ids.length} ${ids.length === 1 ? "animal" : "animais"} de lote`}
@@ -390,6 +398,17 @@ export function MoverAnimaisModal({ open, onClose, ids, onDone }: { open: boolea
       <div className="space-y-3">
         <Field label="Lote de destino"><LotSelect value={lotId} onChange={setLotId} vazio="Tirar do lote" /></Field>
         <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
+        {pastoDoLote ? (
+          <label className="flex items-start gap-2.5 rounded-lg border border-stone-200 px-3 py-2.5 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1d2b15]" checked={levarPasto} onChange={(e) => setLevarPasto(e.target.checked)} />
+            <span>
+              Levar também para o Pasto do lote, <strong className="font-medium">{pastoDoLote.nome}</strong>
+              <span className="block text-xs text-stone-500">Sem marcar, os animais continuam no Pasto onde estão.</span>
+            </span>
+          </label>
+        ) : (
+          <p className="text-xs text-stone-500">Os animais continuam no Pasto onde estão.</p>
+        )}
         <ErrorNote error={err} />
       </div>
     </Modal>
@@ -397,44 +416,44 @@ export function MoverAnimaisModal({ open, onClose, ids, onDone }: { open: boolea
 }
 
 // ---------------------------------------------------------------------------
-// Mudar animais de Pasto
-// O Pasto acompanha o lote: o animal passa para um lote que já está no
-// Pasto de destino, ou para um lote novo criado ali na hora.
+// Mudar animais de Pasto (o lote só muda se a pessoa marcar)
 // ---------------------------------------------------------------------------
-export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open: boolean; onClose: () => void; ids: string[]; rotulo?: string; onDone?: () => void }) {
+export function MoverPastoModal({ open, onClose, ids, rotulo, onDone }: { open: boolean; onClose: () => void; ids: string[]; rotulo?: string; onDone?: () => void }) {
   const lots = useLots();
   const paddocks = usePaddocks();
   const heads = useHeadcounts();
   const [paddockId, setPaddockId] = useState("");
+  const [trocarLote, setTrocarLote] = useState(false);
   const [destino, setDestino] = useState<string>(""); // id do lote ou "novo"
   const [nomeNovo, setNomeNovo] = useState("");
   const [data, setData] = useState(hoje());
   const [err, setErr] = useState<unknown>(null);
 
-  useEffect(() => { if (open) { setErr(null); setPaddockId(""); setDestino(""); setNomeNovo(""); setData(hoje()); } }, [open]);
+  useEffect(() => { if (open) { setErr(null); setPaddockId(""); setTrocarLote(false); setDestino(""); setNomeNovo(""); setData(hoje()); } }, [open]);
 
-  const modulo = paddocks.data?.find((p) => p.id === paddockId);
+  const pasto = paddocks.data?.find((p) => p.id === paddockId);
   const lotesAli = useMemo(() => (lots.data ?? []).filter((l) => l.ativo && paddockId && l.paddock_id === paddockId), [lots.data, paddockId]);
 
-  // Ao trocar de Pasto: com um lote só, já escolhe ele; sem lote, sugere criar.
+  // Ao trocar de Pasto: com um lote só ali, já sugere ele; sem lote, sugere criar.
   useEffect(() => {
     if (!paddockId) return;
     setDestino(lotesAli.length === 1 ? lotesAli[0].id : lotesAli.length === 0 ? "novo" : "");
-    setNomeNovo(modulo ? `Lote ${modulo.nome}` : "");
-  }, [paddockId, lotesAli, modulo]);
+    setNomeNovo(pasto ? `Lote ${pasto.nome}` : "");
+  }, [paddockId, lotesAli, pasto]);
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
-    if (!paddockId) throw new Error("Escolha o Pasto de destino.");
-    let lotId = destino;
-    if (!lotId) throw new Error("Escolha em qual lote do Pasto os animais vão ficar.");
-    if (lotId === "novo") {
-      if (!nomeNovo.trim()) throw new Error("Dê um nome para o lote novo.");
-      const r = await run<{ id: string }>(
-        supabase.from("lots").insert({ farm_id: farmId, nome: nomeNovo.trim(), data_inicio: data, paddock_id: paddockId, paddock_desde: data }).select("id").single(),
-      );
-      lotId = r.id;
+    let lotId: string | null = null;
+    if (trocarLote && paddockId) {
+      if (!destino) throw new Error("Escolha o lote de destino ou desmarque a troca de lote.");
+      if (destino === "novo") {
+        if (!nomeNovo.trim()) throw new Error("Dê um nome para o lote novo.");
+        lotId = (await run<{ id: string }>(
+          supabase.from("lots").insert({ farm_id: farmId, nome: nomeNovo.trim(), data_inicio: data, paddock_id: paddockId, paddock_desde: data }).select("id").single(),
+        )).id;
+      } else lotId = destino;
     }
-    await run(supabase.rpc("move_animals", { p_animal_ids: ids, p_lot_id: lotId, p_data: data }));
+    await run(supabase.rpc("move_animals_paddock", { p_animal_ids: ids, p_paddock_id: paddockId || null, p_data: data }));
+    if (lotId) await run(supabase.rpc("move_animals", { p_animal_ids: ids, p_lot_id: lotId, p_data: data }));
   }, () => { onDone?.(); onClose(); });
 
   const titulo = rotulo ? `Mudar ${rotulo} de Pasto` : `Mudar ${ids.length} ${ids.length === 1 ? "animal" : "animais"} de Pasto`;
@@ -445,35 +464,40 @@ export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open:
       footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de Pasto</button></>}>
       <div className="space-y-4">
         <Grid>
-          <Field label="Pasto de destino"><PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Escolha o Pasto" /></Field>
+          <Field label="Pasto de destino"><PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Tirar do Pasto" /></Field>
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
         </Grid>
 
-        {paddockId && (
-          <fieldset>
-            <legend className="label">Fica em qual lote do Pasto</legend>
-            <div className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200">
-              {lotesAli.map((l) => (
-                <label key={l.id} className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === l.id ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
-                  <input type="radio" name="destino-modulo" className="h-4 w-4 accent-[#1d2b15]" checked={destino === l.id} onChange={() => setDestino(l.id)} />
-                  <span className="flex-1 font-medium">{l.nome}</span>
-                  <span className="text-xs text-stone-500">{fmtInt(cab(l.id))} cab.</span>
+        {paddockId ? (
+          <div className="rounded-lg border border-stone-200">
+            <label className="flex items-start gap-2.5 px-3 py-2.5 text-sm">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1d2b15]" checked={trocarLote} onChange={(e) => setTrocarLote(e.target.checked)} />
+              <span>
+                Trocar de lote também
+                <span className="block text-xs text-stone-500">Sem marcar, os animais mudam de Pasto e continuam no lote atual.</span>
+              </span>
+            </label>
+            {trocarLote && (
+              <div className="divide-y divide-stone-200 border-t border-stone-200">
+                {lotesAli.map((l) => (
+                  <label key={l.id} className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === l.id ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
+                    <input type="radio" name="destino-pasto" className="h-4 w-4 accent-[#1d2b15]" checked={destino === l.id} onChange={() => setDestino(l.id)} />
+                    <span className="flex-1 font-medium">{l.nome}</span>
+                    <span className="text-xs text-stone-500">{fmtInt(cab(l.id))} cab.</span>
+                  </label>
+                ))}
+                <label className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === "novo" ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
+                  <input type="radio" name="destino-pasto" className="h-4 w-4 accent-[#1d2b15]" checked={destino === "novo"} onChange={() => setDestino("novo")} />
+                  <span className="shrink-0">Lote novo neste Pasto</span>
+                  {destino === "novo" && (
+                    <input className="input h-8 min-w-0 flex-1 py-1" value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} aria-label="Nome do lote novo" />
+                  )}
                 </label>
-              ))}
-              <label className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === "novo" ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
-                <input type="radio" name="destino-modulo" className="h-4 w-4 accent-[#1d2b15]" checked={destino === "novo"} onChange={() => setDestino("novo")} />
-                <span className="shrink-0">Lote novo</span>
-                {destino === "novo" && (
-                  <input className="input h-8 min-w-0 flex-1 py-1" value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} aria-label="Nome do lote novo" />
-                )}
-              </label>
-            </div>
-            <p className="mt-2 text-xs text-stone-500">
-              {lotesAli.length
-                ? "O Pasto acompanha o lote. Os animais entram no lote escolhido e ficam onde ele estiver."
-                : "Ainda não tem lote nesse Pasto. Os animais formam um lote novo, já colocado lá."}
-            </p>
-          </fieldset>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-stone-500">Os animais saem do Pasto e continuam no lote atual.</p>
         )}
         <ErrorNote error={err} />
       </div>

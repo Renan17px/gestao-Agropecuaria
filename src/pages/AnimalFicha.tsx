@@ -20,7 +20,7 @@ import {
   projecaoAbate,
 } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
-import { AnimalEditModal, MoverAnimaisModal, MoverModuloModal, SaidaModal } from "@/forms/rebanho";
+import { AnimalEditModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal, ReproModal, SanidadeModal } from "@/forms/manejo";
 
 interface Ficha {
@@ -138,7 +138,7 @@ export function AnimalFicha() {
           <Stat
             label={lot ? `Lote ${lot.nome}` : "Lote"}
             value={proj ? fmtData(proj.data) : lot ? (lot.peso_alvo_kg ? "—" : "sem alvo") : "sem lote"}
-            sub={proj ? (proj.dias === 0 ? "já atingiu o peso-alvo" : `abate previsto (alvo ${fmtKg(lot?.peso_alvo_kg, 0)})`) : lot?.paddock_id ? padMap.get(lot.paddock_id)?.nome : undefined}
+            sub={proj ? (proj.dias === 0 ? "já atingiu o peso-alvo" : `abate previsto (alvo ${fmtKg(lot?.peso_alvo_kg, 0)})`) : undefined}
             tone={proj ? "ouro" : undefined}
           />
         </div>
@@ -155,6 +155,7 @@ export function AnimalFicha() {
             </dd>
             {a.valor_compra && a.peso_entrada_kg ? <dd className="text-xs text-stone-500">{fmtNum(arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct), 1)} @ na entrada ({fmtKg(a.peso_entrada_kg, 0)})</dd> : null}
           </div>
+          <div><dt className="text-stone-500">Pasto</dt><dd>{a.paddock_id ? padMap.get(a.paddock_id)?.nome ?? "—" : "fora de Pasto"}</dd></div>
           <div><dt className="text-stone-500">Mãe</dt><dd>{mae ? <Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to={`/animais/${mae.id}`}>{mae.brinco}</Link> : "—"}</dd></div>
           <div><dt className="text-stone-500">Pai / sêmen</dt><dd>{a.pai ?? "—"}</dd></div>
         </dl>
@@ -297,7 +298,7 @@ export function AnimalFicha() {
       <SanidadeModal open={!!editSan} onClose={() => setEditSan(null)} evento={editSan} />
       <ReproModal open={modal === "repro"} onClose={() => setModal(null)} animalId={a.id} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={[a.id]} />
-      <MoverModuloModal open={modal === "modulo"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
+      <MoverPastoModal open={modal === "modulo"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={[a.id]} />
     </div>
   );
