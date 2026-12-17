@@ -5,7 +5,7 @@ import { useFarm } from "@/farm/FarmProvider";
 import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/errors";
 import { hoje } from "@/lib/format";
-import { useLots, usePaddocks, usePartners, useStockItems } from "@/lib/db";
+import { useDiets, useLots, usePaddocks, usePartners, useStockItems } from "@/lib/db";
 import { PARCEIRO_LABEL, type TipoParceiro } from "@/lib/pecuaria";
 
 const NOVO = "__novo__";
@@ -153,6 +153,30 @@ export function PartnerSelect({
         <option key={x.id} value={x.id}>{x.nome} · {PARCEIRO_LABEL[x.tipo]}</option>
       ))}
       {rapido && <option value={NOVO}>+ Cadastrar novo…</option>}
+    </select>
+  );
+}
+
+export function DietSelect({ value, onChange, vazio = "Nenhuma", rapido = true, ...rest }: Props & { rapido?: boolean }) {
+  const diets = useDiets();
+  const [novo, setNovo] = useState(false);
+  if (novo)
+    return (
+      <CadastroRapido
+        placeholder="Nome da nova dieta"
+        duplicado="Já existe uma dieta com esse nome."
+        criar={(nome, farmId) => supabase.from("diets").insert({ farm_id: farmId, nome }).select("id").single()}
+        onCriado={(id) => { setNovo(false); onChange(id); }}
+        onCancelar={() => setNovo(false)}
+      />
+    );
+  return (
+    <select className="input" value={value} onChange={(e) => (e.target.value === NOVO ? setNovo(true) : onChange(e.target.value))} {...rest}>
+      <option value="">{vazio}</option>
+      {diets.data?.filter((d) => d.ativo || d.id === value).map((d) => (
+        <option key={d.id} value={d.id}>{d.nome}</option>
+      ))}
+      {rapido && <option value={NOVO}>+ Nova dieta…</option>}
     </select>
   );
 }
