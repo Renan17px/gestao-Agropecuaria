@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { run, useActiveAnimals, useFarmMutation, useHeadcounts, useLots } from "@/lib/db";
-import { fmtData, fmtKg, hoje, parseNum } from "@/lib/format";
-import { REPRO_LABEL, SANIDADE_LABEL, previsaoParto, type Sexo, type TipoRepro, type TipoSanidade } from "@/lib/pecuaria";
+import { run, useActiveAnimals, useFarmMutation, useHeadcounts, useLots, useStockBalance, useStockItems, type HealthEvent } from "@/lib/db";
+import { fmtData, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
+import { REPRO_LABEL, SANIDADE_LABEL, UNIDADES, previsaoParto, type Sexo, type TipoRepro, type TipoSanidade, type Unidade } from "@/lib/pecuaria";
 import { ErrorNote, Field, Grid, Modal } from "@/components/ui";
-import { LotSelect, NumInput, StockItemSelect } from "@/components/selects";
+import { LotSelect, NumInput } from "@/components/selects";
 import { Segment } from "./rebanho";
 
 // ---------------------------------------------------------------------------
@@ -139,14 +139,28 @@ export function PesagemModal({ open, onClose, animalId, lotId }: { open: boolean
 // ---------------------------------------------------------------------------
 // Sanidade
 // ---------------------------------------------------------------------------
-export function SanidadeModal({ open, onClose, animalId, lotId }: { open: boolean; onClose: () => void; animalId?: string; lotId?: string }) {
+export function SanidadeModal({
+  open,
+  onClose,
+  animalId,
+  lotId,
+  evento,
+}: {
+  open: boolean;
+  onClose: () => void;
+  animalId?: string;
+  lotId?: string;
+  /** Quando vem preenchido, o formulário edita essa aplicação em vez de criar outra. */
+  evento?: HealthEvent | null;
+}) {
   const animais = useActiveAnimals();
   const heads = useHeadcounts();
+  const itens = useStockItems();
+  const saldos = useStockBalance();
   const [alvo, setAlvo] = useState<"lote" | "animal">(animalId ? "animal" : "lote");
   const [lote, setLote] = useState(lotId ?? "");
   const [brinco, setBrinco] = useState("");
   const [tipo, setTipo] = useState<TipoSanidade>("vacina");
-  const [produto, setProduto] = useState("");
   const [dose, setDose] = useState("");
   const [data, setData] = useState(hoje());
   const [n, setN] = useState("");
@@ -157,24 +171,56 @@ export function SanidadeModal({ open, onClose, animalId, lotId }: { open: boolea
   const [resp, setResp] = useState("");
   const [obs, setObs] = useState("");
   const [err, setErr] = useState<unknown>(null);
+  const [novo, setNovo] = useState<{ nome: string; unidade: Unidade } | null>(null);
 
-  const fixo = animalId ? animais.data?.find((a) => a.id === animalId) : null;
+  const editando = !!evento;
+  const fixoId = evento?.animal_id ?? animalId;
+  const fixo = fixoId ? (animais.data?.find((a) => a.id === fixoId) ?? null) : null;
+  const item = itens.data?.find((i) => i.id === itemId);
+  const saldo = saldos.data?.find((b) => b.item_id === itemId)?.saldo ?? 0;
+  // Na edição, a quantidade já lançada volta ao saldo antes de comparar.
+  const saldoDisponivel = Number(saldo) + (evento && evento.item_id === itemId ? Number(evento.quantidade_usada ?? 0) : 0);
+  const produtosSanidade = (itens.data ?? []).filter((i) => i.categoria === "sanidade" && (i.ativo || i.id === itemId));
 
   useEffect(() => {
-    if (open) {
-      setErr(null);
+    if (!open) return;
+    setErr(null);
+    setNovo(null);
+    if (evento) {
+      setAlvo(evento.animal_id ? "animal" : "lote");
+      setLote(evento.lot_id ?? "");
+      setTipo(evento.tipo);
+      setDose(evento.dose ?? "");
+      setData(evento.data);
+      setN(String(evento.n_animais));
+      setProxima(evento.proxima_dose ?? "");
+      setCarencia(evento.carencia_dias !== null ? String(evento.carencia_dias) : "");
+      setItemId(evento.item_id ?? "");
+      setQtd(evento.quantidade_usada !== null ? String(evento.quantidade_usada).replace(".", ",") : "");
+      setResp(evento.responsavel ?? "");
+      setObs(evento.observacao ?? "");
+    } else {
       setAlvo(animalId ? "animal" : "lote");
       setLote(lotId ?? "");
     }
-  }, [open, animalId, lotId]);
+  }, [open, animalId, lotId, evento]);
 
-  // Sugere o nº de animais pelo tamanho do lote.
+  // Sugere o nº de animais pelo tamanho do lote (só ao criar).
   useEffect(() => {
-    if (alvo === "lote" && lote) {
+    if (!editando && alvo === "lote" && lote) {
       const h = heads.data?.find((x) => x.lot_id === lote);
       if (h) setN(String(h.cabecas || ""));
     }
-  }, [alvo, lote, heads.data]);
+  }, [alvo, lote, heads.data, editando]);
+
+  const criarProduto = useFarmMutation(
+    async (v: { nome: string; unidade: Unidade }, farmId) =>
+      (await run<{ id: string }>(supabase.from("stock_items").insert({ farm_id: farmId, nome: v.nome.trim(), categoria: "sanidade", unidade: v.unidade }).select("id").single())).id,
+    (id) => {
+      setItemId(id);
+      setNovo(null);
+    },
+  );
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
     let animal_id: string | null = null;
@@ -187,29 +233,30 @@ export function SanidadeModal({ open, onClose, animalId, lotId }: { open: boolea
       if (!lote) throw new Error("Escolha o lote.");
       lot_id = lote;
     }
-    if (!produto.trim()) throw new Error("Informe o produto.");
+    // Aplicações antigas, lançadas antes do vínculo com o estoque, podem continuar sem item.
+    const semItemPermitido = editando && !evento!.item_id;
+    if (!itemId && !semItemPermitido) throw new Error("Escolha o produto do estoque.");
     const q = parseNum(qtd);
-    if (itemId && !q) throw new Error("Informe a quantidade usada do estoque.");
-    await run(
-      supabase.from("health_events").insert({
-        farm_id: farmId,
-        data,
-        tipo,
-        produto: produto.trim(),
-        dose: dose.trim() || null,
-        animal_id,
-        lot_id,
-        n_animais: alvo === "animal" ? 1 : Math.max(1, Math.trunc(parseNum(n) ?? 1)),
-        proxima_dose: proxima || null,
-        carencia_dias: parseNum(carencia),
-        item_id: itemId || null,
-        quantidade_usada: itemId ? q : null,
-        responsavel: resp.trim() || null,
-        observacao: obs.trim() || null,
-      }),
-    );
+    if (itemId && !(q && q > 0)) throw new Error("Informe a quantidade usada.");
+    const campos = {
+      data,
+      tipo,
+      produto: item?.nome ?? evento?.produto ?? "",
+      dose: dose.trim() || null,
+      animal_id,
+      lot_id,
+      n_animais: alvo === "animal" ? 1 : Math.max(1, Math.trunc(parseNum(n) ?? 1)),
+      proxima_dose: proxima || null,
+      carencia_dias: parseNum(carencia),
+      item_id: itemId || null,
+      quantidade_usada: itemId ? q : null,
+      responsavel: resp.trim() || null,
+      observacao: obs.trim() || null,
+    };
+    // O banco refaz a baixa no estoque sozinho quando a aplicação é criada ou editada.
+    if (evento) await run(supabase.from("health_events").update(campos).eq("id", evento.id).select("id").single());
+    else await run(supabase.from("health_events").insert({ farm_id: farmId, ...campos }));
   }, () => {
-    setProduto("");
     setDose("");
     setProxima("");
     setItemId("");
@@ -218,16 +265,20 @@ export function SanidadeModal({ open, onClose, animalId, lotId }: { open: boolea
     onClose();
   });
 
+  const titulo = editando ? "Editar aplicação" : fixo ? `Sanidade de ${fixo.brinco}` : "Registrar sanidade";
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={fixo ? `Sanidade de ${fixo.brinco}` : "Registrar sanidade"}
+      title={titulo}
       wide
       footer={
         <>
           <button className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar</button>
+          <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>
+            {editando ? "Salvar alterações" : "Salvar"}
+          </button>
         </>
       }
     >
@@ -244,21 +295,71 @@ export function SanidadeModal({ open, onClose, animalId, lotId }: { open: boolea
           {!fixo && alvo === "lote" && <Field label="Animais tratados"><NumInput value={n} onChange={setN} /></Field>}
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
         </Grid>
+
+        <div className="rounded-lg border border-stone-200 bg-stone-50/60 p-3">
+          <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+            <div>
+              <span className="label">Produto do estoque</span>
+              {novo ? (
+                <div className="flex gap-1.5">
+                  <input
+                    autoFocus
+                    className="input min-w-0 flex-1 border-pasto"
+                    placeholder="Nome do produto"
+                    value={novo.nome}
+                    onChange={(e) => setNovo({ ...novo, nome: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); if (novo.nome.trim()) criarProduto.mutate(novo, { onError: setErr }); }
+                      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setNovo(null); }
+                    }}
+                  />
+                  <select className="input w-24" value={novo.unidade} onChange={(e) => setNovo({ ...novo, unidade: e.target.value as Unidade })} aria-label="Unidade">
+                    {UNIDADES.map((u) => <option key={u} value={u}>{u}</option>)}
+                  </select>
+                  <button type="button" className="btn-primary btn-sm shrink-0" disabled={!novo.nome.trim() || criarProduto.isPending} onClick={() => criarProduto.mutate(novo, { onError: setErr })}>Criar</button>
+                  <button type="button" className="btn-secondary btn-sm shrink-0" onClick={() => setNovo(null)}>Cancelar</button>
+                </div>
+              ) : (
+                <select
+                  className="input"
+                  value={itemId}
+                  onChange={(e) => (e.target.value === "__novo__" ? setNovo({ nome: "", unidade: "mL" }) : setItemId(e.target.value))}
+                >
+                  <option value="">{editando && !evento!.item_id ? `${evento!.produto} (lançado sem estoque)` : "Escolha o produto"}</option>
+                  {produtosSanidade.map((i) => {
+                    const sd = saldos.data?.find((b) => b.item_id === i.id)?.saldo ?? 0;
+                    return <option key={i.id} value={i.id}>{i.nome} ({fmtNum(Number(sd), 1)} {i.unidade} em estoque)</option>;
+                  })}
+                  <option value="__novo__">+ Cadastrar produto novo…</option>
+                </select>
+              )}
+            </div>
+            <div>
+              <span className="label">Quantidade usada</span>
+              <NumInput value={qtd} onChange={setQtd} suffix={item?.unidade ?? ""} disabled={!itemId} placeholder={itemId ? "0" : "—"} />
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-stone-500">
+            {item
+              ? (parseNum(qtd) ?? 0) > saldoDisponivel
+                ? <span className="text-red-700">O estoque tem só {fmtNum(saldoDisponivel, 1)} {item.unidade}. Dá para salvar, mas o saldo fica negativo; lance a entrada em Estoque.</span>
+                : <>Sai do estoque ao salvar. Saldo depois: {fmtNum(saldoDisponivel - (parseNum(qtd) ?? 0), 1)} {item.unidade}.</>
+              : produtosSanidade.length
+                ? "Só aparecem os itens de sanidade do Estoque. A quantidade usada sai do estoque ao salvar."
+                : "Nenhum produto de sanidade no Estoque ainda. Cadastre aqui mesmo em \"+ Cadastrar produto novo\" e lance a entrada depois em Estoque."}
+          </p>
+        </div>
+
         <Grid cols={3}>
           <Field label="Tipo">
             <select className="input" value={tipo} onChange={(e) => setTipo(e.target.value as TipoSanidade)}>
               {Object.entries(SANIDADE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label="Produto"><input className="input" value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="Ivermectina 1%" /></Field>
           <Field label="Dose"><input className="input" value={dose} onChange={(e) => setDose(e.target.value)} placeholder="1 mL / 50 kg" /></Field>
-          <Field label="Próxima dose" hint="Aparece no painel quando estiver perto."><input type="date" className="input" value={proxima} onChange={(e) => setProxima(e.target.value)} min={data} /></Field>
           <Field label="Carência"><NumInput value={carencia} onChange={setCarencia} suffix="dias" /></Field>
+          <Field label="Próxima dose" hint="Aparece no painel quando estiver perto."><input type="date" className="input" value={proxima} onChange={(e) => setProxima(e.target.value)} min={data} /></Field>
           <Field label="Responsável"><input className="input" value={resp} onChange={(e) => setResp(e.target.value)} /></Field>
-        </Grid>
-        <Grid>
-          <Field label="Baixar do estoque (opcional)"><StockItemSelect value={itemId} onChange={setItemId} vazio="Não baixar" filtro={(i) => i.categoria === "sanidade"} /></Field>
-          {itemId && <Field label="Quantidade usada"><NumInput value={qtd} onChange={setQtd} /></Field>}
         </Grid>
         <Field label="Observações"><textarea className="input" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></Field>
         <ErrorNote error={err} />
