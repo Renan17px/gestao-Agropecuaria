@@ -10,6 +10,7 @@ import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, St
 import { EntradaAnimaisModal, MoverLoteModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal, SanidadeModal } from "@/forms/manejo";
 import { TratoModal } from "@/pages/Nutricao";
+import { AlternarPeso, useModoPeso } from "@/components/PesoLote";
 import { LoteModal } from "./Lotes";
 
 export function LoteFicha() {
@@ -43,6 +44,7 @@ export function LoteFicha() {
     if (lot?.paddock_id) await run(supabase.rpc("move_lot", { p_lot_id: id!, p_paddock_id: null, p_data: hoje() }));
   }, () => nav("/lotes"));
 
+  const [modoPeso, setModoPeso] = useModoPeso();
   const lot = lots.data?.find((l) => l.id === id);
   if (lots.isLoading || q.isLoading) return <Loading />;
   if (!lot) return <EmptyState title="Lote não encontrado" action={<Link to="/lotes" className="btn-secondary">Voltar para lotes</Link>} />;
@@ -85,7 +87,16 @@ export function LoteFicha() {
         <Panel>
           <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
             <Stat label="Cabeças" value={(s?.cabecas ?? 0).toLocaleString("pt-BR")} sub={s?.semBrinco ? `${s.identificados} com brinco, ${s.semBrinco} sem` : undefined} />
-            <Stat label="Peso médio" value={fmtKg(s?.pesoMedio, 0)} sub={s?.ultimaPesagem ? `pesado ${relativo(s.ultimaPesagem)}` : "sem pesagem"} />
+            <Stat
+              label={<span className="flex items-center justify-between gap-2">{modoPeso === "total" ? "Peso total" : "Peso médio"}<AlternarPeso value={modoPeso} onChange={setModoPeso} /></span>}
+              value={fmtKg(modoPeso === "total" ? s?.pesoTotal : s?.pesoMedio, 0)}
+              sub={[
+                modoPeso === "total"
+                  ? arrobasLote ? `${fmtNum(arrobasLote, 1)} @` : null
+                  : s?.pesoMedio ? `${fmtNum(arrobas(s.pesoMedio, cfg.rendimento_carcaca_pct), 1)} @ por cabeça` : null,
+                s?.ultimaPesagem ? `pesado ${relativo(s.ultimaPesagem)}` : "sem pesagem",
+              ].filter(Boolean).join(" · ")}
+            />
             <Stat label="GMD do lote" value={s?.gmd !== null && s?.gmd !== undefined ? `${fmtNum(s.gmd, 3)} kg` : "—"} sub="por dia, últimas pesagens" tone={(s?.gmd ?? 0) < 0 ? "perigo" : "pasto"} />
             <Stat label="Pasto" value={pad?.nome ?? "—"} sub={pad ? `${diasPiquete ?? "?"} dias de ocupação${pad.area_ha ? ` · ${fmtNum(pad.area_ha, 1)} ha` : ""}` : "sem Pasto"} />
             <Stat label="Lotação" value={lotAtual !== null ? `${fmtNum(lotAtual, 2)} UA/ha` : "—"} sub={ua !== null ? `${fmtNum(ua, 1)} UA (1 UA = ${cfg.peso_ua_kg} kg)` : pad && !pad.area_ha ? "Pasto sem área" : undefined} />
@@ -105,6 +116,7 @@ export function LoteFicha() {
               <div className="flex justify-between"><dt className="text-stone-500">Receitas</dt><dd className="numero-sm">{fmtBRL(f.receitas)}</dd></div>
               <div className="flex justify-between border-t border-stone-100 pt-2 font-medium"><dt>Resultado</dt><dd className={`numero-sm ${res.resultado < 0 ? "text-red-700" : "text-[#3f6a1f]"}`}>{fmtBRL(res.resultado)}</dd></div>
               <div className="flex justify-between text-stone-600"><dt>Custo por cabeça</dt><dd>{fmtBRL(res.custoPorCabeca)}</dd></div>
+              <div className="flex justify-between text-stone-600"><dt>Peso do lote hoje</dt><dd>{fmtKg(s?.pesoTotal, 0)}</dd></div>
               <div className="flex justify-between text-stone-600"><dt>Arrobas no lote hoje</dt><dd>{fmtNum(arrobasLote, 1)} @</dd></div>
             </dl>
           </Panel>
