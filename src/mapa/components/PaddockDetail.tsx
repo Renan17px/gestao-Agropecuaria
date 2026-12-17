@@ -3,7 +3,8 @@ import type { Paddock, PaddockLot } from "../data/paddocks";
 import { STATUS_LABEL } from "../data/paddocks";
 import type { PaddockStat } from "../vigor";
 import type { HistoryPoint, Trend } from "../vigor/useVigor";
-import { CLEAN_PCT, MESES_CURTOS, daysBetween, estimateMass, formatHa, formatNdvi, formatSceneDate, formatThousands, ndviClass, ndviColor } from "../ndvi";
+import { formatIndex, indexColor, type IndexDef } from "../indices";
+import { CLEAN_PCT, NDVI_SEM_DADO, MESES_CURTOS, daysBetween, estimateMass, formatHa, formatNdvi, formatSceneDate, formatThousands, ndviClass, ndviColor } from "../ndvi";
 import { TrendIcon, lotText } from "./PaddockList";
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   series: HistoryPoint[] | undefined;
   /** Imagens do histórico ainda baixando. */
   historyPending?: number;
+  /** Índice escolhido no mapa, quando não é o NDVI. */
+  index?: { def: IndexDef; value: number | null | undefined; loading: boolean } | null;
   trend: Trend;
   lot: PaddockLot | undefined;
   onClose(): void;
@@ -23,8 +26,8 @@ interface Props {
   closeLabel?: string;
 }
 
-export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, historyPending = 0, trend, lot, onClose, onEdit, closeLabel = "Fechar detalhe" }: Props) {
-  const v = vigor?.ndvi ?? null;
+export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, historyPending = 0, index, trend, lot, onClose, onEdit, closeLabel = "Fechar detalhe" }: Props) {
+  const v = vigor?.value ?? null;
   const mass = estimateMass(v);
   const cls = v != null ? ndviClass(v) : null;
 
@@ -51,17 +54,32 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
           <span className="h-5 w-5 rounded ring-1 ring-tinta/10" style={{ background: ndviColor(v) }} aria-hidden />
           <span className="num text-[28px] leading-none font-semibold">{v == null ? "—" : formatNdvi(v)}</span>
           <span className="text-[14px]">
-            {vigorLoading && !vigor ? "Carregando a imagem" : cls ? cls.label : "Sem leitura: nuvem sobre o piquete"}
+            {vigorLoading && !vigor ? "Carregando a imagem" : cls ? cls.label : "Sem leitura: nuvem sobre o módulo"}
           </span>
           <span className="ml-auto">
             <TrendIcon trend={trend} />
           </span>
         </div>
         {vigor && vigor.validPct < CLEAN_PCT && v != null && (
-          <p className="mt-1.5 text-[12px] text-palha-texto">Só {vigor.validPct}% do piquete estava sem nuvem: o valor pode estar baixo.</p>
+          <p className="mt-1.5 text-[12px] text-palha-texto">Só {vigor.validPct}% do módulo estava sem nuvem: o valor pode estar baixo.</p>
         )}
         <Sparkline series={series} date={date} pending={historyPending} />
       </section>
+
+      {index && (
+        <section aria-label={index.def.label} className="border-t border-nevoa px-4 py-3">
+          <p className="text-[12px] text-tinta-suave">
+            {index.def.label} · {index.def.name}
+            {date ? ` em ${formatSceneDate(date)}` : ""}
+          </p>
+          <div className="mt-1 flex items-center gap-2.5">
+            <span className="h-4 w-4 rounded ring-1 ring-tinta/10" style={{ background: indexColor(index.def, index.value, NDVI_SEM_DADO) }} aria-hidden />
+            <span className="num text-[20px] leading-none font-semibold">{index.loading ? "…" : formatIndex(index.value)}</span>
+            {!index.loading && index.value == null && <span className="text-[14px]">Sem leitura: nuvem sobre o módulo</span>}
+          </div>
+          <p className="mt-1 text-[12px] text-tinta-suave">{index.def.hint}</p>
+        </section>
+      )}
 
       <section aria-label="Massa estimada" className="border-t border-nevoa px-4 py-3">
         <div className="flex items-center gap-2">
@@ -88,7 +106,7 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
 
       <div className="border-t border-nevoa px-4 py-3">
         <button type="button" className="btn btn-secundario w-full" onClick={onEdit}>
-          Editar piquete
+          Editar módulo
         </button>
       </div>
     </article>

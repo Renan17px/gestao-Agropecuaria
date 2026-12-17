@@ -11,6 +11,7 @@
  *   - NDVI com sazonalidade (pico no fim do verão, vale no fim da seca),
  *     diferença própria de cada piquete e ciclos de pastejo e rebrota.
  */
+import type { IndexId } from "../indices";
 import type { FarmArea, PaddockStat, PaddockVigorSource, Scene, SceneVigor } from "./PaddockVigorSource";
 
 const DAY = 86_400_000;
@@ -104,10 +105,11 @@ export class MockVigorSource implements PaddockVigorSource {
     return scenes;
   }
 
-  async getSceneVigor(area: FarmArea, date: string): Promise<SceneVigor> {
+  async getSceneVigor(area: FarmArea, date: string, _quality?: unknown, index: IndexId = "ndvi"): Promise<SceneVigor> {
+    if (index !== "ndvi") throw new Error("Os outros índices só existem com as imagens reais do satélite");
     const stats: Record<string, PaddockStat> = {};
     for (const p of area.paddocks) stats[p.id] = this.paddock(p.id, date);
-    return { date, stats, grid: null };
+    return { date, index, stats, grid: null };
   }
 
   paddock(paddockId: string, sceneDate: string): PaddockStat {
@@ -115,11 +117,11 @@ export class MockVigorSource implements PaddockVigorSource {
     const scene = sceneValidPct(sceneDate);
     // Cada piquete pega um pedaço diferente da nuvem.
     const local = clamp(Math.round(scene + (rand(`local:${paddockId}:${sceneDate}`) - 0.5) * 24), 0, 100);
-    if (local < 25) return { ndvi: null, validPct: local };
+    if (local < 25) return { value: null, validPct: local };
 
     // Nuvem fina que escapa da máscara puxa o NDVI para baixo.
     const haze = local < 70 ? ((70 - local) / 70) * 0.12 : 0;
     const ndvi = Math.round(clamp(trueNdvi(paddockId, ms) - haze, 0, 1) * 1000) / 1000;
-    return { ndvi, validPct: local };
+    return { value: ndvi, validPct: local };
   }
 }

@@ -6,6 +6,9 @@
  * Sentinel modificados".
  */
 import type { BandScale } from "./grid";
+import type { Band } from "../indices";
+
+const BANDS: Band[] = ["red", "nir", "rededge1", "nir08", "swir16"];
 
 export const STAC_URL: string = import.meta.env.VITE_STAC_URL || "https://earth-search.aws.element84.com/v1";
 export const STAC_COLLECTION = "sentinel-2-c1-l2a";
@@ -20,8 +23,8 @@ export interface S2Item {
   epsg: number;
   /** [oeste, sul, leste, norte] do bloco, em graus. */
   bbox: [number, number, number, number];
-  red: string;
-  nir: string;
+  /** Endereço do arquivo de cada banda espectral. */
+  bands: Partial<Record<Band, string>>;
   scl: string;
   visual: string;
   /** Escala da refletância (com o deslocamento de -0,1 das linhas de base novas). */
@@ -61,8 +64,7 @@ function parseItem(raw: RawItem): S2Item | null {
     cloud: Number(p["eo:cloud_cover"] ?? 100),
     epsg,
     bbox: raw.bbox.slice(0, 4) as S2Item["bbox"],
-    red: a.red.href,
-    nir: a.nir.href,
+    bands: Object.fromEntries(BANDS.filter((b) => a[b]?.href).map((b) => [b, a[b].href])),
     scl: a.scl.href,
     visual: a.visual?.href ?? "",
     scale: band?.scale != null ? { scale: band.scale, offset: band.offset ?? 0 } : undefined,
@@ -79,7 +81,7 @@ export async function searchItems(bbox: [number, number, number, number], from: 
     datetime: `${from}T00:00:00Z/${to}T23:59:59Z`,
     limit: 200,
     fields: {
-      include: ["id", "bbox", "properties.datetime", "properties.eo:cloud_cover", "properties.proj:epsg", "properties.proj:code", "assets.red", "assets.nir", "assets.scl", "assets.visual"],
+      include: ["id", "bbox", "properties.datetime", "properties.eo:cloud_cover", "properties.proj:epsg", "properties.proj:code", "assets.red", "assets.nir", "assets.rededge1", "assets.nir08", "assets.swir16", "assets.scl", "assets.visual"],
     },
   };
   for (let page = 0; page < 10; page++) {

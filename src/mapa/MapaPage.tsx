@@ -27,7 +27,8 @@ import {
 import { EXEMPLOS } from "./data/examples";
 import { boundsOf, polygonAreaHa, type PolygonGeometry, type Position } from "./geo/geometry";
 import { validatePolygon } from "./geo/validate";
-import { formatSceneDate, ndviColor } from "./ndvi";
+import { NDVI_SEM_DADO, formatSceneDate, ndviColor } from "./ndvi";
+import { INDICES, indexColor, type IndexId } from "./indices";
 import { defaultSceneDate, trendAt, useFarmArea, useHistory, useSceneVigor, useScenes, useTrueColor, type Trend } from "./vigor/useVigor";
 import { vigorSource } from "./vigor";
 import { useMediaQuery } from "./useMediaQuery";
@@ -67,7 +68,7 @@ export default function MapaPage() {
   // ---- estado da tela (único para mapa, lista e detalhe)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
-  const [layer, setLayer] = useState<Layer>("vigor");
+  const [layer, setLayer] = useState<Layer>("ndvi");
   const [detail, setDetail] = useState<Detail>("ponto");
   const [basemap, setBasemapState] = useState<Basemap>("claro");
   const [satNotice, setSatNotice] = useState<string | null>(null);
@@ -107,28 +108,38 @@ export default function MapaPage() {
   }, [farmId]);
 
   // ---- valores na data escolhida
+  // O NDVI sempre carrega (lista, tendência, massa, detalhe); outro índice só quando escolhido.
+  const indexId: IndexId = layer === "cor" || layer === "massa" ? "ndvi" : layer;
+  const indexDef = INDICES[indexId];
   const sceneQ = useSceneVigor(area, date);
+  const indexQ = useSceneVigor(area, date, indexId, indexId !== "ndvi");
   // placeholderData mantém a data anterior na tela enquanto a nova chega
   const scene = sceneQ.data && sceneQ.data.date === date ? sceneQ.data : undefined;
   const sceneLoading = !!date && !!area && !scene && !sceneQ.isError;
+  const shownQ = indexId === "ndvi" ? sceneQ : indexQ;
+  const shown = shownQ.data && shownQ.data.date === date && shownQ.data.index === indexId ? shownQ.data : undefined;
+  const shownLoading = !!date && !!area && !shown && !shownQ.isError;
   const history = useHistory(area, scenesQ.data, date, scene);
   const trueColorQ = useTrueColor(area, date, layer === "cor");
-  const grid = scene?.grid ?? null;
+  // Na cor natural o valor no mouse é o NDVI.
+  const grid = (layer === "cor" ? scene?.grid : shown?.grid) ?? null;
   const gridIds = useMemo(() => area?.paddocks.map((p) => p.id) ?? [], [area]);
-  const effectiveDetail: Detail = grid ? detail : "piquete";
-  const { ndvi, colors, trends } = useMemo(() => {
-    const ndvi: Record<string, number | null> = {};
+  const effectiveDetail: Detail = grid ? detail : "módulo";
+  const { values, colors, trends } = useMemo(() => {
+    const values: Record<string, number | null> = {};
     const colors: Record<string, string> = {};
     const trends: Record<string, Trend> = {};
-    if (scene && date) {
-      for (const [id, v] of Object.entries(scene.stats)) {
-        ndvi[id] = v.ndvi;
-        colors[id] = ndviColor(v.ndvi);
-        trends[id] = trendAt(history.series[id], date);
+    if (shown && date) {
+      for (const [id, v] of Object.entries(shown.stats)) {
+        values[id] = v.value;
+        // NDVI e massa por classes; os outros índices pela escala contínua
+        colors[id] = indexId === "ndvi" ? ndviColor(v.value) : indexColor(indexDef, v.value, NDVI_SEM_DADO);
+        // A tendência usa o histórico do NDVI
+        if (indexId === "ndvi") trends[id] = trendAt(history.series[id], date);
       }
     }
-    return { ndvi, colors, trends };
-  }, [scene, date, history.series]);
+    return { values, colors, trends };
+  }, [shown, date, history.series, indexId, indexDef]);
 
   const layerStatus = (() => {
     const when = date ? formatSceneDate(date) : "";
@@ -138,9 +149,12 @@ export default function MapaPage() {
       if (trueColorQ.isFetching) return `Carregando a foto de ${when}…`;
       return null;
     }
-    if (sceneQ.isError) return `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
-    if (sceneLoading) return `Carregando a imagem de ${when}…`;
-    if (scene && !scene.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada piquete.";
+    if (shownQ.isError) {
+      const msg = shownQ.error instanceof Error ? shownQ.error.message : "";
+      return msg.startsWith("Os outros índices") || msg.startsWith("Esta passagem") ? `${msg}.` : `A imagem de ${when} não carregou. Confira a internet e escolha a data de novo.`;
+    }
+    if (shownLoading) return `Carregando o ${indexDef.label} de ${when}…`;
+    if (shown && !shown.grid && detail === "ponto") return "Ponto a ponto só com as imagens reais do satélite; aqui aparece a média de cada módulo.";
     return null;
   })();
 
@@ -237,7 +251,7 @@ export default function MapaPage() {
       setEditor(null);
       setVertices([]);
       setSelectedId(id);
-      say("Piquete salvo");
+      say("Módulo salvo");
     } catch {
       /* a mensagem aparece no formulário */
     }
@@ -249,7 +263,7 @@ export default function MapaPage() {
       await deletePaddock.mutateAsync(editor.id);
       setEditor(null);
       setSelectedId(null);
-      say("Piquete apagado");
+      say("Módulo apagado");
     } catch (e) {
       say(`Não foi possível apagar: ${errorMessage(e)}`, "alerta");
     }
@@ -259,7 +273,7 @@ export default function MapaPage() {
     try {
       await savePaddocks.mutateAsync(EXEMPLOS);
       fittedFarm.current = null;
-      say("6 piquetes de exemplo criados. Apague quando quiser.");
+      say("6 módulos de exemplo criados. Apague quando quiser.");
     } catch (e) {
       say(`Não foi possível criar os exemplos: ${errorMessage(e)}`, "alerta");
     }
@@ -269,7 +283,7 @@ export default function MapaPage() {
     try {
       const n = await deleteExamples.mutateAsync();
       setSelectedId(null);
-      say(n === 1 ? "Piquete de exemplo apagado" : `${n} piquetes de exemplo apagados`);
+      say(n === 1 ? "Módulo de exemplo apagado" : `${n} módulos de exemplo apagados`);
     } catch (e) {
       say(`Não foi possível apagar os exemplos: ${errorMessage(e)}`, "alerta");
     }
@@ -331,7 +345,7 @@ export default function MapaPage() {
       const missing = paddocksQ.error instanceof MissingTableError;
       return (
         <div className="px-4 py-4" role="alert">
-          <h2 className="text-[16px] font-semibold">Os piquetes não carregaram</h2>
+          <h2 className="text-[16px] font-semibold">Os módulos não carregaram</h2>
           <p className="mt-1 text-[14px] text-tinta-suave">
             {missing ? paddocksQ.error.message : `${errorMessage(paddocksQ.error)}. Confira a internet e tente de novo.`}
           </p>
@@ -346,9 +360,9 @@ export default function MapaPage() {
     if (paddocks.length === 0) {
       return (
         <div className="px-4 pt-2 pb-4">
-          <h2 className="text-[20px] font-semibold">Desenhe o primeiro piquete</h2>
+          <h2 className="text-[20px] font-semibold">Desenhe o primeiro módulo</h2>
           <p className="mt-1 text-[14px] text-tinta-suave">
-            Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os piquetes no mapa, o vigor de cada um aparece aqui.
+            Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os módulos no mapa, o vigor de cada um aparece aqui.
           </p>
           <div className="mt-4 flex flex-col gap-2">
             <button type="button" className="btn btn-principal" onClick={() => startDrawing()}>
@@ -362,12 +376,12 @@ export default function MapaPage() {
             <button type="button" className="btn btn-leve -ml-3" onClick={createExamples} disabled={savePaddocks.isPending}>
               {savePaddocks.isPending ? "Criando exemplos" : "Usar dados de exemplo"}
             </button>
-            <p className="text-[12px] text-tinta-suave">Cria 6 piquetes perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
+            <p className="text-[12px] text-tinta-suave">Cria 6 módulos perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
           </div>
         </div>
       );
     }
-    return <PaddockList paddocks={paddocks} ndvi={ndvi} trends={trends} lots={lots} selectedId={selectedId} onSelect={(id) => select(id, true)} />;
+    return <PaddockList paddocks={paddocks} values={values} colors={colors} valueLabel={indexDef.label} trends={trends} lots={lots} selectedId={selectedId} onSelect={(id) => select(id, true)} />;
   })();
 
   const listFooter =
@@ -375,7 +389,7 @@ export default function MapaPage() {
       <div className="border-t border-nevoa px-3 py-2.5">
         {hasExamples && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-nevoa px-3 py-2 text-[12px]">
-            <span className="flex-1">Você está vendo piquetes de exemplo.</span>
+            <span className="flex-1">Você está vendo módulos de exemplo.</span>
             {canDelete ? (
               <button type="button" className="font-semibold underline underline-offset-2" onClick={removeExamples} disabled={deleteExamples.isPending}>
                 Apagar exemplos
@@ -387,7 +401,7 @@ export default function MapaPage() {
         )}
         <div className="flex gap-2">
           <button type="button" className="btn btn-principal flex-1" onClick={() => startDrawing()} disabled={!!editor}>
-            Desenhar piquete
+            Desenhar módulo
           </button>
           <button type="button" className="btn btn-secundario" onClick={() => setImportOpen(true)} disabled={!!editor}>
             Importar
@@ -439,6 +453,7 @@ export default function MapaPage() {
       paddock={selected}
       date={date}
       vigor={scene?.stats[selected.id]}
+      index={indexId === "ndvi" ? null : { def: indexDef, value: shown?.stats[selected.id]?.value, loading: shownLoading }}
       vigorLoading={sceneLoading}
       series={history.series[selected.id]}
       historyPending={history.total - history.loaded}
@@ -500,7 +515,7 @@ export default function MapaPage() {
       ref={mapRef}
       paddocks={paddocks}
       colors={colors}
-      ndvi={ndvi}
+      values={values}
       selectedId={selectedId}
       hiddenId={editor?.id && editor.step === "dados" && editor.geometry !== selected?.geometria ? editor.id : null}
       onSelect={(id) => select(id)}
@@ -544,7 +559,7 @@ export default function MapaPage() {
             setImportOpen(false);
             const b = boundsOf(items.map((i) => i.geometry));
             if (b) mapRef.current?.fitTo(b, true);
-            say(items.length === 1 ? "Piquete salvo" : `${items.length} piquetes salvos`);
+            say(items.length === 1 ? "Módulo salvo" : `${items.length} módulos salvos`);
           } catch {
             /* mensagem no diálogo */
           }
@@ -584,7 +599,7 @@ export default function MapaPage() {
 
         {!drawingActive && (
           <section
-            aria-label="Piquetes"
+            aria-label="Módulos"
             className="painel transicao absolute inset-x-2 bottom-[108px] z-20 flex flex-col overflow-hidden transition-[max-height]"
             style={{ maxHeight: expanded ? "calc(100dvh - 108px - 64px)" : 64 }}
           >
@@ -592,7 +607,7 @@ export default function MapaPage() {
               {farmSelect}
               {!detailOrForm && (
                 <button type="button" className="btn btn-leve shrink-0" aria-expanded={expanded} onClick={() => setSheetOpen((o) => !o)}>
-                  {expanded ? "Recolher" : paddocks.length ? `${paddocks.length} piquetes` : "Ver piquetes"}
+                  {expanded ? "Recolher" : paddocks.length ? `${paddocks.length} módulos` : "Ver módulos"}
                 </button>
               )}
             </div>
@@ -614,7 +629,7 @@ export default function MapaPage() {
       {map}
       {crosshair}
 
-      <aside aria-label="Piquetes da fazenda" className="painel absolute top-4 bottom-4 left-4 z-20 flex w-[320px] flex-col">
+      <aside aria-label="Módulos da fazenda" className="painel absolute top-4 bottom-4 left-4 z-20 flex w-[320px] flex-col">
         <div className="flex items-center gap-1 px-2 pt-2 pb-2">
           <button type="button" className="btn btn-leve btn-icone shrink-0" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
             <Menu className="h-5 w-5" aria-hidden />
@@ -625,12 +640,12 @@ export default function MapaPage() {
         {listFooter}
       </aside>
 
-      <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 right-4 z-30">
         <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact={false} notice={satNotice} status={layerStatus} />
       </div>
 
       {detailOrForm && (
-        <aside aria-label={editor ? "Dados do piquete" : "Detalhe do piquete"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
+        <aside aria-label={editor ? "Dados do módulo" : "Detalhe do módulo"} className="painel absolute right-4 z-20 w-[320px] overflow-y-auto"
           style={{ top: detailTop, maxHeight: `calc(100% - ${detailTop}px - 140px)` }}
         >
           {detailOrForm}

@@ -101,33 +101,46 @@ export interface BandScale {
 export const DEFAULT_SCALE: BandScale = { scale: 0.0001, offset: -0.1 };
 
 /**
- * NDVI de cada pixel. `sclAt(i)` dá a classe SCL do pixel i (a SCL tem outra
- * resolução, quem chama faz a correspondência). Pixel inválido = NaN.
+ * Valor de um índice em cada pixel. `bands` traz os valores digitais de cada
+ * banda já na mesma grade; `sclAt(i)` dá a classe SCL do pixel i. Pixel sem
+ * dado em alguma banda, com nuvem ou sombra = NaN.
  */
-export function computeNdvi(
-  red: ArrayLike<number>,
-  nir: ArrayLike<number>,
+export function computeIndex<B extends string>(
+  bands: Record<B, ArrayLike<number>>,
+  calc: (refl: Record<B, number>) => number,
   sclAt: (i: number) => number,
   scale: BandScale = DEFAULT_SCALE,
 ): Float32Array {
-  const out = new Float32Array(red.length);
-  for (let i = 0; i < red.length; i++) {
-    const r0 = red[i];
-    const n0 = nir[i];
-    if (r0 === 0 || n0 === 0 || !SCL_VALID.has(sclAt(i))) {
+  const names = Object.keys(bands) as B[];
+  const n = bands[names[0]].length;
+  const out = new Float32Array(n);
+  const refl = {} as Record<B, number>;
+  pixels: for (let i = 0; i < n; i++) {
+    if (!SCL_VALID.has(sclAt(i))) {
       out[i] = NaN;
       continue;
     }
-    const r = r0 * scale.scale + scale.offset;
-    const n = n0 * scale.scale + scale.offset;
-    const sum = n + r;
-    out[i] = sum <= 0 ? NaN : Math.max(-1, Math.min(1, (n - r) / sum));
+    for (const k of names) {
+      const dn = bands[k][i];
+      if (dn === 0) {
+        out[i] = NaN;
+        continue pixels;
+      }
+      refl[k] = dn * scale.scale + scale.offset;
+    }
+    const v = calc(refl);
+    out[i] = Number.isFinite(v) ? v : NaN;
   }
   return out;
 }
 
+/** NDVI de cada pixel (atalho de computeIndex). */
+export function computeNdvi(red: ArrayLike<number>, nir: ArrayLike<number>, sclAt: (i: number) => number, scale: BandScale = DEFAULT_SCALE): Float32Array {
+  return computeIndex({ red, nir }, (b) => (b.nir + b.red <= 0 ? NaN : Math.max(-1, Math.min(1, (b.nir - b.red) / (b.nir + b.red)))), sclAt, scale);
+}
+
 /** Média e porcentagem válida de cada piquete. */
-export function paddockStats(ndvi: Float32Array, owner: Uint16Array, count: number): Array<{ ndvi: number | null; validPct: number; pixels: number }> {
+export function paddockStats(values: Float32Array, owner: Uint16Array, count: number): Array<{ value: number | null; validPct: number; pixels: number }> {
   const sum = new Float64Array(count);
   const valid = new Uint32Array(count);
   const total = new Uint32Array(count);
@@ -135,7 +148,7 @@ export function paddockStats(ndvi: Float32Array, owner: Uint16Array, count: numb
     const k = owner[i];
     if (!k) continue;
     total[k - 1]++;
-    const v = ndvi[i];
+    const v = values[i];
     if (!Number.isNaN(v)) {
       valid[k - 1]++;
       sum[k - 1] += v;
@@ -145,7 +158,7 @@ export function paddockStats(ndvi: Float32Array, owner: Uint16Array, count: numb
     const pct = total[k] ? Math.round((valid[k] / total[k]) * 100) : 0;
     // Com menos de 1/4 do piquete visível a média não representa o piquete.
     const ok = valid[k] > 0 && pct >= 25;
-    return { ndvi: ok ? Math.round((sum[k] / valid[k]) * 1000) / 1000 : null, validPct: pct, pixels: total[k] };
+    return { value: ok ? Math.round((sum[k] / valid[k]) * 1000) / 1000 : null, validPct: pct, pixels: total[k] };
   });
 }
 
