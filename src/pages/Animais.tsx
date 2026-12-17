@@ -7,7 +7,7 @@ import { fmtData, fmtKg, idade } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, SEXO_LABEL, STATUS_ANIMAL_LABEL, type StatusAnimal } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Table } from "@/components/ui";
-import { EntradaAnimaisModal, MoverAnimaisModal, MoverModuloModal, SaidaModal } from "@/forms/rebanho";
+import { EntradaAnimaisModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal } from "@/forms/manejo";
 
 type Row = Animal & { ultimo_peso: number | null; ultima_pesagem: string | null };
@@ -43,15 +43,12 @@ export function Animais() {
 
   const lotMap = byId(lots.data);
   const paddockMap = byId(paddocks.data);
-  // O animal está no Pasto onde o lote dele está.
-  const moduloDe = (a: Animal) => {
-    const pid = a.lot_id ? lotMap.get(a.lot_id)?.paddock_id : null;
-    return pid ? paddockMap.get(pid) ?? null : null;
-  };
+  // Cada animal tem o seu Pasto, independente do lote.
+  const moduloDe = (a: Animal) => (a.paddock_id ? paddockMap.get(a.paddock_id) ?? null : null);
   const modulosComAnimais = useMemo(() => {
-    const ids = new Set((lots.data ?? []).filter((l) => l.ativo && l.paddock_id).map((l) => l.paddock_id!));
+    const ids = new Set((q.data ?? []).map((a) => a.paddock_id).filter(Boolean));
     return (paddocks.data ?? []).filter((p) => ids.has(p.id));
-  }, [lots.data, paddocks.data]);
+  }, [q.data, paddocks.data]);
   const rows = useMemo(() => {
     const t = busca.trim().toLowerCase();
     return (q.data ?? []).filter(
@@ -187,7 +184,7 @@ export function Animais() {
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
-      <MoverModuloModal open={modal === "modulo"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
+      <MoverPastoModal open={modal === "modulo"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={selIds} onDone={() => setSel(new Set())} />
     </div>
   );

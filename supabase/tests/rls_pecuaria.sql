@@ -125,6 +125,23 @@ select pg_temp.expect((select peso_medio_kg from public.lot_overview where lot_i
 select pg_temp.expect(public.move_animals(array[pg_temp.id('AN002')], pg_temp.id('L2')) = 1, 'move 1 animal de lote');
 select pg_temp.expect((select cabecas from public.lot_headcount where lot_id = pg_temp.id('L2')) = 1, 'lote Recria com 1 cabeça');
 
+-- Pasto do animal independente do lote
+select pg_temp.expect((select paddock_id from public.animals where id = pg_temp.id('AN001')) = pg_temp.id('P2'), 'animal acompanha o lote quando o lote muda de Pasto');
+select pg_temp.expect((select paddock_id from public.animals where id = pg_temp.id('AN002')) = pg_temp.id('P2'), 'trocar de lote não muda o Pasto do animal');
+select pg_temp.expect(public.move_animals_paddock(array[pg_temp.id('AN003')], pg_temp.id('P1')) = 1, 'move 1 animal de Pasto');
+select pg_temp.expect((select lot_id from public.animals where id = pg_temp.id('AN003')) = pg_temp.id('L1'), 'trocar de Pasto não muda o lote');
+select pg_temp.expect((select lot_id is null and paddock_destino_id = pg_temp.id('P1') from public.movements where tipo = 'troca_piquete' and animal_id = pg_temp.id('AN003')), 'troca de Pasto do animal fica registrada sem lote');
+select pg_temp.expect((select cabecas from public.paddock_occupancy where paddock_id = pg_temp.id('P1')) = 1, 'ocupação conta o animal no Pasto 1');
+select pg_temp.expect((select cabecas from public.paddock_occupancy where paddock_id = pg_temp.id('P2')) = 2, 'ocupação conta 2 animais no Pasto 2');
+select public.move_lot(pg_temp.id('L1'), pg_temp.id('P1'));
+select pg_temp.expect((select paddock_id from public.animals where id = pg_temp.id('AN001')) = pg_temp.id('P1'), 'lote leva quem estava no Pasto antigo dele');
+select pg_temp.expect((select paddock_id from public.animals where id = pg_temp.id('AN002')) = pg_temp.id('P2'), 'animal de outro lote fica onde estava');
+select public.move_lot(pg_temp.id('L1'), pg_temp.id('P2'));
+select pg_temp.expect((select count(*) from public.animals where lot_id = pg_temp.id('L1') and paddock_id = pg_temp.id('P2')) = 2, 'lote volta ao Pasto 2 com os 2 animais');
+with a as (insert into public.animals (farm_id, brinco, sexo, categoria, lot_id) values (pg_temp.id('A'), '004', 'M', 'boi', pg_temp.id('L1')) returning paddock_id)
+select pg_temp.expect((select paddock_id from a) = pg_temp.id('P2'), 'animal novo entra no Pasto do lote');
+delete from public.animals where brinco = '004' and farm_id = pg_temp.id('A');
+
 select public.adjust_lot_headcount(pg_temp.id('L2'), 'compra', 20, current_date, 50000, 6000, null, null, true);
 select pg_temp.expect((select cabecas from public.lot_headcount where lot_id = pg_temp.id('L2')) = 21, 'compra de 20 cabeças sem brinco');
 select pg_temp.expect((select peso_medio_sem_brinco_kg from public.lots where id = pg_temp.id('L2')) = 300, 'peso médio das cabeças sem brinco');
@@ -183,6 +200,7 @@ select pg_temp.expect_error($$select public.move_lot(pg_temp.id('L1'), null)$$, 
 select pg_temp.expect_error($$select public.register_exit(array[pg_temp.id('AN003')], 'morte')$$, 'Bruno dá baixa em animal da A');
 select pg_temp.expect_error($$select public.adjust_lot_headcount(pg_temp.id('L2'), 'venda', 1)$$, 'Bruno vende cabeças da A');
 select pg_temp.expect(public.move_animals(array[pg_temp.id('AN003')], pg_temp.id('LB')) = 0, 'Bruno não move animal da A');
+select pg_temp.expect(public.move_animals_paddock(array[pg_temp.id('AN003')], null) = 0, 'Bruno não tira animal da A do Pasto');
 update public.animals set lot_id = null where id = pg_temp.id('AN003');
 delete from public.stock_items where id = pg_temp.id('MILHO');
 update public.lots set farm_id = pg_temp.id('B') where id = pg_temp.id('L1');

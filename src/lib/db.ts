@@ -87,6 +87,8 @@ export interface Animal {
   pelagem: string | null;
   status: StatusAnimal;
   lot_id: string | null;
+  /** Pasto onde o animal está; independe do lote. */
+  paddock_id: string | null;
   mae_id: string | null;
   pai: string | null;
   origem: "nascido" | "comprado" | "outro";
