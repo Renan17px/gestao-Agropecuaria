@@ -73,9 +73,6 @@ function Capa() {
           Controle do gado de corte com a leitura de satélite de cada Pasto. Você vê onde o capim está bom e quanto gado ele aguenta.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link to="/entrar" className="btn-ouro">
-            Entrar
-          </Link>
           <a href="#satelite" className="rounded-full px-5 py-3 text-sm text-white/70 transition hover:text-white">
             Ver como funciona
           </a>
