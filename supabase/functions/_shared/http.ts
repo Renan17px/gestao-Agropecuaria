@@ -21,18 +21,23 @@ export function admin(): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 }
 
-/** Confere que quem chamou é dono ou gerente da fazenda. */
+/** Confere que quem chamou é dono ou gerente da fazenda. Devolve o id do usuário. */
 export async function requireGestor(req: Request, farmId: unknown): Promise<string> {
   if (typeof farmId !== "string" || !/^[0-9a-f-]{36}$/i.test(farmId)) throw new HttpError(400, "Fazenda inválida.");
-  const auth = req.headers.get("Authorization") ?? "";
-  const user = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: auth } },
-    auth: { persistSession: false },
-  });
-  const { data: u } = await user.auth.getUser();
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) throw new HttpError(401, "Entre de novo para continuar.");
+  const db = admin();
+  const { data: u } = await db.auth.getUser(jwt);
   if (!u.user) throw new HttpError(401, "Entre de novo para continuar.");
-  const { data, error } = await user.rpc("has_farm_role", { p_farm_id: farmId, p_roles: ["dono", "gerente"] });
-  if (error || data !== true) throw new HttpError(403, "Só o dono ou o gerente da fazenda pode fazer isso.");
+  const { data, error } = await db
+    .from("farm_members")
+    .select("role")
+    .eq("farm_id", farmId)
+    .eq("user_id", u.user.id)
+    .maybeSingle();
+  if (error || !data || !["dono", "gerente"].includes(data.role as string)) {
+    throw new HttpError(403, "Só o dono ou o gerente da fazenda pode fazer isso.");
+  }
   return u.user.id;
 }
 

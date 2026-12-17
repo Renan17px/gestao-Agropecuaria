@@ -449,3 +449,93 @@ export async function callFunction<T = unknown>(name: string, body: Record<strin
   }
   return data as T;
 }
+
+export interface FiscalSettings {
+  owner_id: string;
+  ambiente: "homologacao" | "producao";
+  inscricao_estadual: string | null;
+  crt: number;
+  serie: number;
+  proximo_numero_homologacao: number;
+  proximo_numero_producao: number;
+  natureza_operacao: string;
+  cfop_interna: string;
+  cfop_interestadual: string;
+  ncm: string;
+  cst_icms_interna: string;
+  aliquota_icms_interna: number;
+  cst_icms_interestadual: string;
+  aliquota_icms_interestadual: number;
+  cst_pis_cofins: string;
+  info_complementar: string | null;
+  revisado_contador: boolean;
+}
+
+export interface NfeDestinatario {
+  nome: string;
+  documento: string;
+  ie: string | null;
+  contribuinte: "1" | "2" | "9";
+  email: string | null;
+  logradouro: string;
+  numero: string;
+  complemento: string | null;
+  bairro: string;
+  codigo_municipio: string;
+  cidade: string;
+  uf: string;
+  cep: string | null;
+}
+
+export interface NfeItem {
+  descricao: string;
+  cabecas: number;
+  valor: number;
+  peso_kg: number | null;
+}
+
+export interface FiscalEmission {
+  id: string;
+  owner_id: string;
+  partner_id: string | null;
+  transaction_id: string | null;
+  ambiente: "homologacao" | "producao";
+  status: "pendente" | "autorizado" | "rejeitado" | "denegado" | "cancelado" | "erro";
+  serie: number;
+  numero: number;
+  chave_acesso: string | null;
+  data_emissao: string;
+  valor: number;
+  cabecas: number | null;
+  peso_kg: number | null;
+  destinatario: NfeDestinatario;
+  itens: NfeItem[];
+  gta: string | null;
+  mensagem: string | null;
+}
+
+export const useFiscalSettings = (enabled = true) =>
+  useFarmQuery<FiscalSettings[]>("fiscal_emission_settings", (f) => supabase.from("fiscal_emission_settings").select("*").eq("farm_id", f), [], enabled);
+
+export const useFiscalEmissions = (enabled = true) =>
+  useFarmQuery<FiscalEmission[]>(
+    "fiscal_emissions",
+    (f) => supabase.from("fiscal_emissions").select("*").eq("farm_id", f).order("data_emissao", { ascending: false }).limit(500),
+    [],
+    enabled,
+  );
+
+/** Baixa um arquivo que veio em base64 de uma Edge Function. */
+export function baixarBase64(nome: string, base64: string, tipo: string) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

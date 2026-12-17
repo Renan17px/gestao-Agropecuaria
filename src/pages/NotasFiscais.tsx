@@ -8,7 +8,9 @@ import { byId, callFunction, run, useFarmMutation, useFiscalInvoices, useFiscalO
 import { addDays, fmtBRL, fmtData, hoje } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { UFS } from "@/lib/ufs";
-import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, Panel, Stat, Table, confirmar } from "@/components/ui";
+import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
+import { useSearchParams } from "react-router-dom";
+import { ConfigEmissao, Emitidas } from "@/pages/notas/Emissao";
 
 const UMA_HORA = 60 * 60 * 1000;
 
@@ -41,6 +43,8 @@ export function NotasFiscais() {
   const [direcao, setDirecao] = useState<"" | FiscalInvoice["direcao"]>("");
   const [modal, setModal] = useState<FiscalOwner | "novo" | null>(null);
   const qc = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const aba = (params.get("aba") as "recebidas" | "emitidas" | "config") || "recebidas";
   const [sync, setSync] = useState<{ rodando: boolean; erro: unknown; msg: string | null }>({ rodando: false, erro: null, msg: null });
 
   async function buscarAgora() {
@@ -83,7 +87,7 @@ export function NotasFiscais() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Notas fiscais"
-        description="NF-e de compra e venda em nome dos donos, buscadas direto na SEFAZ com o certificado digital de cada um."
+        description="NF-e de compra e venda em nome dos donos: as recebidas chegam sozinhas da SEFAZ e as de venda podem ser emitidas aqui, com o certificado digital de cada um."
         actions={<>
           <button className="btn-ghost" disabled={sync.rodando || !owners.data?.length} onClick={buscarAgora}>
             <RefreshCw className={`h-4 w-4 ${sync.rodando ? "animate-spin" : ""}`} /> {sync.rodando ? "Buscando..." : "Buscar agora"}
@@ -108,6 +112,11 @@ export function NotasFiscais() {
       </Panel>
       {sync.msg && <p className="mb-3 text-sm text-stone-600">{sync.msg}</p>}
       <div className="mb-3"><ErrorNote error={sync.erro} /></div>
+
+      <Tabs value={aba} onChange={(v) => setParams({ aba: v }, { replace: true })} tabs={[{ id: "recebidas", label: "Recebidas" }, { id: "emitidas", label: "Emitidas" }, { id: "config", label: "Configurar emissão" }]} />
+      {aba === "emitidas" && <Emitidas />}
+      {aba === "config" && <ConfigEmissao />}
+      {aba === "recebidas" && <>
 
       <div className="mb-4 flex flex-wrap gap-2">
         <select className="input w-auto" value={per} onChange={(e) => setPer(e.target.value as Periodo)} aria-label="Período">
@@ -157,6 +166,7 @@ export function NotasFiscais() {
       <p className="mt-3 text-xs text-stone-500">
         Compra: nota emitida por quem vendeu para o titular. Venda: nota de entrada emitida pelo comprador (por exemplo, o frigorífico). Notas de produtor feitas em alguns portais estaduais podem não aparecer.
       </p>
+      </>}
 
       <TitularModal open={modal !== null} onClose={() => setModal(null)} owner={modal === "novo" ? null : modal} onSalvo={buscarAgora} />
     </div>

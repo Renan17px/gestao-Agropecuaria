@@ -130,6 +130,8 @@ async function salvar(b: Record<string, unknown>) {
       nome,
       cpf,
       status: "ativo",
+      uf: empresa.endereco.uf,
+      codigo_municipio: empresa.endereco.codigo_municipio,
       certificado_validade: cert.not_valid_after ?? null,
       certificado_titular: cert.nome_razao_social ?? cert.subject_name ?? null,
       ultimo_erro: null,

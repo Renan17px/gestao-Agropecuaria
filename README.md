@@ -34,6 +34,9 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
 - `20261217220000_notas_fiscais.sql`: notas fiscais dos donos. `fiscal_owners` (titulares por CPF e
   estado do certificado) e `fiscal_invoices` (NF-e encontradas). Só dono e gerente leem; quem grava são
   as Edge Functions.
+- `20261217230000_emissao_nfe.sql`: emissão de NF-e de venda. `fiscal_emission_settings` (regras fiscais e
+  numeração de cada titular, começa em homologação) e `fiscal_emissions` (notas emitidas), mais a função
+  `reserve_nfe_number`, que só as Edge Functions chamam.
 
 ### Notas fiscais (Nuvem Fiscal)
 
@@ -41,12 +44,15 @@ Edge Functions em `supabase/functions/`:
 - `nfe-titular`: cadastra o dono na Nuvem Fiscal, envia o certificado A1 (não fica no nosso banco) e liga a
   busca automática com ciência da operação.
 - `nfe-sincronizar`: traz para o banco as NF-e novas de cada titular da fazenda.
+- `nfe-emitir`: regras fiscais do titular, emissão da NF-e de venda de gado, consulta, cancelamento,
+  DANFE e XML. Testes da montagem da nota: `deno test supabase/functions/_shared/nfepayload.test.ts`.
 
 Segredos das Edge Functions: `NUVEM_FISCAL_CLIENT_ID`, `NUVEM_FISCAL_CLIENT_SECRET` e, opcionais,
-`NUVEM_FISCAL_AMBIENTE` (`producao` ou `homologacao`) e `NUVEM_FISCAL_SCOPE`.
+`NUVEM_FISCAL_SCOPE` e `NUVEM_FISCAL_API_URL`. O ambiente da emissão (homologação ou produção) é escolhido por
+titular na tela, e só passa para produção depois de marcar que o contador conferiu as regras.
 
 Testes de RLS (rodam numa transação e desfazem tudo; o de piquetes precisa do PostGIS):
-`psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql` e `-f supabase/tests/rls_notas_fiscais.sql`.
+`psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql` `-f supabase/tests/rls_notas_fiscais.sql` e `-f supabase/tests/rls_emissao_nfe.sql`.
 Testes das contas (GMD, projeção, lotação): `npm test`.
 
 ### Regras de acesso

@@ -15,6 +15,8 @@ create table public.fiscal_owners (
   farm_id                uuid not null references public.farms (id) on delete cascade,
   nome                   text not null check (length(trim(nome)) > 0),
   cpf                    text not null check (cpf ~ '^[0-9]{11}$'),
+  uf                     char(2),
+  codigo_municipio       text check (codigo_municipio ~ '^[0-9]{7}$'),
   -- pendente: cadastrado sem certificado; ativo: buscando notas; erro: última tentativa falhou
   status                 text not null default 'pendente' check (status in ('pendente', 'ativo', 'erro')),
   certificado_validade   timestamptz,

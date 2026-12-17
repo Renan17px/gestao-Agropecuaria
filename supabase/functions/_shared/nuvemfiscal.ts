@@ -1,21 +1,24 @@
 // Cliente mínimo da API da Nuvem Fiscal (https://dev.nuvemfiscal.com.br/docs/api).
 // Segredos (Edge Functions > Secrets no Supabase):
 //   NUVEM_FISCAL_CLIENT_ID, NUVEM_FISCAL_CLIENT_SECRET
-//   NUVEM_FISCAL_AMBIENTE  (opcional: "producao" [padrão] ou "homologacao")
 //   NUVEM_FISCAL_SCOPE     (opcional: escopos do token)
+//   NUVEM_FISCAL_API_URL   (opcional: https://api.sandbox.nuvemfiscal.com.br para usar o sandbox)
+// A busca de notas recebidas usa sempre o ambiente de produção da SEFAZ. A emissão
+// escolhe o ambiente (homologação ou produção) pela configuração de cada titular.
 
 const TOKEN_URL = "https://auth.nuvemfiscal.com.br/oauth/token";
-const DEFAULT_SCOPE = "empresa cep nfe distribuicao-nfe";
-const FALLBACK_SCOPE = "empresa cep nfe";
+const DEFAULT_SCOPE = "empresa cep cnpj nfe distribuicao-nfe";
+const FALLBACK_SCOPE = "empresa cep cnpj nfe";
 
 export type Ambiente = "producao" | "homologacao";
 
+/** Ambiente da busca de notas recebidas. */
 export function ambiente(): Ambiente {
-  return Deno.env.get("NUVEM_FISCAL_AMBIENTE") === "homologacao" ? "homologacao" : "producao";
+  return "producao";
 }
 
 function apiBase(): string {
-  return ambiente() === "homologacao" ? "https://api.sandbox.nuvemfiscal.com.br" : "https://api.nuvemfiscal.com.br";
+  return (Deno.env.get("NUVEM_FISCAL_API_URL") ?? "https://api.nuvemfiscal.com.br").replace(/\/$/, "");
 }
 
 export class NuvemFiscalError extends Error {
@@ -74,6 +77,12 @@ export async function nfText(path: string): Promise<string> {
   const res = await fetch(apiBase() + path, { headers: { Authorization: `Bearer ${await token()}` } });
   if (!res.ok) throw new NuvemFiscalError(`erro ${res.status} ao baixar ${path}`, res.status, await res.text());
   return res.text();
+}
+
+export async function nfBytes(path: string): Promise<Uint8Array> {
+  const res = await fetch(apiBase() + path, { headers: { Authorization: `Bearer ${await token()}` } });
+  if (!res.ok) throw new NuvemFiscalError(`erro ${res.status} ao baixar ${path}`, res.status, await res.text());
+  return new Uint8Array(await res.arrayBuffer());
 }
 
 // Tipos usados ----------------------------------------------------------------
