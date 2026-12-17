@@ -1,16 +1,40 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRightLeft, Beef, MapPinned, Download, LogOut, Plus, Scale, Search } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, Beef, MapPinned, Download, LogOut, Plus, Scale, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byId, useFarmQuery, useLots, usePaddocks, type Animal } from "@/lib/db";
 import { fmtData, fmtKg, idade } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, SEXO_LABEL, STATUS_ANIMAL_LABEL, type StatusAnimal } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
+import { useLocalStorage } from "@/lib/useLocalStorage";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Table } from "@/components/ui";
 import { EntradaAnimaisModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal } from "@/forms/manejo";
 
 type Row = Animal & { ultimo_peso: number | null; ultima_pesagem: string | null };
+
+type Campo = "brinco" | "categoria" | "raca" | "idade" | "lote" | "pasto" | "peso" | "pesagem" | "entrada";
+type Ordem = { campo: Campo; dir: "asc" | "desc" };
+
+/** Opções do seletor de ordem, com o sentido escrito do jeito que se fala. */
+const ORDENS: Array<[Campo, "asc" | "desc", string]> = [
+  ["peso", "desc", "Mais pesados primeiro"],
+  ["peso", "asc", "Mais leves primeiro"],
+  ["idade", "desc", "Mais velhos primeiro"],
+  ["idade", "asc", "Mais novos primeiro"],
+  ["pasto", "asc", "Pasto (A a Z)"],
+  ["lote", "asc", "Lote (A a Z)"],
+  ["brinco", "asc", "Brinco (menor primeiro)"],
+  ["brinco", "desc", "Brinco (maior primeiro)"],
+  ["categoria", "asc", "Categoria"],
+  ["raca", "asc", "Raça (A a Z)"],
+  ["pesagem", "desc", "Pesados há menos tempo"],
+  ["pesagem", "asc", "Sem pesar há mais tempo"],
+  ["entrada", "desc", "Entrada mais recente"],
+  ["entrada", "asc", "Entrada mais antiga"],
+];
+
+const texto = (a: string | null | undefined, b: string | null | undefined) => (a ?? "").localeCompare(b ?? "", "pt-BR", { numeric: true, sensitivity: "base" });
 
 export function Animais() {
   const nav = useNavigate();
@@ -21,6 +45,7 @@ export function Animais() {
   const [lote, setLote] = useState("");
   const [categoria, setCategoria] = useState("");
   const [modulo, setModulo] = useState("");
+  const [ordem, setOrdem] = useLocalStorage<Ordem>("animais-ordem", { campo: "brinco", dir: "asc" });
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [modal, setModal] = useState<null | "entrada" | "mover" | "modulo" | "saida" | "pesagem">(null);
 
@@ -51,14 +76,53 @@ export function Animais() {
   }, [q.data, paddocks.data]);
   const rows = useMemo(() => {
     const t = busca.trim().toLowerCase();
-    return (q.data ?? []).filter(
+    const filtrados = (q.data ?? []).filter(
       (a) =>
         (!t || a.brinco.toLowerCase().includes(t) || (a.nome ?? "").toLowerCase().includes(t) || (a.raca ?? "").toLowerCase().includes(t)) &&
         (!lote || (lote === "-" ? !a.lot_id : a.lot_id === lote)) &&
         (!categoria || a.categoria === categoria) &&
         (!modulo || (modulo === "-" ? !moduloDe(a) : moduloDe(a)?.id === modulo)),
     );
-  }, [q.data, busca, lote, categoria, modulo, lots.data, paddocks.data]);
+    // Valor usado para ordenar; vazio (null) fica sempre no fim, nos dois sentidos.
+    const valor = (a: Row): string | number | null => {
+      switch (ordem.campo) {
+        case "brinco": return a.brinco;
+        case "categoria": return CATEGORIAS.indexOf(a.categoria);
+        case "raca": return a.raca || null;
+        case "idade": return a.nascimento ? -new Date(a.nascimento).getTime() : null; // mais velho = nasceu antes
+        case "lote": return a.lot_id ? lotMap.get(a.lot_id)?.nome ?? null : null;
+        case "pasto": return moduloDe(a)?.nome ?? null;
+        case "peso": return a.ultimo_peso ?? a.peso_entrada_kg ?? null;
+        case "pesagem": return a.ultima_pesagem;
+        case "entrada": return a.data_entrada;
+      }
+    };
+    const sinal = ordem.dir === "asc" ? 1 : -1;
+    return filtrados
+      .map((a) => ({ a, v: valor(a) }))
+      .sort((x, y) => {
+        if (x.v === null && y.v === null) return texto(x.a.brinco, y.a.brinco);
+        if (x.v === null) return 1;
+        if (y.v === null) return -1;
+        const c = typeof x.v === "number" && typeof y.v === "number" ? x.v - y.v : texto(String(x.v), String(y.v));
+        return c !== 0 ? c * sinal : texto(x.a.brinco, y.a.brinco);
+      })
+      .map((x) => x.a);
+  }, [q.data, busca, lote, categoria, modulo, lots.data, paddocks.data, ordem]);
+
+  // Clicar no título da coluna: primeiro no sentido mais útil, depois inverte.
+  const ordenarPor = (campo: Campo) => {
+    const primeiro: "asc" | "desc" = campo === "peso" || campo === "idade" || campo === "pesagem" || campo === "entrada" ? "desc" : "asc";
+    setOrdem(ordem.campo === campo ? { campo, dir: ordem.dir === "asc" ? "desc" : "asc" } : { campo, dir: primeiro });
+  };
+  const th = (campo: Campo, rotulo: ReactNode, className = "") => (
+    <th className={className} aria-sort={ordem.campo === campo ? (ordem.dir === "asc" ? "ascending" : "descending") : undefined}>
+      <button type="button" onClick={() => ordenarPor(campo)} className={`inline-flex items-center gap-1 hover:text-stone-900 ${ordem.campo === campo ? "text-stone-900" : ""}`}>
+        {rotulo}
+        {ordem.campo === campo && (ordem.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
+      </button>
+    </th>
+  );
 
   const todosSel = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -87,7 +151,7 @@ export function Animais() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[14rem] flex-1">
+        <div className="relative min-w-[11rem] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
           <input className="input pl-9" placeholder="Buscar por brinco, nome ou raça" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
@@ -109,6 +173,15 @@ export function Animais() {
         </select>
         <select className="input w-auto" value={status} onChange={(e) => { setStatus(e.target.value as StatusAnimal); setSel(new Set()); }} aria-label="Situação">
           {Object.entries(STATUS_ANIMAL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <select
+          className="input w-auto"
+          aria-label="Ordenar"
+          value={`${ordem.campo}:${ordem.dir}`}
+          onChange={(e) => { const [campo, dir] = e.target.value.split(":") as [Campo, "asc" | "desc"]; setOrdem({ campo, dir }); }}
+        >
+          {!ORDENS.some(([c, d]) => c === ordem.campo && d === ordem.dir) && <option value={`${ordem.campo}:${ordem.dir}`}>Ordem da tabela</option>}
+          {ORDENS.map(([c, d, rotulo]) => <option key={`${c}:${d}`} value={`${c}:${d}`}>{rotulo}</option>)}
         </select>
       </div>
 
@@ -135,14 +208,14 @@ export function Animais() {
                     <input type="checkbox" aria-label="Selecionar todos" checked={todosSel} onChange={() => setSel(todosSel ? new Set() : new Set(rows.map((r) => r.id)))} className="h-4 w-4 accent-[#1d2b15]" />
                   </th>
                 )}
-                <th>Brinco</th>
-                <th>Categoria</th>
-                <th className="hidden sm:table-cell">Raça</th>
-                <th className="hidden md:table-cell">Idade</th>
-                <th>Lote</th>
-                <th className="hidden sm:table-cell">Pasto</th>
-                <th className="num">Último peso</th>
-                <th className="num hidden md:table-cell">Pesado em</th>
+                {th("brinco", "Brinco")}
+                {th("categoria", "Categoria")}
+                {th("raca", "Raça", "hidden sm:table-cell")}
+                {th("idade", "Idade", "hidden md:table-cell")}
+                {th("lote", "Lote")}
+                {th("pasto", "Pasto", "hidden sm:table-cell")}
+                {th("peso", "Último peso", "num")}
+                {th("pesagem", "Pesado em", "num hidden md:table-cell")}
               </tr>
             }
             empty={
