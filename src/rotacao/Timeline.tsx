@@ -134,7 +134,7 @@ export function Timeline({ linhas, ocupacoes, planos, saidaPrevista, nomeLote, h
         </ul>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 pl-36 text-xs text-stone-600">
           <Leg cls={estilo.passado} label="Ocupação passada" />
-          <Leg cls={estilo.atual} label="Lote no pasto" />
+          <Leg cls={estilo.atual} label="Lote no Pasto" />
           <Leg cls={estilo.previsto} label="Até a saída prevista" />
           <Leg cls={estilo.aceito} label="Entrada planejada" />
           <Leg cls={estilo.pendente} label="Sugestão a decidir" />

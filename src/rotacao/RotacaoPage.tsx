@@ -221,7 +221,7 @@ export default function RotacaoPage() {
   const saidaPrevistaPorModulo = new Map(plano.filter((p) => p.ocupacao && p.lote.paddockId).map((p) => [p.lote.paddockId!, p.ocupacao!.saidaPrevista]));
 
   const ordenados = [...noPasto].sort((a, b) => urg(a) - urg(b));
-  const nomeModulo = (id: string | null) => (id ? modMap.get(id)?.nome ?? "pasto apagado" : "—");
+  const nomeModulo = (id: string | null) => (id ? modMap.get(id)?.nome ?? "Pasto apagado" : "—");
   const abrirPlano = (p: PlanoLote, extra: Partial<PlanoAlvo>) => setPlanoAlvo({ lote: lotMap.get(p.lote.id) ?? null, pesoTotalKg: p.lote.pesoTotalKg, ...extra });
 
   const capinsUsados = new Set(modsGeo.map((m) => capimChave(m.tipo_capim)));
@@ -321,7 +321,7 @@ export default function RotacaoPage() {
           )}
 
           {aba === "linha" && (
-            <Panel title="Entrada e saída por pasto" actions={<span className="text-xs text-stone-500">60 dias para trás, 45 para frente</span>}>
+            <Panel title="Entrada e saída por Pasto" actions={<span className="text-xs text-stone-500">60 dias para trás, 45 para frente</span>}>
               <Timeline
                 linhas={modsGeo.map((m) => {
                   const s = saidas.get(m.id);

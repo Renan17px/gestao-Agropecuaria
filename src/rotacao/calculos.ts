@@ -55,7 +55,7 @@ export const RULES: RuleDef[] = [
   { chave: "dias_descanso_min", grupo: "Rotação", label: "Descanso mínimo", unidade: "dias", padrao: 28, min: 0, max: 365, passo: 1, ajuda: "Um Pasto só é sugerido depois de descansar pelo menos isso." },
   { chave: "dias_antecedencia_sugestao", grupo: "Rotação", label: "Sugerir com antecedência de", unidade: "dias", padrao: 3, min: 0, max: 30, passo: 1, ajuda: "Quando faltam estes dias para a saída prevista, o app grava a sugestão do próximo Pasto." },
   { chave: "idade_max_imagem_dias", grupo: "Imagem e confiança", label: "Idade máxima da imagem", unidade: "dias", padrao: 20, min: 3, max: 120, passo: 1, ajuda: "Pasto com imagem válida mais velha que isso não é sugerido; o app só avisa." },
-  { chave: "pct_min_pixels_validos", grupo: "Imagem e confiança", label: "Área sem nuvem mínima", unidade: "% do pasto", padrao: 60, min: 10, max: 100, passo: 5, ajuda: "Abaixo disso a imagem não vale para o Pasto." },
+  { chave: "pct_min_pixels_validos", grupo: "Imagem e confiança", label: "Área sem nuvem mínima", unidade: "% do Pasto", padrao: 60, min: 10, max: 100, passo: 5, ajuda: "Abaixo disso a imagem não vale para o Pasto." },
   { chave: "area_min_confiavel_ha", grupo: "Imagem e confiança", label: "Área mínima confiável", unidade: "ha", padrao: 3, min: 0, max: 100, passo: 0.5, ajuda: "Pastos menores têm poucos pixels de 10 m e a confiança cai." },
 ];
 
@@ -287,7 +287,7 @@ export function grauConfianca(inp: ConfiancaInput, regras: Regras): { grau: Conf
   }
   if (inp.areaHa < regras.area_min_confiavel_ha) {
     pontos--;
-    motivos.push("pasto pequeno, poucos pixels");
+    motivos.push("Pasto pequeno, poucos pixels");
   }
   return { grau: pontos >= 3 ? "alta" : pontos === 2 ? "media" : "baixa", motivos };
 }
@@ -480,7 +480,7 @@ export function avaliarCandidato(
   const motivos = [...conf.motivos];
   if (diasDescanso === null) {
     grau = rebaixar(grau);
-    motivos.push("pasto sem histórico de ocupação");
+    motivos.push("Pasto sem histórico de ocupação");
   }
   const diasPrevistos = ctx.pesoTotalKg ? diasPrevistosNoModulo(m.estimativa.massa, m.areaHa, ctx.pesoTotalKg, regras) : null;
   const sobra = m.estimativa.massa.massa - regras.massa_entrada_kg_ha;

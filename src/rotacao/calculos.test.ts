@@ -165,7 +165,7 @@ const mod = (id: string, extra: Partial<ModuloRotacao> = {}): ModuloRotacao => (
 });
 const ctx = { entrada: HOJE, hoje: HOJE, pesoTotalKg: 22500, moduloAtual: "atual" };
 
-describe("regra 4: sugestão do próximo pasto", () => {
+describe("regra 4: sugestão do próximo Pasto", () => {
   it("escolhe o de maior massa acima do alvo de entrada com descanso suficiente", () => {
     const s = sugerirModulo([mod("1", { estimativa: est(3000) }), mod("2", { estimativa: est(3600) }), mod("3", { estimativa: est(3200) })], ctx, R);
     expect(s.escolhido?.modulo.id).toBe("2");
@@ -197,7 +197,7 @@ describe("regra 4: sugestão do próximo pasto", () => {
     expect(sugerirModulo([m], ctx, R).escolhido).toBeNull();
     expect(sugerirModulo([m], { ...ctx, entrada: "2026-12-23" }, R).escolhido?.modulo.id).toBe("1");
   });
-  it("pasto novo (sem histórico) é aceito com confiança rebaixada", () => {
+  it("Pasto novo (sem histórico) é aceito com confiança rebaixada", () => {
     const s = sugerirModulo([mod("novo", { ultimaSaida: null })], ctx, R);
     expect(s.escolhido?.modulo.id).toBe("novo");
     expect(s.escolhido?.confianca).toBe("baixa"); // genérica (média) - sem histórico
@@ -224,7 +224,7 @@ describe("confiança", () => {
 });
 
 describe("histórico de ocupação", () => {
-  it("monta períodos e a última saída de cada pasto", () => {
+  it("monta períodos e a última saída de cada Pasto", () => {
     const occ = historicoOcupacao(
       [
         { data: "2026-10-01", lot_id: "L1", paddock_origem_id: null, paddock_destino_id: "A" },
@@ -248,7 +248,7 @@ describe("histórico de ocupação", () => {
   });
 });
 
-describe("leitura do pasto", () => {
+describe("leitura do Pasto", () => {
   it("segue a tabela do satélite à decisão", () => {
     expect(leituraModulo({ ocupado: false, massa: 3000, ndvi: 0.65, ndviAnterior: 0.64, diasDescanso: 40 }, R)).toBe("pronto");
     expect(leituraModulo({ ocupado: true, massa: 1600, ndvi: 0.4, ndviAnterior: 0.5, diasDescanso: null }, R)).toBe("saida");
@@ -283,7 +283,7 @@ describe("planejamento entre lotes", () => {
     expect(p[0].sugestao?.escolhido?.modulo.id).toBe("y");
   });
 
-  it("dois lotes com saída próxima não recebem o mesmo pasto", () => {
+  it("dois lotes com saída próxima não recebem o mesmo Pasto", () => {
     const p = planejarRotacao(
       [
         lote("a", { paddockId: "pa", paddockDesde: "2026-12-01" }),
