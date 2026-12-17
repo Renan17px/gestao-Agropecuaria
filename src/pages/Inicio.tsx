@@ -10,6 +10,7 @@ import { useLotStats } from "@/lib/lotes";
 import { addDays, diasEntre, fmtBRL, fmtData, fmtKg, fmtNum, hoje, relativo } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, arrobas } from "@/lib/pecuaria";
 import { Bars, EmptyState, Panel } from "@/components/ui";
+import { useLocalStorage } from "@/lib/useLocalStorage";
 
 interface Item {
   key: string;
@@ -25,6 +26,7 @@ export function Inicio() {
   const { current } = useFarm();
   const { user } = useAuth();
   const gestor = canManageMembers(current?.role);
+  const [unidadePeso, setUnidadePeso] = useLocalStorage<"kg" | "t">("painel-unidade-peso", "kg");
   const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0];
   const animais = useActiveAnimals();
   const lots = useLots();
@@ -154,7 +156,19 @@ export function Inicio() {
             <div className="grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
               <Numero label="Cabeças" valor={totais.cabecas.toLocaleString("pt-BR")} sub={`em ${lots.data?.length ?? 0} lotes${totais.semLote ? ` · ${totais.semLote} sem lote` : ""}`} destaque />
               <Numero label="GMD médio do rebanho" valor={totais.gmd !== null ? `${fmtNum(totais.gmd, 3)} kg` : "—"} sub="ponderado pelas cabeças de cada lote" />
-              <Numero label="Peso vivo total" valor={totais.peso ? `${fmtNum(totais.peso / 1000, 1)} t` : "—"} sub={totais.peso && totais.cabecas ? `${fmtKg(totais.peso / totais.cabecas, 0)} por cabeça` : "lance pesagens"} />
+              <Numero
+                label="Peso vivo total"
+                acao={
+                  <div className="flex rounded-md bg-white/10 p-0.5 text-[11px]" role="group" aria-label="Unidade do peso">
+                    {(["kg", "t"] as const).map((u) => (
+                      <button key={u} type="button" aria-pressed={unidadePeso === u} onClick={() => setUnidadePeso(u)}
+                        className={`rounded px-1.5 py-0.5 leading-none ${unidadePeso === u ? "bg-cal text-carvao" : "text-stone-400 hover:text-cal"}`}>
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                }
+                valor={totais.peso ? (unidadePeso === "t" ? `${fmtNum(totais.peso / 1000, 1)} t` : `${fmtNum(totais.peso, 0)} kg`) : "—"} sub={totais.peso && totais.cabecas ? `${fmtKg(totais.peso / totais.cabecas, 0)} por cabeça` : "lance pesagens"} />
               <Numero label="Arrobas no Pasto" valor={arr ? `${fmtNum(arr, 0)} @` : "—"} sub={arr && cfg.preco_arroba ? `${fmtBRL(arr * cfg.preco_arroba)} a ${fmtBRL(cfg.preco_arroba)}/@` : `${fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento`} />
             </div>
           </section>
@@ -219,11 +233,14 @@ export function Inicio() {
   );
 }
 
-function Numero({ label, valor, sub, destaque }: { label: string; valor: string; sub?: string; destaque?: boolean }) {
+function Numero({ label, valor, sub, destaque, acao }: { label: string; valor: string; sub?: string; destaque?: boolean; acao?: ReactNode }) {
   return (
     <div className="bg-black px-5 py-5">
-      <p className="text-sm text-stone-400">{label}</p>
-      <p className={`numero mt-1 ${destaque ? "text-5xl text-ouro-claro" : "text-3xl"}`}>{valor}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm text-stone-400">{label}</p>
+        {acao}
+      </div>
+      <p className={`numero mt-1 ${destaque ? "text-5xl text-ouro-claro" : valor.length > 10 ? "text-2xl" : "text-3xl"}`}>{valor}</p>
       {sub && <p className="mt-1.5 text-xs text-stone-400">{sub}</p>}
     </div>
   );
