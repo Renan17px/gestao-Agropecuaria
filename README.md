@@ -32,9 +32,13 @@ Testes de RLS: `psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql` (roda n
 - A fazenda nunca fica sem dono.
 - Só o dono apaga a fazenda; dono e gerente editam os dados dela.
 
-## Deploy (Vercel)
+## Deploy (Cloudflare Workers)
 
-Variáveis de ambiente no projeto da Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
-`vercel.json` reescreve todas as rotas para `index.html` (SPA).
-No Supabase, em Authentication > URL Configuration, coloque o domínio da Vercel como Site URL
-e adicione `https://SEU-DOMINIO/**` nas Redirect URLs (confirmação de e-mail e troca de senha).
+O app é estático (SPA). `wrangler.jsonc` publica a pasta `dist` e manda toda rota
+desconhecida para o `index.html`.
+
+- Build: `npm run build` · Deploy: `npx wrangler deploy` (ou `npm run deploy`).
+- No painel: Workers & Pages > Create > Import a repository > este repo. O deploy é automático a cada push no `main`.
+- As variáveis públicas do Supabase estão em `.env.production` (a chave publicável é pública por natureza).
+- No Supabase, em Authentication > URL Configuration, coloque o domínio do app como Site URL
+  e adicione `https://SEU-DOMINIO/**` nas Redirect URLs (confirmação de e-mail e troca de senha).
