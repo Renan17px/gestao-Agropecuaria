@@ -4,11 +4,16 @@ import { X } from "lucide-react";
 import { NAV_ITEMS } from "@/components/nav";
 import { useAuth } from "@/auth/AuthProvider";
 import { APP_NAME } from "@/lib/config";
+import { useFarm } from "@/farm/FarmProvider";
+import { canManageMembers } from "@/lib/types";
 
 /** Menu do app aberto a partir do mapa (o mapa não usa o menu lateral fixo). */
 export function AppMenu({ open, onClose }: { open: boolean; onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { user, signOut } = useAuth();
+  const { current } = useFarm();
+  // Mesmo filtro do menu lateral: itens de gestor só para dono e gerente.
+  const items = NAV_ITEMS.filter((i) => !i.gestor || canManageMembers(current?.role));
 
   useEffect(() => {
     const d = ref.current;
@@ -33,7 +38,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose(): void }) {
           </button>
         </div>
         <nav aria-label="Seções" className="flex flex-col px-2">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon, breve }) => (
             <NavLink
               key={to}
               to={to}
@@ -44,7 +49,8 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose(): void }) {
               }
             >
               <Icon className="h-4 w-4" aria-hidden />
-              {label}
+              <span className="flex-1">{label}</span>
+              {breve && <span className="text-[12px] text-tinta-suave">em breve</span>}
             </NavLink>
           ))}
         </nav>
