@@ -221,3 +221,8 @@ html { scroll-behavior: smooth; }
   .mapa *, .mapa *::before, .mapa *::after { transition-duration: 0ms !important; animation: none !important; }
 }
 }
+
+/* Fora da camada: precisa vencer o CSS do MapLibre, que não usa camadas. */
+/* Crédito do mapa acima da linha do tempo (o crédito é exigência das licenças). */
+.mapa .maplibregl-ctrl-bottom-right { bottom: 112px; right: 4px; }
+@media (min-width: 768px) { .mapa .maplibregl-ctrl-bottom-right { bottom: 124px; right: 12px; } }
