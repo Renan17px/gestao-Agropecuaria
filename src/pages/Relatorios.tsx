@@ -1,158 +1,135 @@
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+// Central de relatórios: lista à esquerda (ou seletor no celular) e o relatório escolhido à direita.
+import type { ReactNode } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
-import { useActiveAnimals, useFarmQuery, useLots, usePaddocks, useSettings, DEFAULT_SETTINGS, byId } from "@/lib/db";
-import { useLotStats } from "@/lib/lotes";
-import { addDays, fmtData, fmtKg, fmtNum, fmtPct, hoje } from "@/lib/format";
-import { CATEGORIAS, CATEGORIA_LABEL, SISTEMA_LABEL, arrobas, lotacao, projecaoAbate, unidadesAnimais } from "@/lib/pecuaria";
-import { baixarCsv } from "@/lib/csv";
-import { Bars, Loading, PageHeader, Panel, Stat, Table } from "@/components/ui";
+import { byId, usePartners } from "@/lib/db";
+import { PageHeader } from "@/components/ui";
+import { VisaoGeral } from "./relatorios/visao-geral";
+import { Inventario, Origem, PesagensLote, Racas } from "./relatorios/rebanho";
+import { MapaSanitario, Reprodutivo } from "./relatorios/sanidade";
+import { VendaFinanceiro, VendaGanho, VendaGeral } from "./relatorios/vendas";
+import { CustosMes, GanhoMes, MovimentacoesMes, ResultadoMes } from "./relatorios/mensal";
+
+interface Item {
+  slug: string;
+  nome: string;
+  gestor?: boolean;
+}
+
+const GRUPOS: Array<{ nome: string; itens: Item[] }> = [
+  { nome: "", itens: [{ slug: "visao-geral", nome: "Visão geral" }] },
+  {
+    nome: "Rebanho",
+    itens: [
+      { slug: "inventario", nome: "Inventário de animais" },
+      { slug: "pesagens-lote", nome: "Pesagens do lote" },
+      { slug: "criadores", nome: "Desempenho dos criadores" },
+      { slug: "racas", nome: "Desempenho das raças" },
+    ],
+  },
+  {
+    nome: "Sanidade e reprodução",
+    itens: [
+      { slug: "mapa-sanitario", nome: "Mapa sanitário" },
+      { slug: "reprodutivo", nome: "Desempenho reprodutivo" },
+    ],
+  },
+  {
+    nome: "Vendas",
+    itens: [
+      { slug: "venda-ganho", nome: "Ganho de peso" },
+      { slug: "venda-financeiro", nome: "Financeiro", gestor: true },
+      { slug: "venda-geral", nome: "Geral" },
+    ],
+  },
+  {
+    nome: "Mês a mês",
+    itens: [
+      { slug: "custos-mes", nome: "Custos", gestor: true },
+      { slug: "resultado-mes", nome: "Resultado", gestor: true },
+      { slug: "movimentacoes-mes", nome: "Movimentações" },
+      { slug: "ganho-mes", nome: "Ganho de peso" },
+    ],
+  },
+];
 
 export function Relatorios() {
+  const { slug = "visao-geral" } = useParams();
+  const navigate = useNavigate();
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
-  const animais = useActiveAnimals();
-  const lots = useLots();
-  const paddocks = usePaddocks();
-  const settings = useSettings();
-  const cfg = settings.data ?? DEFAULT_SETTINGS;
-  const { stats, isLoading } = useLotStats();
-  const lotMap = byId(lots.data);
-  const padMap = byId(paddocks.data);
+  const partners = usePartners();
+  const grupos = GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => gestor || !i.gestor) })).filter((g) => g.itens.length);
+  const item = grupos.flatMap((g) => g.itens).find((i) => i.slug === slug);
+  if (!item) return <Navigate to="/relatorios" replace />;
 
-  const ano = useFarmQuery<{ mov: Array<{ tipo: string; quantidade: number }>; repro: Array<{ tipo: string; resultado: string | null }> }>("indicadores", async (f) => {
-    const desde = addDays(hoje(), -365);
-    const [m, r] = await Promise.all([
-      supabase.from("movements").select("tipo, quantidade").eq("farm_id", f).gte("data", desde).in("tipo", ["compra", "nascimento", "venda", "morte"]).limit(50000),
-      supabase.from("repro_events").select("tipo, resultado").eq("farm_id", f).gte("data", desde).limit(50000),
-    ]);
-    if (m.error || r.error) return { data: null, error: m.error || r.error };
-    return { data: { mov: m.data ?? [], repro: r.data ?? [] }, error: null };
-  });
-
-  // Inventário: categoria x lote (cabeças sem brinco entram numa linha própria)
-  const inventario = useMemo(() => {
-    const porCat = new Map<string, number>();
-    for (const a of animais.data ?? []) porCat.set(a.categoria, (porCat.get(a.categoria) ?? 0) + 1);
-    const semBrinco = (lots.data ?? []).reduce((s, l) => s + l.cabecas_sem_brinco, 0);
-    return { porCat, semBrinco, total: (animais.data?.length ?? 0) + semBrinco };
-  }, [animais.data, lots.data]);
-
-  const ind = useMemo(() => {
-    const soma = (t: string) => (ano.data?.mov ?? []).filter((m) => m.tipo === t).reduce((s, m) => s + m.quantidade, 0);
-    const vendas = soma("venda");
-    const mortes = soma("morte");
-    const nasc = soma("nascimento");
-    const total = inventario.total;
-    // Rebanho de referência: o atual mais o que saiu no período (aproximação simples do rebanho médio).
-    const base = total + vendas + mortes;
-    const vacas = (inventario.porCat.get("vaca") ?? 0) + (inventario.porCat.get("novilha") ?? 0);
-    const diag = (ano.data?.repro ?? []).filter((r) => r.tipo === "diagnostico");
-    return {
-      vendas,
-      mortes,
-      nasc,
-      mortalidade: base > 0 ? (mortes / base) * 100 : null,
-      desfrute: base > 0 ? (vendas / base) * 100 : null,
-      natalidade: vacas > 0 ? (nasc / vacas) * 100 : null,
-      prenhez: diag.length ? (diag.filter((d) => d.resultado === "prenhe").length / diag.length) * 100 : null,
-    };
-  }, [ano.data, inventario]);
-
-  const desempenho = (lots.data ?? []).map((l) => {
-    const s = stats.get(l.id);
-    const pad = l.paddock_id ? padMap.get(l.paddock_id) : null;
-    const ua = unidadesAnimais(s?.pesoTotal ?? null, cfg.peso_ua_kg);
-    const proj = projecaoAbate(s?.serie.at(-1) ?? null, s?.gmd ?? null, l.peso_alvo_kg);
-    return { l, s, pad, ua, lotacao: lotacao(ua, pad?.area_ha ?? null), arr: arrobas(s?.pesoTotal ?? null, cfg.rendimento_carcaca_pct), proj };
-  });
-
-  if (animais.isLoading || lots.isLoading || isLoading) return <Loading />;
+  const telas: Record<string, ReactNode> = {
+    "visao-geral": <VisaoGeral />,
+    inventario: <Inventario />,
+    "pesagens-lote": <PesagensLote />,
+    criadores: <Origem parceiros={byId(partners.data)} />,
+    racas: <Racas />,
+    "mapa-sanitario": <MapaSanitario />,
+    reprodutivo: <Reprodutivo />,
+    "venda-ganho": <VendaGanho />,
+    "venda-financeiro": <VendaFinanceiro />,
+    "venda-geral": <VendaGeral gestor={gestor} />,
+    "custos-mes": <CustosMes />,
+    "resultado-mes": <ResultadoMes />,
+    "movimentacoes-mes": <MovimentacoesMes />,
+    "ganho-mes": <GanhoMes />,
+  };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Relatórios" description="Inventário, desempenho e indicadores do rebanho. Todos podem ser baixados em CSV para abrir no Excel." />
+    <div className="mx-auto max-w-7xl">
+      <div className="print:hidden">
+        <PageHeader title="Relatórios" description="Escolha um relatório. Todos podem ser filtrados, impressos e baixados em CSV para o Excel." />
+      </div>
 
-      <Panel
-        title="Inventário do rebanho"
-        actions={
-          <button
-            className="btn-secondary btn-sm"
-            onClick={() =>
-              baixarCsv(`inventario-${hoje()}`, ["Brinco", "Categoria", "Sexo", "Raça", "Nascimento", "Lote"], [
-                ...(animais.data ?? []).map((a) => [a.brinco, CATEGORIA_LABEL[a.categoria], a.sexo, a.raca, fmtData(a.nascimento), a.lot_id ? lotMap.get(a.lot_id)?.nome : ""]),
-                ...(lots.data ?? []).filter((l) => l.cabecas_sem_brinco > 0).map((l) => [`(${l.cabecas_sem_brinco} sem brinco)`, l.categoria ?? "", "", "", "", l.nome]),
-              ])
-            }
-          >
-            <Download className="h-3.5 w-3.5" /> CSV
-          </button>
-        }
-      >
-        <div className="grid gap-6 md:grid-cols-[14rem_1fr]">
-          <div>
-            <p className="numero text-5xl">{inventario.total.toLocaleString("pt-BR")}</p>
-            <p className="mt-1 text-sm text-stone-500">cabeças em {fmtData(hoje())}</p>
-            {inventario.semBrinco > 0 && <p className="mt-3 text-sm text-stone-600">{inventario.semBrinco.toLocaleString("pt-BR")} delas sem brinco, contadas nos lotes.</p>}
+      <div className="mb-5 lg:hidden print:hidden">
+        <select className="input" value={slug} onChange={(e) => navigate(`/relatorios/${e.target.value}`)} aria-label="Relatório">
+          {grupos.map((g) =>
+            g.nome ? (
+              <optgroup key={g.nome} label={g.nome}>
+                {g.itens.map((i) => <option key={i.slug} value={i.slug}>{i.nome}</option>)}
+              </optgroup>
+            ) : (
+              g.itens.map((i) => <option key={i.slug} value={i.slug}>{i.nome}</option>)
+            ),
+          )}
+        </select>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[13rem_1fr]">
+        <nav className="hidden lg:block print:hidden" aria-label="Relatórios">
+          <div className="sticky top-20 space-y-5">
+            {grupos.map((g) => (
+              <div key={g.nome || "geral"}>
+                {g.nome && <p className="mb-1.5 px-3 text-xs font-medium text-stone-500">{g.nome}</p>}
+                <ul className="space-y-0.5">
+                  {g.itens.map((i) => {
+                    const ativo = i.slug === slug;
+                    return (
+                      <li key={i.slug}>
+                        <Link
+                          to={`/relatorios/${i.slug}`}
+                          aria-current={ativo ? "page" : undefined}
+                          className={`relative block rounded-md px-3 py-1.5 text-sm transition ${ativo ? "bg-white font-medium text-stone-900 shadow-sm ring-1 ring-stone-200" : "text-stone-600 hover:bg-white/60 hover:text-stone-900"}`}
+                        >
+                          {ativo && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-ouro" />}
+                          {i.nome}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
           </div>
-          <Bars
-            rows={[
-              ...CATEGORIAS.filter((c) => inventario.porCat.get(c)).map((c) => ({ label: CATEGORIA_LABEL[c], value: inventario.porCat.get(c)!, tone: "pasto" as const })),
-              ...(inventario.semBrinco ? [{ label: "Sem brinco", value: inventario.semBrinco, tone: "ouro" as const }] : []),
-            ]}
-          />
-        </div>
-      </Panel>
-
-      <Panel title="Indicadores dos últimos 12 meses">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-          <Stat label="Taxa de desfrute" value={fmtPct(ind.desfrute, 1)} sub={`${ind.vendas} cabeças vendidas`} tone="ouro" />
-          <Stat label="Mortalidade" value={fmtPct(ind.mortalidade, 1)} sub={`${ind.mortes} mortes`} tone={ind.mortes > 0 ? "perigo" : undefined} />
-          <Stat label="Natalidade" value={fmtPct(ind.natalidade, 0)} sub={`${ind.nasc} nascimentos / vacas e novilhas`} tone="pasto" />
-          <Stat label="Taxa de prenhez" value={fmtPct(ind.prenhez, 0)} sub="nos diagnósticos do período" tone="pasto" />
-        </div>
-        <p className="mt-4 text-xs text-stone-500">Desfrute e mortalidade usam como base o rebanho atual mais o que saiu no período. São uma aproximação; com mais histórico o cálculo passa a usar o rebanho médio.</p>
-      </Panel>
-
-      <Panel
-        title="Desempenho por lote"
-        flush
-        actions={
-          <button
-            className="btn-secondary btn-sm"
-            onClick={() =>
-              baixarCsv(`desempenho-lotes-${hoje()}`, ["Lote", "Sistema", "Piquete", "Cabeças", "Peso médio (kg)", "GMD (kg/dia)", "Arrobas", "UA", "UA/ha", "Peso-alvo (kg)", "Saída prevista"], desempenho.map((d) => [d.l.nome, SISTEMA_LABEL[d.l.sistema], d.pad?.nome ?? "", d.s?.cabecas ?? 0, d.s?.pesoMedio ? Math.round(d.s.pesoMedio) : null, d.s?.gmd !== null && d.s?.gmd !== undefined ? Math.round(d.s.gmd * 1000) / 1000 : null, d.arr ? Math.round(d.arr * 10) / 10 : null, d.ua ? Math.round(d.ua * 10) / 10 : null, d.lotacao ? Math.round(d.lotacao * 100) / 100 : null, d.l.peso_alvo_kg, d.proj ? fmtData(d.proj.data) : ""]))
-            }
-          >
-            <Download className="h-3.5 w-3.5" /> CSV
-          </button>
-        }
-      >
-        <Table head={<tr><th>Lote</th><th className="num">Cabeças</th><th className="num">Peso médio</th><th className="num">GMD</th><th className="num hidden sm:table-cell">Arrobas</th><th className="num hidden md:table-cell">UA/ha</th><th className="num">Saída prevista</th></tr>}>
-          {desempenho.map((d) => (
-            <tr key={d.l.id}>
-              <td><Link to={`/lotes/${d.l.id}`} className="font-medium hover:underline">{d.l.nome}</Link></td>
-              <td className="num">{d.s?.cabecas ?? 0}</td>
-              <td className="num">{fmtKg(d.s?.pesoMedio, 0)}</td>
-              <td className={`num numero-sm ${(d.s?.gmd ?? 0) < 0 ? "text-red-700" : ""}`}>{d.s?.gmd !== null && d.s?.gmd !== undefined ? fmtNum(d.s.gmd, 3) : "—"}</td>
-              <td className="num hidden sm:table-cell">{fmtNum(d.arr, 1)}</td>
-              <td className="num hidden md:table-cell">{fmtNum(d.lotacao, 2)}</td>
-              <td className="num">{d.proj ? fmtData(d.proj.data) : "—"}</td>
-            </tr>
-          ))}
-        </Table>
-      </Panel>
-
-      <Panel title="Outros relatórios">
-        <ul className="grid gap-2 text-sm sm:grid-cols-3">
-          <li><Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to="/movimentacoes">Movimentações (entradas, saídas, trocas)</Link></li>
-          <li><Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to="/manejo">Agenda sanitária e reprodução</Link></li>
-          {gestor && <li><Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to="/financeiro?aba=lotes">Resultado por lote e lançamentos</Link></li>}
-        </ul>
-      </Panel>
+        </nav>
+        <div className="min-w-0" key={slug}>{telas[slug]}</div>
+      </div>
     </div>
   );
 }

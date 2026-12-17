@@ -45,6 +45,7 @@ export function AnimalFicha() {
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const [aba, setAba] = useState<"peso" | "sanidade" | "repro" | "historico">("peso");
   const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "saida">(null);
+  const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<Ficha | null>("animal", async (f) => {
     const { data: animal, error } = await supabase.from("animals").select("*").eq("farm_id", f).eq("id", id!).maybeSingle();
@@ -142,7 +143,17 @@ export function AnimalFicha() {
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-stone-100 pt-4 text-sm sm:grid-cols-4">
           <div><dt className="text-stone-500">Entrada</dt><dd>{fmtData(a.data_entrada)} · {a.origem === "nascido" ? "nascimento" : a.origem === "comprado" ? "compra" : "outra"}</dd></div>
-          <div><dt className="text-stone-500">Valor de compra</dt><dd>{fmtBRL(a.valor_compra)}</dd></div>
+          <div>
+            <dt className="text-stone-500">Valor de compra</dt>
+            <dd>
+              {fmtBRL(a.valor_compra)}
+              {(() => {
+                const arr = arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct);
+                return a.valor_compra && arr ? <span className="text-stone-500"> · {fmtBRL(a.valor_compra / arr)}/@</span> : null;
+              })()}
+            </dd>
+            {a.valor_compra && a.peso_entrada_kg ? <dd className="text-xs text-stone-500">{fmtNum(arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct), 1)} @ na entrada ({fmtKg(a.peso_entrada_kg, 0)})</dd> : null}
+          </div>
           <div><dt className="text-stone-500">Mãe</dt><dd>{mae ? <Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to={`/animais/${mae.id}`}>{mae.brinco}</Link> : "—"}</dd></div>
           <div><dt className="text-stone-500">Pai / sêmen</dt><dd>{a.pai ?? "—"}</dd></div>
         </dl>
@@ -198,7 +209,7 @@ export function AnimalFicha() {
       {aba === "sanidade" && (
         <Panel flush>
           <Table
-            head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="hidden sm:table-cell">Dose</th><th>Próxima dose</th></tr>}
+            head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="hidden sm:table-cell">Dose</th><th>Próxima dose</th><th className="w-10" /></tr>}
             empty={sanidade.length === 0 && <EmptyState title="Nenhum registro de sanidade" text="Vacinas e tratamentos aplicados no lote inteiro aparecem na ficha do lote." />}
           >
             {sanidade.map((h) => (
@@ -208,6 +219,7 @@ export function AnimalFicha() {
                 <td>{h.produto}</td>
                 <td className="hidden text-stone-600 sm:table-cell">{h.dose ?? "—"}</td>
                 <td>{h.proxima_dose ? <>{fmtData(h.proxima_dose)} <span className="text-xs text-stone-500">({relativo(h.proxima_dose)})</span></> : "—"}</td>
+                <td className="w-10"><button className="text-stone-400 hover:text-stone-800" aria-label="Editar aplicação" onClick={() => setEditSan(h)}><Pencil className="h-4 w-4" /></button></td>
               </tr>
             ))}
           </Table>
@@ -281,6 +293,7 @@ export function AnimalFicha() {
       <AnimalEditModal open={modal === "editar"} onClose={() => setModal(null)} animal={a} />
       <PesagemModal open={modal === "pesar"} onClose={() => setModal(null)} animalId={a.id} />
       <SanidadeModal open={modal === "sanidade"} onClose={() => setModal(null)} animalId={a.id} />
+      <SanidadeModal open={!!editSan} onClose={() => setEditSan(null)} evento={editSan} />
       <ReproModal open={modal === "repro"} onClose={() => setModal(null)} animalId={a.id} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={[a.id]} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={[a.id]} />

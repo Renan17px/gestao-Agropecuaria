@@ -215,6 +215,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const items = useStockItems();
+  const saldos = useStockBalance();
   const [tipo, setTipo] = useState(tipoInicial);
   const [item, setItem] = useState(itemId ?? "");
   const [data, setData] = useState(hoje());
@@ -227,11 +228,15 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
   const [err, setErr] = useState<unknown>(null);
   useEffect(() => { if (open) { setErr(null); setTipo(tipoInicial); setItem(itemId ?? ""); setQtd(""); setValor(""); setObs(""); } }, [open, tipoInicial, itemId]);
   const it = useMemo(() => items.data?.find((i) => i.id === item), [items.data, item]);
+  const saldo = Number(saldos.data?.find((b) => b.item_id === item)?.saldo ?? 0);
+  const tira = tipo === "saida" ? parseNum(qtd) ?? 0 : tipo === "ajuste" ? -(parseNum(qtd) ?? 0) : 0;
+  const falta = !!item && tira > 0 && tira > Math.max(0, saldo) + 1e-9;
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
     if (!item) throw new Error("Escolha o item.");
     const q = parseNum(qtd);
     if (!q || (tipo !== "ajuste" && q <= 0)) throw new Error(tipo === "ajuste" ? "Informe a diferença (use negativo para tirar)." : "Informe a quantidade.");
+    if (falta) throw new Error(`O estoque tem só ${fmtNum(Math.max(0, saldo), 2)} ${it?.unidade ?? ""}. O saldo não pode ficar negativo.`);
     const v = tipo === "entrada" ? parseNum(valor) : null;
     const m = (await run(
       supabase.from("stock_moves").insert({ farm_id: farmId, item_id: item, data, tipo, quantidade: q, valor_total: v, lot_id: tipo === "saida" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).select("id").single(),
@@ -247,9 +252,9 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
       footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar</button></>}>
       <div className="space-y-3">
         <Segment value={tipo} onChange={setTipo} options={[["entrada", "Entrada"], ["saida", "Saída"], ["ajuste", "Ajuste de inventário"]]} />
-        <Field label="Item"><StockItemSelect value={item} onChange={setItem} /></Field>
+        <Field label="Item" hint={item ? `Em estoque: ${fmtNum(saldo, 2)} ${it?.unidade ?? ""}` : undefined}><StockItemSelect value={item} onChange={setItem} /></Field>
         <Grid>
-          <Field label={tipo === "ajuste" ? "Diferença" : "Quantidade"} hint={tipo === "ajuste" ? "Positivo soma, negativo tira. Use depois de contar o estoque." : undefined}><NumInput value={qtd} onChange={setQtd} suffix={it?.unidade} /></Field>
+          <Field label={tipo === "ajuste" ? "Diferença" : "Quantidade"} hint={tipo === "ajuste" ? "Positivo soma, negativo tira. Use depois de contar o estoque." : undefined}><NumInput value={qtd} onChange={setQtd} suffix={it?.unidade} aria-invalid={falta} /></Field>
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
         </Grid>
         {tipo === "entrada" && (
@@ -261,6 +266,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
             {gestor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lancar} onChange={(e) => setLancar(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> Lançar a compra como despesa no financeiro</label>}
           </>
         )}
+        {falta && <p className="text-xs text-red-700">Passa do que tem no estoque ({fmtNum(Math.max(0, saldo), 2)} {it?.unidade}). O saldo não pode ficar negativo.</p>}
         {tipo === "saida" && <Field label="Usado no lote (opcional)"><LotSelect value={lotId} onChange={setLotId} vazio="Nenhum" /></Field>}
         <Field label="Observações"><input className="input" value={obs} onChange={(e) => setObs(e.target.value)} /></Field>
         <ErrorNote error={err} />
