@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRightLeft, HeartPulse, LogOut, Pencil, Scale, Syringe, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, HeartPulse, LogOut, MapPinned, Pencil, Scale, Syringe, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
@@ -20,7 +20,7 @@ import {
   projecaoAbate,
 } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
-import { AnimalEditModal, MoverAnimaisModal, SaidaModal } from "@/forms/rebanho";
+import { AnimalEditModal, MoverAnimaisModal, MoverModuloModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal, ReproModal, SanidadeModal } from "@/forms/manejo";
 
 interface Ficha {
@@ -44,7 +44,7 @@ export function AnimalFicha() {
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const [aba, setAba] = useState<"peso" | "sanidade" | "repro" | "historico">("peso");
-  const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "saida">(null);
+  const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "modulo" | "saida">(null);
   const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<Ficha | null>("animal", async (f) => {
@@ -120,6 +120,7 @@ export function AnimalFicha() {
               <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
               {a.sexo === "F" && <button className="btn-secondary" onClick={() => setModal("repro")}><HeartPulse className="h-4 w-4" /> Reprodução</button>}
               <button className="btn-secondary" onClick={() => setModal("mover")}><ArrowRightLeft className="h-4 w-4" /> Mudar de lote</button>
+              <button className="btn-secondary" onClick={() => setModal("modulo")}><MapPinned className="h-4 w-4" /> Mudar de módulo</button>
               <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Saída</button>
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar"><Pencil className="h-4 w-4" /></button>
             </>
@@ -296,6 +297,7 @@ export function AnimalFicha() {
       <SanidadeModal open={!!editSan} onClose={() => setEditSan(null)} evento={editSan} />
       <ReproModal open={modal === "repro"} onClose={() => setModal(null)} animalId={a.id} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={[a.id]} />
+      <MoverModuloModal open={modal === "modulo"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={[a.id]} />
     </div>
   );
