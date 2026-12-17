@@ -136,11 +136,11 @@ describe("regra 3: dias de ocupação restantes", () => {
     expect(o.dias).toBe(0);
     expect(o.saidaPrevista).toBe(HOJE);
   });
-  it("lote sem peso ou pasto sem área: sem cálculo, sem erro", () => {
+  it("lote sem peso ou Pasto sem área: sem cálculo, sem erro", () => {
     expect(diasRestantes({ massa, dataImagem: HOJE, areaHa: 10, entrada: null, pesoTotalKg: 0, hoje: HOJE }, R)).toBeNull();
     expect(diasRestantes({ massa, dataImagem: HOJE, areaHa: 0, entrada: null, pesoTotalKg: 1000, hoje: HOJE }, R)).toBeNull();
   });
-  it("dias previstos num pasto novo para o lote", () => {
+  it("dias previstos num Pasto novo para o lote", () => {
     expect(diasPrevistosNoModulo(massa, 10, 22500, R)).toBe(13);
     expect(diasPrevistosNoModulo(massa, 10, 0, R)).toBeNull();
   });
@@ -271,7 +271,7 @@ describe("planejamento entre lotes", () => {
     ...extra,
   });
 
-  it("trata lote sem pasto, confinado, sem peso e sem animais como casos explícitos", () => {
+  it("trata lote sem Pasto, confinado, sem peso e sem animais como casos explícitos", () => {
     const p = planejarRotacao(
       [lote("a"), lote("b", { sistema: "confinamento" }), lote("c", { paddockId: "x", pesoTotalKg: null }), lote("d", { cabecas: 0 })],
       [mod("x", { ocupadoPor: "Lote c" }), mod("y")],
@@ -305,7 +305,7 @@ describe("planejamento entre lotes", () => {
     expect(p.find((x) => x.lote.id === "b")!.sugestao!.escolhido!.modulo.id).toBe("m1");
   });
 
-  it("lote com plano em aberto reserva o pasto e não recebe nova sugestão", () => {
+  it("lote com plano em aberto reserva o Pasto e não recebe nova sugestão", () => {
     const p = planejarRotacao(
       [lote("a", { planoAbertoModulo: "m1" }), lote("b")],
       [mod("m1", { estimativa: est(4000) }), mod("m2", { estimativa: est(3000) })],
@@ -316,7 +316,7 @@ describe("planejamento entre lotes", () => {
     expect(p[1].sugestao?.escolhido?.modulo.id).toBe("m2");
   });
 
-  it("lote com pasto sem imagem válida não quebra", () => {
+  it("lote com Pasto sem imagem válida não quebra", () => {
     const p = planejarRotacao([lote("a", { paddockId: "x" })], [mod("x", { estimativa: null, ocupadoPor: "Lote a" })], R, HOJE);
     expect(p[0].situacao).toBe("sem_imagem");
     expect(p[0].ocupacao).toBeNull();

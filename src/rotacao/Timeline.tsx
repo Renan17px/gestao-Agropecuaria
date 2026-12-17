@@ -1,4 +1,4 @@
-// Linha do tempo de entrada e saída por pasto: o que passou, o que está
+// Linha do tempo de entrada e saída por Pasto: o que passou, o que está
 // acontecendo e o que está planejado.
 import { useMemo } from "react";
 import { addDays, diasEntre, fmtDataCurta } from "@/lib/format";
@@ -8,7 +8,7 @@ import type { RotationPlan } from "./dados";
 export interface LinhaTimeline {
   id: string;
   nome: string;
-  /** Data a partir da qual o pasto terá cumprido o descanso mínimo (se estiver vazio). */
+  /** Data a partir da qual o Pasto terá cumprido o descanso mínimo (se estiver vazio). */
   prontoEm: string | null;
 }
 
@@ -24,7 +24,7 @@ interface Props {
   linhas: LinhaTimeline[];
   ocupacoes: Ocupacao_[];
   planos: RotationPlan[];
-  /** Saída prevista do lote que está em cada pasto hoje. */
+  /** Saída prevista do lote que está em cada Pasto hoje. */
   saidaPrevista: Map<string, string>;
   nomeLote: (id: string) => string;
   hoje: string;

@@ -1,4 +1,4 @@
-// Tela Rotação: qual pasto usar a seguir, por quantos dias e quando voltar.
+// Tela Rotação: qual Pasto usar a seguir, por quantos dias e quando voltar.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, ChevronDown, CloudOff, FlaskConical, Info, MoveRight, Plus, Satellite, SlidersHorizontal, Sprout, Trash2 } from "lucide-react";
@@ -231,7 +231,7 @@ export default function RotacaoPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Rotação"
-        description="Qual pasto usar a seguir, por quantos dias e quando voltar. Massa, lotação e dias vêm do vigor medido pelo satélite: são estimativas, sempre com faixa e grau de confiança."
+        description="Qual Pasto usar a seguir, por quantos dias e quando voltar. Massa, lotação e dias vêm do vigor medido pelo satélite: são estimativas, sempre com faixa e grau de confiança."
         actions={
           <>
             <button className="btn-primary" onClick={() => setPlanoAlvo({ lote: null })} disabled={semTabela}><Plus className="h-4 w-4" /> Planejar movimento</button>
@@ -255,19 +255,19 @@ export default function RotacaoPage() {
         <Panel>
           <EmptyState
             icon={<Sprout className="h-8 w-8" />}
-            title="Nenhum pasto desenhado"
-            text="A rotação precisa dos pastos com o contorno no mapa para ler o vigor do satélite."
-            action={<Link to="/mapa" className="btn-primary">Desenhar pastos</Link>}
+            title="Nenhum Pasto desenhado"
+            text="A rotação precisa dos Pastos com o contorno no mapa para ler o vigor do satélite."
+            action={<Link to="/mapa" className="btn-primary">Desenhar Pastos</Link>}
           />
         </Panel>
       ) : (
         <>
           <Panel className="mb-5">
             <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-              <Stat label="Lotes no pasto" value={noPasto.length.toLocaleString("pt-BR")} sub={`${plano.filter((p) => p.situacao === "sem_modulo").length} sem pasto`} />
+              <Stat label="Lotes no Pasto" value={noPasto.length.toLocaleString("pt-BR")} sub={`${plano.filter((p) => p.situacao === "sem_modulo").length} sem Pasto`} />
               <Stat label="Saídas em 7 dias" value={saidasSemana.toLocaleString("pt-BR")} sub="pela massa estimada" tone={saidasSemana ? "ouro" : undefined} />
               <Stat label="Pastos prontos" value={prontos.toLocaleString("pt-BR")} sub="massa e descanso no alvo" tone="pasto" />
-              <Stat label="Pastos vazios" value={emDescanso.toLocaleString("pt-BR")} sub={`de ${modulos.length} pastos`} />
+              <Stat label="Pastos vazios" value={emDescanso.toLocaleString("pt-BR")} sub={`de ${modulos.length} Pastos`} />
             </div>
           </Panel>
 
@@ -287,7 +287,7 @@ export default function RotacaoPage() {
             <div className="space-y-4">
               {ordenados.length === 0 && (
                 <Panel>
-                  <EmptyState title="Nenhum lote no pasto" text="Cadastre lotes no sistema de pasto para planejar a rotação." action={<Link to="/lotes" className="btn-secondary">Ir para lotes</Link>} />
+                  <EmptyState title="Nenhum lote no Pasto" text="Cadastre lotes no sistema de Pasto para planejar a rotação." action={<Link to="/lotes" className="btn-secondary">Ir para lotes</Link>} />
                 </Panel>
               )}
               {ordenados.map((p) => (
@@ -302,7 +302,7 @@ export default function RotacaoPage() {
                   semTabela={semTabela}
                   ocupado={decidir.isPending || ignorarSugestao.isPending || aceitarSugestao.isPending}
                   onAceitarPlano={(id) => decidir.mutate({ id, status: "aceito" })}
-                  onIgnorarPlano={(id) => confirmar("Ignorar esta sugestão? Ela não volta para este lote até ele mudar de pasto.") && decidir.mutate({ id, status: "ignorado" })}
+                  onIgnorarPlano={(id) => confirmar("Ignorar esta sugestão? Ela não volta para este lote até ele mudar de Pasto.") && decidir.mutate({ id, status: "ignorado" })}
                   onCancelarPlano={(id) => confirmar("Cancelar o movimento planejado?") && decidir.mutate({ id, status: "cancelado" })}
                   onAjustarPlano={(pl) => abrirPlano(p, { plano: pl })}
                   onMover={(pl) => setMover(pl)}
@@ -431,9 +431,9 @@ function LoteCard(props: {
   const imagemVelha = est ? diasEntre(est.dataImagem, H) > regras.idade_max_imagem_dias : false;
 
   const situacaoTexto: Record<typeof situacao, ReactNode> = {
-    sem_modulo: <>Lote sem pasto. Escolha onde ele entra.</>,
+    sem_modulo: <>Lote sem Pasto. Escolha onde ele entra.</>,
     sem_peso: <>Sem peso do lote: registre uma pesagem (ou o peso médio na compra) para calcular os dias de ocupação. <Link className="underline" to={`/lotes/${lote.id}`}>Abrir lote</Link></>,
-    sem_imagem: <>Sem imagem válida recente do pasto atual (nuvem ou pasto novo). Não dá para estimar os dias: vistorie no campo.</>,
+    sem_imagem: <>Sem imagem válida recente do Pasto atual (nuvem ou Pasto novo). Não dá para estimar os dias: vistorie no campo.</>,
     no_modulo: null,
     confinamento: null,
     sem_animais: null,
@@ -449,7 +449,7 @@ function LoteCard(props: {
             <span className="text-xs text-stone-500">{lote.cabecas.toLocaleString("pt-BR")} cab.{lote.pesoTotalKg && lote.cabecas ? ` · ${fmtNum(lote.pesoTotalKg / lote.cabecas, 0)} kg médios` : ""}</span>
           </div>
           <p className="mt-1 text-sm text-stone-600">
-            {lote.paddockId ? <>No pasto <strong className="text-stone-900">{props.nomeModulo(lote.paddockId)}</strong>{diasNoModulo != null && <> há {diasNoModulo} {diasNoModulo === 1 ? "dia" : "dias"}</>}</> : "Sem pasto"}
+            {lote.paddockId ? <>No Pasto <strong className="text-stone-900">{props.nomeModulo(lote.paddockId)}</strong>{diasNoModulo != null && <> há {diasNoModulo} {diasNoModulo === 1 ? "dia" : "dias"}</>}</> : "Sem Pasto"}
           </p>
 
           {ocupacao ? (
@@ -480,7 +480,7 @@ function LoteCard(props: {
 
         {/* Próximo */}
         <div className="bg-stone-50/60 p-4">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500"><MoveRight className="h-3.5 w-3.5" /> Próximo pasto</p>
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500"><MoveRight className="h-3.5 w-3.5" /> Próximo Pasto</p>
           {aberto ? (
             <PlanoBox plano={aberto} nomeModulo={props.nomeModulo} />
           ) : sugestao?.escolhido ? (
@@ -488,7 +488,7 @@ function LoteCard(props: {
           ) : (
             <p className="text-sm text-stone-700">
               {situacao === "no_modulo" || situacao === "sem_modulo" || situacao === "sem_imagem" || situacao === "sem_peso"
-                ? "Nenhum pasto atende às regras agora. Veja os motivos abaixo ou planeje manualmente."
+                ? "Nenhum Pasto atende às regras agora. Veja os motivos abaixo ou planeje manualmente."
                 : "—"}
             </p>
           )}
@@ -609,7 +609,7 @@ function Candidatos({ lista }: { lista: Candidato[] }) {
   return (
     <div className="mt-3 border-t border-stone-200/80 pt-2">
       <button className="flex items-center gap-1 text-xs font-medium text-stone-600 hover:text-stone-900" onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>
-        <ChevronDown className={`h-3.5 w-3.5 transition ${aberto ? "rotate-180" : ""}`} /> Todos os pastos ({itens.filter((c) => c.ok).length} aptos de {itens.length})
+        <ChevronDown className={`h-3.5 w-3.5 transition ${aberto ? "rotate-180" : ""}`} /> Todos os Pastos ({itens.filter((c) => c.ok).length} aptos de {itens.length})
       </button>
       {aberto && (
         <ul className="mt-2 space-y-1 text-xs">
@@ -626,7 +626,7 @@ function Candidatos({ lista }: { lista: Candidato[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Tabela de pastos
+// Tabela de Pastos
 // ---------------------------------------------------------------------------
 function ModulosTabela({
   modulos,
@@ -732,7 +732,7 @@ function ModulosTabela({
         })}
       </Table>
       <p className="border-t border-stone-200/80 px-4 py-3 text-xs text-stone-500">
-        Massa = reta × NDVI médio do pasto (pixels de 10 m sem nuvem). UA/ha suportada = massa acima do resíduo de saída × eficiência ÷ (consumo de 1 UA × dias de ocupação planejados). NDVI satura em pasto muito denso e não enxerga planta isolada: confirme no campo antes de decisões grandes.
+        Massa = reta × NDVI médio do Pasto (pixels de 10 m sem nuvem). UA/ha suportada = massa acima do resíduo de saída × eficiência ÷ (consumo de 1 UA × dias de ocupação planejados). NDVI satura em Pasto muito denso e não enxerga planta isolada: confirme no campo antes de decisões grandes.
       </p>
     </Panel>
   );
@@ -761,7 +761,7 @@ function MedicoesTab({
   onApagar: (id: string) => void;
 }) {
   const modMap = byId(modulos);
-  // Capins da fazenda: dos pastos e das medições.
+  // Capins da fazenda: dos Pastos e das medições.
   const capins = new Map<string, string>();
   for (const m of modulos) capins.set(capimChave(m.tipo_capim), m.tipo_capim ?? "Capim não informado");
   for (const s of medicoes) if (!capins.has(s.capim_chave)) capins.set(s.capim_chave, s.tipo_capim ?? "Capim não informado");
@@ -794,7 +794,7 @@ function MedicoesTab({
           })}
         </ul>
         <p className="mt-2 text-xs text-stone-500">
-          Com {regras.min_amostras_calibracao} medições do mesmo capim (cada uma com imagem sem nuvem até 10 dias da data), o banco ajusta a reta da fazenda por regressão linear. Meça em pontos que representem o pasto: corte de um quadrado de 0,25 m² ou 1 m², seco em estufa.
+          Com {regras.min_amostras_calibracao} medições do mesmo capim (cada uma com imagem sem nuvem até 10 dias da data), o banco ajusta a reta da fazenda por regressão linear. Meça em pontos que representem o Pasto: corte de um quadrado de 0,25 m² ou 1 m², seco em estufa.
         </p>
       </Panel>
 

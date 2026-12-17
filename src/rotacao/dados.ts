@@ -1,5 +1,5 @@
 // Leitura e escrita da rotação (rule_config, medições, calibrações, planos)
-// e o vigor mais recente de cada pasto.
+// e o vigor mais recente de cada Pasto.
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
@@ -92,7 +92,7 @@ export const usePlanos = () =>
       .limit(2000),
   );
 
-/** Trocas de pasto dos últimos 2 anos (para o histórico de ocupação e o descanso). */
+/** Trocas de Pasto dos últimos 2 anos (para o histórico de ocupação e o descanso). */
 export const useTrocasDeModulo = () =>
   useFarmQuery<MovModulo[]>("movements-modulo", (f) =>
     supabase
@@ -106,7 +106,7 @@ export const useTrocasDeModulo = () =>
   );
 
 // ---------------------------------------------------------------------------
-// Vigor recente de cada pasto
+// Vigor recente de cada Pasto
 // ---------------------------------------------------------------------------
 /** Quantas passagens recentes entram (cada uma ~1 MB na primeira vez; depois fica no navegador). */
 const PASSAGENS = 5;
@@ -120,7 +120,7 @@ export interface VigorModulo {
 }
 
 /**
- * Para cada pasto, a imagem válida mais recente (pouca nuvem dentro dele),
+ * Para cada Pasto, a imagem válida mais recente (pouca nuvem dentro dele),
  * entre as últimas passagens do Sentinel-2 com chance de estar limpas.
  */
 export function useVigorModulos(paddocks: PaddockGeo[] | undefined, pctMin: number) {
@@ -178,7 +178,7 @@ export function useVigorModulos(paddocks: PaddockGeo[] | undefined, pctMin: numb
   return { area, scenes: scenes.data ?? [], porModulo, carregando, erro, prontas, total: datas.length, ultimaPassagem, fonte: vigorSource.kind };
 }
 
-/** NDVI do pasto na passagem limpa mais próxima de uma data (até ±10 dias). Usado ao lançar medição. */
+/** NDVI do Pasto na passagem limpa mais próxima de uma data (até ±10 dias). Usado ao lançar medição. */
 export async function ndviNaData(
   area: ReturnType<typeof useFarmArea>,
   scenes: Array<{ date: string; validPct: number; estimated?: boolean }>,

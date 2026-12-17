@@ -1,6 +1,6 @@
 /**
- * Do satélite à decisão de pasto: massa de forragem, capacidade de lotação,
- * dias de ocupação e sugestão do próximo pasto.
+ * Do satélite à decisão de Pasto: massa de forragem, capacidade de lotação,
+ * dias de ocupação e sugestão do próximo Pasto.
  *
  * Tudo aqui é função pura (sem banco, sem tela) para poder ser testado.
  * Nenhum limite é fixo: todos vêm de `Regras`, que é o padrão abaixo
@@ -47,15 +47,15 @@ export const RULES: RuleDef[] = [
   { chave: "reta_intercepto", grupo: "Massa de forragem", label: "Reta genérica: intercepto", unidade: "kg MS/ha", padrao: -900, min: -10000, max: 5000, passo: 50, ajuda: "Massa = inclinação × NDVI + intercepto." },
   { chave: "faixa_generica_pct", grupo: "Massa de forragem", label: "Incerteza da reta genérica", unidade: "± %", padrao: 30, min: 5, max: 80, passo: 1, ajuda: "Largura da faixa mostrada quando a estimativa é genérica." },
   { chave: "min_amostras_calibracao", grupo: "Massa de forragem", label: "Medições para calibrar", unidade: "pares NDVI × massa", padrao: 5, min: 3, max: 50, passo: 1, ajuda: "A partir deste número de medições de um capim, a fazenda passa a usar a própria reta." },
-  { chave: "consumo_pct_pv", grupo: "Consumo e lotação", label: "Consumo de matéria seca", unidade: "% do peso vivo por dia", padrao: 2.5, min: 1, max: 4, passo: 0.1, ajuda: "Entre 2% e 3% é o usual para gado de corte a pasto." },
+  { chave: "consumo_pct_pv", grupo: "Consumo e lotação", label: "Consumo de matéria seca", unidade: "% do peso vivo por dia", padrao: 2.5, min: 1, max: 4, passo: 0.1, ajuda: "Entre 2% e 3% é o usual para gado de corte a Pasto." },
   { chave: "eficiencia_pastejo_pct", grupo: "Consumo e lotação", label: "Eficiência de pastejo", unidade: "%", padrao: 50, min: 10, max: 90, passo: 1, ajuda: "Parte da forragem disponível que o gado de fato come (o resto é pisoteado ou rejeitado)." },
-  { chave: "dias_ocupacao_planejados", grupo: "Consumo e lotação", label: "Dias de ocupação planejados", unidade: "dias", padrao: 7, min: 1, max: 120, passo: 1, ajuda: "Base para a lotação suportada (UA/ha) de cada pasto." },
-  { chave: "massa_entrada_kg_ha", grupo: "Rotação", label: "Alvo de entrada", unidade: "kg MS/ha", padrao: 2800, min: 300, max: 15000, passo: 50, ajuda: "Massa mínima para o pasto receber um lote." },
+  { chave: "dias_ocupacao_planejados", grupo: "Consumo e lotação", label: "Dias de ocupação planejados", unidade: "dias", padrao: 7, min: 1, max: 120, passo: 1, ajuda: "Base para a lotação suportada (UA/ha) de cada Pasto." },
+  { chave: "massa_entrada_kg_ha", grupo: "Rotação", label: "Alvo de entrada", unidade: "kg MS/ha", padrao: 2800, min: 300, max: 15000, passo: 50, ajuda: "Massa mínima para o Pasto receber um lote." },
   { chave: "massa_saida_kg_ha", grupo: "Rotação", label: "Alvo de saída (resíduo)", unidade: "kg MS/ha", padrao: 1500, min: 0, max: 10000, passo: 50, ajuda: "Massa que deve sobrar quando o lote sai. Só o que está acima disso conta como disponível." },
-  { chave: "dias_descanso_min", grupo: "Rotação", label: "Descanso mínimo", unidade: "dias", padrao: 28, min: 0, max: 365, passo: 1, ajuda: "Um pasto só é sugerido depois de descansar pelo menos isso." },
-  { chave: "dias_antecedencia_sugestao", grupo: "Rotação", label: "Sugerir com antecedência de", unidade: "dias", padrao: 3, min: 0, max: 30, passo: 1, ajuda: "Quando faltam estes dias para a saída prevista, o app grava a sugestão do próximo pasto." },
+  { chave: "dias_descanso_min", grupo: "Rotação", label: "Descanso mínimo", unidade: "dias", padrao: 28, min: 0, max: 365, passo: 1, ajuda: "Um Pasto só é sugerido depois de descansar pelo menos isso." },
+  { chave: "dias_antecedencia_sugestao", grupo: "Rotação", label: "Sugerir com antecedência de", unidade: "dias", padrao: 3, min: 0, max: 30, passo: 1, ajuda: "Quando faltam estes dias para a saída prevista, o app grava a sugestão do próximo Pasto." },
   { chave: "idade_max_imagem_dias", grupo: "Imagem e confiança", label: "Idade máxima da imagem", unidade: "dias", padrao: 20, min: 3, max: 120, passo: 1, ajuda: "Pasto com imagem válida mais velha que isso não é sugerido; o app só avisa." },
-  { chave: "pct_min_pixels_validos", grupo: "Imagem e confiança", label: "Área sem nuvem mínima", unidade: "% do pasto", padrao: 60, min: 10, max: 100, passo: 5, ajuda: "Abaixo disso a imagem não vale para o pasto." },
+  { chave: "pct_min_pixels_validos", grupo: "Imagem e confiança", label: "Área sem nuvem mínima", unidade: "% do pasto", padrao: 60, min: 10, max: 100, passo: 5, ajuda: "Abaixo disso a imagem não vale para o Pasto." },
   { chave: "area_min_confiavel_ha", grupo: "Imagem e confiança", label: "Área mínima confiável", unidade: "ha", padrao: 3, min: 0, max: 100, passo: 0.5, ajuda: "Pastos menores têm poucos pixels de 10 m e a confiança cai." },
 ];
 
@@ -131,7 +131,7 @@ export function estimarMassa(ndvi: number | null | undefined, regras: Regras, ca
     } else {
       meia = centro * 0.15;
     }
-    // Nunca mais estreita que ±5%: o NDVI do pasto também tem erro.
+    // Nunca mais estreita que ±5%: o NDVI do Pasto também tem erro.
     meia = Math.max(meia, centro * 0.05);
     const margem = 0.05;
     const extrapolada =
@@ -205,7 +205,7 @@ export interface OcupacaoInput {
   /** Data da imagem que deu a massa. */
   dataImagem: string;
   areaHa: number;
-  /** Desde quando o lote está no pasto (null = não se sabe). */
+  /** Desde quando o lote está no Pasto (null = não se sabe). */
   entrada: string | null;
   /** Peso vivo total do lote, kg. */
   pesoTotalKg: number;
@@ -219,7 +219,7 @@ export interface Ocupacao {
   diasMax: number;
   saidaPrevista: string;
   consumoDiaKg: number;
-  /** kg de MS pastejável que ainda restam hoje no pasto (valor central). */
+  /** kg de MS pastejável que ainda restam hoje no Pasto (valor central). */
   restanteKg: number;
 }
 
@@ -247,7 +247,7 @@ export function diasRestantes(inp: OcupacaoInput, regras: Regras): Ocupacao | nu
   };
 }
 
-/** Quantos dias um lote fica num pasto que ainda vai receber (sem consumo prévio). */
+/** Quantos dias um lote fica num Pasto que ainda vai receber (sem consumo prévio). */
 export function diasPrevistosNoModulo(massa: Massa, areaHa: number, pesoTotalKg: number, regras: Regras): number | null {
   const consumo = (pesoTotalKg * regras.consumo_pct_pv) / 100;
   if (!(areaHa > 0) || !(consumo > 0)) return null;
@@ -283,7 +283,7 @@ export function grauConfianca(inp: ConfiancaInput, regras: Regras): { grau: Conf
   }
   if (inp.validPct < 80) {
     pontos--;
-    motivos.push(`só ${Math.round(inp.validPct)}% do pasto sem nuvem`);
+    motivos.push(`só ${Math.round(inp.validPct)}% do Pasto sem nuvem`);
   }
   if (inp.areaHa < regras.area_min_confiavel_ha) {
     pontos--;
@@ -297,7 +297,7 @@ export function rebaixar(c: Confianca): Confianca {
 }
 
 // ---------------------------------------------------------------------------
-// Histórico de ocupação (a partir das movimentações de pasto)
+// Histórico de ocupação (a partir das movimentações de Pasto)
 // ---------------------------------------------------------------------------
 export interface MovModulo {
   data: string;
@@ -312,12 +312,12 @@ export interface Ocupacao_ {
   lotId: string;
   /** null = começou antes do histórico disponível. */
   inicio: string | null;
-  /** null = ainda no pasto. */
+  /** null = ainda no Pasto. */
   fim: string | null;
 }
 
 /**
- * Monta os períodos de ocupação de cada pasto. A situação atual dos lotes
+ * Monta os períodos de ocupação de cada Pasto. A situação atual dos lotes
  * (paddock_id / paddock_desde) completa o que faltar no histórico.
  */
 export function historicoOcupacao(
@@ -363,7 +363,7 @@ export function historicoOcupacao(
   return out;
 }
 
-/** Última saída de cada pasto vazio (para contar o descanso). */
+/** Última saída de cada Pasto vazio (para contar o descanso). */
 export function ultimaSaida(ocupacoes: Ocupacao_[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const o of ocupacoes) {
@@ -375,7 +375,7 @@ export function ultimaSaida(ocupacoes: Ocupacao_[]): Map<string, string> {
 }
 
 // ---------------------------------------------------------------------------
-// Leitura do pasto (tabela "do satélite à decisão")
+// Leitura do Pasto (tabela "do satélite à decisão")
 // ---------------------------------------------------------------------------
 export type Leitura = "pronto" | "consumo" | "saida" | "rebrota" | "degradacao" | "descanso" | "sem_imagem";
 
@@ -404,7 +404,7 @@ export function leituraModulo(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Sugestão do próximo pasto
+// 4. Sugestão do próximo Pasto
 // ---------------------------------------------------------------------------
 export interface EstimativaModulo {
   massa: Massa;
@@ -422,7 +422,7 @@ export interface ModuloRotacao {
   ocupadoPor: string | null;
   /** Nome do lote que já tem plano aberto para ele, se houver. */
   reservadoPara: string | null;
-  /** Data da última saída; null = nunca ocupado no histórico (pasto novo). */
+  /** Data da última saída; null = nunca ocupado no histórico (Pasto novo). */
   ultimaSaida: string | null;
   estimativa: EstimativaModulo | null;
 }
@@ -438,7 +438,7 @@ export interface Candidato {
   idadeImagem: number | null;
   confianca: Confianca | null;
   motivosConfianca: string[];
-  /** Dias que o lote ficaria no pasto (se der para calcular). */
+  /** Dias que o lote ficaria no Pasto (se der para calcular). */
   diasPrevistos: number | null;
 }
 
@@ -462,11 +462,11 @@ export function avaliarCandidato(
   const base = { modulo: m, diasDescanso, idadeImagem, confianca: null, motivosConfianca: [], diasPrevistos: null } as Omit<Candidato, "ok" | "motivo" | "texto">;
   const no = (motivo: MotivoExclusao, texto: string): Candidato => ({ ...base, ok: false, motivo, texto });
 
-  if (m.id === ctx.moduloAtual) return no("atual", "É o pasto atual do lote");
+  if (m.id === ctx.moduloAtual) return no("atual", "É o Pasto atual do lote");
   if (m.status !== "ativo") return no("status", m.status === "em_reforma" ? "Em reforma" : "Fora de uso");
   if (m.ocupadoPor) return no("ocupado", `Ocupado por ${m.ocupadoPor}`);
   if (m.reservadoPara) return no("reservado", `Reservado para ${m.reservadoPara}`);
-  if (!m.estimativa) return no("sem_imagem", "Sem imagem válida (nuvem ou pasto recém-desenhado)");
+  if (!m.estimativa) return no("sem_imagem", "Sem imagem válida (nuvem ou Pasto recém-desenhado)");
   if (idadeImagem! > regras.idade_max_imagem_dias) return no("imagem_velha", `Última imagem válida tem ${idadeImagem} dias; vistorie antes`);
   if (diasDescanso !== null && diasDescanso < regras.dias_descanso_min) return no("descanso", `Descansou ${diasDescanso} de ${regras.dias_descanso_min} dias`);
   if (m.estimativa.massa.massa < regras.massa_entrada_kg_ha)
@@ -496,7 +496,7 @@ export function avaliarCandidato(
 }
 
 /**
- * Entre os pastos em descanso, o de MAIOR massa acima do alvo de entrada,
+ * Entre os Pastos em descanso, o de MAIOR massa acima do alvo de entrada,
  * com pelo menos o descanso mínimo e imagem recente. Empate: mais descanso.
  */
 export function sugerirModulo(
@@ -511,13 +511,13 @@ export function sugerirModulo(
   const escolhido = aptos[0] ?? null;
   // Ordem da lista: aptos primeiro (melhor antes), depois os excluídos.
   const ordem = [...aptos, ...candidatos.filter((c) => !c.ok)];
-  const regra = `Maior massa acima de ${fmtKgHa(regras.massa_entrada_kg_ha)} entre os pastos com ${regras.dias_descanso_min}+ dias de descanso e imagem de até ${regras.idade_max_imagem_dias} dias`;
+  const regra = `Maior massa acima de ${fmtKgHa(regras.massa_entrada_kg_ha)} entre os Pastos com ${regras.dias_descanso_min}+ dias de descanso e imagem de até ${regras.idade_max_imagem_dias} dias`;
   const saida = escolhido && escolhido.diasPrevistos != null ? addDays(ctx.entrada, Math.max(1, escolhido.diasPrevistos)) : null;
   return { escolhido, candidatos: ordem, regra, entrada: ctx.entrada, saida };
 }
 
 // ---------------------------------------------------------------------------
-// Situação de cada lote e reserva de pastos entre lotes
+// Situação de cada lote e reserva de Pastos entre lotes
 // ---------------------------------------------------------------------------
 export interface LoteRotacao {
   id: string;
@@ -537,14 +537,14 @@ export interface PlanoLote {
   lote: LoteRotacao;
   situacao: SituacaoLote;
   ocupacao: Ocupacao | null;
-  /** Precisa decidir o próximo pasto agora (saída perto ou lote sem pasto). */
+  /** Precisa decidir o próximo Pasto agora (saída perto ou lote sem Pasto). */
   hora: boolean;
   sugestao: Sugestao | null;
 }
 
 /**
  * Calcula a situação de todos os lotes. Lotes mais urgentes escolhem primeiro
- * e reservam o pasto, para dois lotes não receberem a mesma sugestão.
+ * e reservam o Pasto, para dois lotes não receberem a mesma sugestão.
  */
 export function planejarRotacao(
   lotes: LoteRotacao[],
@@ -553,7 +553,7 @@ export function planejarRotacao(
   hoje: string,
 ): PlanoLote[] {
   const porId = new Map(modulos.map((m) => [m.id, m]));
-  const reservas = new Map<string, string>(); // pasto -> lote
+  const reservas = new Map<string, string>(); // Pasto -> lote
   for (const l of lotes) if (l.planoAbertoModulo) reservas.set(l.planoAbertoModulo, l.nome);
 
   const base: PlanoLote[] = lotes.map((l) => {

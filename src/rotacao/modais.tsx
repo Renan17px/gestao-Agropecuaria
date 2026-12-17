@@ -87,7 +87,7 @@ export function PlanoModal({
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
     if (!lotId) throw new Error("Escolha o lote.");
-    if (!paddockId) throw new Error("Escolha o pasto.");
+    if (!paddockId) throw new Error("Escolha o Pasto.");
     if (saida && saida < entrada) throw new Error("A saída não pode ser antes da entrada.");
     const plano = alvo?.plano;
     const sugerido = alvo?.sugestao?.escolhido?.modulo.id ?? plano?.paddock_id ?? null;
@@ -149,7 +149,7 @@ export function PlanoModal({
           hint={cand ? (cand.ok ? `Atende às regras: ${cand.texto}.` : `Fora das regras: ${cand.texto}. Você pode planejar mesmo assim.`) : undefined}
         >
           <select className="input" value={paddockId} onChange={(e) => { setPaddockId(e.target.value); setSaidaTocada(false); }}>
-            <option value="">Escolha o pasto</option>
+            <option value="">Escolha o Pasto</option>
             {opcoes.filter((c) => c.motivo !== "atual").map((c) => (
               <option key={c.modulo.id} value={c.modulo.id}>
                 {c.ok ? "✓ " : ""}{c.modulo.nome} · {c.ok ? kg(c.modulo.estimativa?.massa.massa) : c.texto}
@@ -199,7 +199,7 @@ export function MoverModal({ plano, nomeLote, nomeModulo, onClose }: { plano: Ro
       }
     >
       <div className="space-y-3">
-        <p className="text-sm">O lote vai para <strong>{nomeModulo}</strong>. O pasto de onde ele sai entra em descanso e a movimentação fica registrada.</p>
+        <p className="text-sm">O lote vai para <strong>{nomeModulo}</strong>. O Pasto de onde ele sai entra em descanso e a movimentação fica registrada.</p>
         <Field label="Data do movimento"><input type="date" className="input" value={data} max={hoje()} onChange={(e) => setData(e.target.value)} /></Field>
         <ErrorNote error={err} />
       </div>
@@ -351,7 +351,7 @@ export function MedicaoModal({
   const salvar = useFarmMutation(
     async (_: void, farmId) => {
       const m = parseNum(massa);
-      if (!paddockId) throw new Error("Escolha o pasto.");
+      if (!paddockId) throw new Error("Escolha o Pasto.");
       if (m === null || m <= 0 || m >= 30000) throw new Error("Informe a massa seca em kg por hectare (ex.: 3200).");
       if (data > hoje()) throw new Error("A data não pode ser no futuro.");
       const img = await ndviNaData(vigor.area, vigor.scenes, paddockId, data, pctMin, (key, fn) =>
@@ -400,11 +400,11 @@ export function MedicaoModal({
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-stone-600">
-            Cada medição é comparada com o NDVI do pasto na imagem mais próxima da data. Com medições suficientes do mesmo capim, a fazenda passa a usar a própria reta em vez da genérica.
+            Cada medição é comparada com o NDVI do Pasto na imagem mais próxima da data. Com medições suficientes do mesmo capim, a fazenda passa a usar a própria reta em vez da genérica.
           </p>
-          <Field label="Pasto" hint={mod ? `Capim: ${mod.tipo_capim ?? "não informado (cadastre em Áreas e pastos)"}` : undefined}>
+          <Field label="Pasto" hint={mod ? `Capim: ${mod.tipo_capim ?? "não informado (cadastre em Áreas e Pastos)"}` : undefined}>
             <select className="input" value={paddockId} onChange={(e) => setPaddockId(e.target.value)}>
-              <option value="">Escolha o pasto</option>
+              <option value="">Escolha o Pasto</option>
               {modulos.map((m) => (
                 <option key={m.id} value={m.id}>{m.nome}</option>
               ))}
