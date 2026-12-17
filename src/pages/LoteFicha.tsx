@@ -4,6 +4,7 @@ import { ArrowLeft, Fence, LogOut, Pencil, Plus, Scale, Syringe, Wheat } from "l
 import { supabase } from "@/lib/supabase";
 import { byId, run, useDiets, useFarmMutation, useFarmQuery, useLots, usePaddocks, useSettings, DEFAULT_SETTINGS, type Animal, type Feeding, type HealthEvent, type Weighing } from "@/lib/db";
 import { useLotFinance, useLotStats } from "@/lib/lotes";
+import { BotaoOutraFazenda, TransferirLoteModal } from "@/forms/transferencia";
 import { diasEntre, fmtBRL, fmtData, fmtKg, fmtNum, hoje, relativo } from "@/lib/format";
 import { CATEGORIA_LABEL, SANIDADE_LABEL, SISTEMA_LABEL, arrobas, lotacao, projecaoAbate, resultadoLote, unidadesAnimais } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
@@ -24,7 +25,7 @@ export function LoteFicha() {
   const { stats } = useLotStats();
   const { fin, gestor } = useLotFinance();
   const [aba, setAba] = useState<"animais" | "pesagens" | "sanidade" | "trato">("animais");
-  const [modal, setModal] = useState<null | "editar" | "pasto" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida">(null);
+  const [modal, setModal] = useState<null | "editar" | "pasto" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida" | "fazenda">(null);
   const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<{ animais: Animal[]; pesagens: Weighing[]; sanidade: HealthEvent[]; trato: Feeding[] }>("lote", async (f) => {
@@ -77,6 +78,7 @@ export function LoteFicha() {
               <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
               <button className="btn-secondary" onClick={() => setModal("trato")}><Wheat className="h-4 w-4" /> Trato</button>
               <button className="btn-secondary" onClick={() => setModal("pasto")}><Fence className="h-4 w-4" /> Mudar de Pasto</button>
+              <BotaoOutraFazenda onClick={() => setModal("fazenda")} />
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar lote"><Pencil className="h-4 w-4" /></button>
             </>
           )
@@ -226,6 +228,7 @@ export function LoteFicha() {
       )}
 
       <LoteModal open={modal === "editar"} onClose={() => setModal(null)} lot={lot} />
+      <TransferirLoteModal open={modal === "fazenda"} onClose={() => setModal(null)} lote={lot} cabecas={s?.cabecas ?? 0} />
       <MoverLoteModal open={modal === "pasto"} onClose={() => setModal(null)} lot={lot} />
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} lotId={lot.id} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} lotId={lot.id} />

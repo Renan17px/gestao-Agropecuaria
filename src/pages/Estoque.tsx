@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { TransferirEstoqueModal, useDestinos } from "@/forms/transferencia";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
@@ -17,6 +18,8 @@ export function Estoque() {
   const [cat, setCat] = useState<"" | CategoriaEstoque>("");
   const [itemModal, setItemModal] = useState<StockItem | "novo" | null>(null);
   const [mov, setMov] = useState<{ tipo: "entrada" | "saida" | "ajuste"; item?: string } | null>(null);
+  const [levar, setLevar] = useState<StockItem | null>(null);
+  const destinos = useDestinos();
 
   const balMap = new Map((bal.data ?? []).map((b) => [b.item_id, b]));
   const rows = (items.data ?? []).filter((i) => !cat || i.categoria === cat);
@@ -81,6 +84,7 @@ export function Estoque() {
                       <td className="hidden text-stone-500 md:table-cell">{fmtData(b?.ultima_movimentacao)}</td>
                       <td className="text-right whitespace-nowrap">
                         <button className="btn-ghost btn-sm" onClick={() => setMov({ tipo: "entrada", item: i.id })} title="Entrada"><ArrowDownToLine className="h-3.5 w-3.5" /></button>
+                        {destinos.length > 0 && saldo > 0 && <button className="btn-ghost btn-sm" onClick={() => setLevar(i)} title="Levar para outra fazenda"><Truck className="h-3.5 w-3.5" /></button>}
                         <button className="btn-ghost btn-sm" onClick={() => setItemModal(i)} title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
                       </td>
                     </tr>
@@ -96,6 +100,11 @@ export function Estoque() {
 
       <ItemModal open={itemModal !== null} onClose={() => setItemModal(null)} item={itemModal === "novo" ? null : itemModal} />
       <MovModal open={mov !== null} onClose={() => setMov(null)} tipo={mov?.tipo ?? "entrada"} itemId={mov?.item} />
+      {levar && (
+        <TransferirEstoqueModal open onClose={() => setLevar(null)} item={levar}
+          saldo={Math.max(0, Number(balMap.get(levar.id)?.saldo ?? 0))}
+          custoMedio={balMap.get(levar.id)?.custo_medio != null ? Number(balMap.get(levar.id)?.custo_medio) : null} />
+      )}
     </div>
   );
 }
@@ -128,7 +137,7 @@ function Movimentos() {
           <Table head={<tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num hidden sm:table-cell">Valor</th><th className="hidden md:table-cell">Origem</th><th className="w-10" /></tr>} empty={!q.data?.length && <EmptyState title="Nenhuma movimentação no período" />}>
             {q.data?.map((m) => {
               const it = itemMap.get(m.item_id);
-              const auto = m.feeding_id || m.health_event_id;
+              const auto = m.feeding_id || m.health_event_id || m.transfer_id;
               return (
                 <tr key={m.id}>
                   <td>{fmtData(m.data)}</td>

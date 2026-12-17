@@ -9,6 +9,7 @@ import { addDays, fmtBRL, fmtData, fmtKg, fmtNum, hoje, parseNum } from "@/lib/f
 import { DIETA_LABEL, custoKgDieta, type TipoDieta } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, Panel, Table, Tabs, confirmar } from "@/components/ui";
 import { LotSelect, NumInput, StockItemSelect } from "@/components/selects";
+import { BotaoOutraFazenda, CopiarParaFazendaModal } from "@/forms/transferencia";
 
 export function Nutricao() {
   const [aba, setAba] = useState<"dietas" | "trato">("trato");
@@ -57,6 +58,7 @@ function ListaDietas({ onEdit, onNova }: { onEdit: (d: Diet) => void; onNova: ()
   const lots = useLots();
   const custo = useCustoDietas();
   const itemMap = byId(stock.data);
+  const [levar, setLevar] = useState<Diet | null>(null);
 
   if (diets.isLoading) return <Loading />;
   if (!diets.data?.length)
@@ -85,7 +87,10 @@ function ListaDietas({ onEdit, onNova }: { onEdit: (d: Diet) => void; onNova: ()
                 <p className="font-semibold">{d.nome} {!d.ativo && <Badge>inativa</Badge>}</p>
                 <p className="text-sm text-stone-500">{DIETA_LABEL[d.tipo]}{d.consumo_kg_cab_dia ? ` · ${fmtNum(d.consumo_kg_cab_dia, 2)} kg/cabeça/dia` : ""}</p>
               </div>
-              <button className="btn-ghost btn-sm" onClick={() => onEdit(d)}><Pencil className="h-3.5 w-3.5" /> Editar</button>
+              <div className="flex shrink-0 gap-1">
+                <BotaoOutraFazenda onClick={() => setLevar(d)} className="btn-ghost btn-sm [&>svg]:h-3.5 [&>svg]:w-3.5" />
+                <button className="btn-ghost btn-sm" onClick={() => onEdit(d)}><Pencil className="h-3.5 w-3.5" /> Editar</button>
+              </div>
             </div>
             {ing.length > 0 ? (
               <ul className="mt-4 space-y-1.5 text-sm">
@@ -108,6 +113,7 @@ function ListaDietas({ onEdit, onNova }: { onEdit: (d: Diet) => void; onNova: ()
           </li>
         );
       })}
+      {levar && <CopiarParaFazendaModal open onClose={() => setLevar(null)} tipo="dieta" registro={levar} />}
     </ul>
   );
 }
