@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Beef,
   FileBarChart,
+  FileText,
   Handshake,
   Home,
   Layers,
@@ -60,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/tarefas", label: "Tarefas", icon: ListChecks },
       { to: "/financeiro", label: "Financeiro", icon: Wallet, gestor: true },
+      { to: "/notas-fiscais", label: "Notas fiscais", icon: FileText, gestor: true },
       { to: "/parceiros", label: "Parceiros", icon: Handshake },
       { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
     ],

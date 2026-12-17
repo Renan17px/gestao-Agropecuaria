@@ -1,0 +1,48 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@std/assert@1": "1.0.19",
+    "jsr:@std/encoding@1": "1.0.11",
+    "jsr:@std/internal@^1.0.12": "1.0.14"
+  },
+  "jsr": {
+    "@std/assert@1.0.19": {
+      "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
+      "dependencies": [
+        "jsr:@std/internal"
+      ]
+    },
+    "@std/encoding@1.0.11": {
+      "integrity": "e7cef2f0b3153bccc17431e7c864a1de03a4b6d9647389c43e08aaa775d37385"
+    },
+    "@std/internal@1.0.14": {
+      "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@fontsource-variable/archivo@^5.3.1",
+        "npm:@fontsource-variable/hanken-grotesk@^5.3.1",
+        "npm:@supabase/supabase-js@^2.120.1",
+        "npm:@tailwindcss/vite@^4.3.5",
+        "npm:@tanstack/react-query@^5.108.8",
+        "npm:@types/geojson@^7946.0.16",
+        "npm:@types/node@^26.6.12",
+        "npm:@types/react-dom@^19.3.0",
+        "npm:@types/react@^19.3.4",
+        "npm:@vitejs/plugin-react@^6.3.1",
+        "npm:lucide-react@^1.94.0",
+        "npm:maplibre-gl@^6.22.0",
+        "npm:react-dom@^19.3.1",
+        "npm:react-router-dom@^7.18.8",
+        "npm:react@^19.3.1",
+        "npm:tailwindcss@^4.3.5",
+        "npm:typescript@~7.0.2",
+        "npm:vite@^8.4.4",
+        "npm:vitest@^5.1.2",
+        "npm:wrangler@^4.175.0"
+      ]
+    }
+  }
+}

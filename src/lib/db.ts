@@ -379,3 +379,170 @@ export const useMembers = () =>
 export function byId<T extends { id: string }>(rows: T[] | undefined): Map<string, T> {
   return new Map((rows ?? []).map((r) => [r.id, r]));
 }
+
+// ---------------------------------------------------------------------------
+// Notas fiscais dos donos (NF-e via Notaas)
+// ---------------------------------------------------------------------------
+export interface FiscalOwner {
+  id: string;
+  farm_id: string;
+  nome: string;
+  cpf: string;
+  uf: string | null;
+  status: "pendente" | "ativo" | "erro";
+  ultima_busca: string | null;
+  ultimo_erro: string | null;
+}
+
+export interface FiscalInvoice {
+  id: string;
+  owner_id: string;
+  chave_acesso: string;
+  direcao: "compra" | "venda" | "emitida";
+  numero: string | null;
+  serie: string | null;
+  natureza_operacao: string | null;
+  emitente_cpf_cnpj: string | null;
+  emitente_nome: string | null;
+  valor: number | null;
+  data_emissao: string | null;
+  resumo: boolean;
+  situacao: "autorizada" | "cancelada";
+}
+
+export const useFiscalOwners = (enabled = true) =>
+  useFarmQuery<FiscalOwner[]>(
+    "fiscal_owners",
+    (f) => supabase.from("fiscal_owners").select("id, farm_id, nome, cpf, uf, status, ultima_busca, ultimo_erro").eq("farm_id", f).order("nome"),
+    [],
+    enabled,
+  );
+
+/** Quais titulares têm chave da Notaas salva (só o final da chave, nunca ela inteira). */
+export const useFiscalOwnerKeys = (enabled = true) =>
+  useFarmQuery<Array<{ owner_id: string; sufixo: string; updated_at: string }>>(
+    "fiscal_owners_keys",
+    (f) => supabase.rpc("fiscal_owner_key_info", { p_farm_id: f }),
+    [],
+    enabled,
+  );
+
+export const useFiscalInvoices = (desde: string, ate: string, enabled = true) =>
+  useFarmQuery<FiscalInvoice[]>(
+    "fiscal_invoices",
+    (f) =>
+      supabase
+        .from("fiscal_invoices")
+        .select("id, owner_id, chave_acesso, direcao, numero, serie, natureza_operacao, emitente_cpf_cnpj, emitente_nome, valor, data_emissao, resumo, situacao")
+        .eq("farm_id", f)
+        .gte("data_emissao", desde)
+        .lt("data_emissao", ate)
+        .order("data_emissao", { ascending: false })
+        .limit(2000),
+    [desde, ate],
+    enabled,
+  );
+
+/** Chama uma Edge Function e devolve a mensagem de erro em português, se houver. */
+export async function callFunction<T = unknown>(name: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    let msg = error.message;
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === "function") {
+      try {
+        const j = await ctx.json();
+        if (j?.error) msg = j.error;
+      } catch { /* sem corpo */ }
+    }
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+export interface FiscalSettings {
+  owner_id: string;
+  ambiente: "homologacao" | "producao";
+  inscricao_estadual: string | null;
+  serie: number;
+  natureza_operacao: string;
+  cfop_interna: string;
+  cfop_interestadual: string;
+  ncm: string;
+  cst_icms_interna: string;
+  aliquota_icms_interna: number;
+  cst_icms_interestadual: string;
+  aliquota_icms_interestadual: number;
+  cst_pis_cofins: string;
+  info_complementar: string | null;
+  revisado_contador: boolean;
+}
+
+export interface NfeDestinatario {
+  nome: string;
+  documento: string;
+  ie: string | null;
+  contribuinte: "1" | "2" | "9";
+  email: string | null;
+  logradouro: string;
+  numero: string;
+  complemento: string | null;
+  bairro: string;
+  codigo_municipio: string;
+  cidade: string;
+  uf: string;
+  cep: string | null;
+}
+
+export interface NfeItem {
+  descricao: string;
+  cabecas: number;
+  valor: number;
+  peso_kg: number | null;
+}
+
+export interface FiscalEmission {
+  id: string;
+  owner_id: string;
+  partner_id: string | null;
+  transaction_id: string | null;
+  ambiente: "homologacao" | "producao";
+  status: "pendente" | "autorizado" | "rejeitado" | "denegado" | "cancelado" | "erro";
+  serie: number | null;
+  numero: number | null;
+  chave_acesso: string | null;
+  data_emissao: string;
+  valor: number;
+  cabecas: number | null;
+  peso_kg: number | null;
+  destinatario: NfeDestinatario;
+  itens: NfeItem[];
+  gta: string | null;
+  mensagem: string | null;
+}
+
+export const useFiscalSettings = (enabled = true) =>
+  useFarmQuery<FiscalSettings[]>("fiscal_emission_settings", (f) => supabase.from("fiscal_emission_settings").select("*").eq("farm_id", f), [], enabled);
+
+export const useFiscalEmissions = (enabled = true) =>
+  useFarmQuery<FiscalEmission[]>(
+    "fiscal_emissions",
+    (f) => supabase.from("fiscal_emissions").select("*").eq("farm_id", f).order("data_emissao", { ascending: false }).limit(500),
+    [],
+    enabled,
+  );
+
+/** Baixa um arquivo que veio em base64 de uma Edge Function. */
+export function baixarBase64(nome: string, base64: string, tipo: string) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
