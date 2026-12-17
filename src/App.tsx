@@ -11,6 +11,18 @@ import { NovaFazenda } from "@/pages/NovaFazenda";
 import { Inicio } from "@/pages/Inicio";
 import { EmBreve } from "@/pages/EmBreve";
 import { Configuracoes } from "@/pages/Configuracoes";
+import { Animais } from "@/pages/Animais";
+import { AnimalFicha } from "@/pages/AnimalFicha";
+import { Lotes } from "@/pages/Lotes";
+import { LoteFicha } from "@/pages/LoteFicha";
+import { Manejo } from "@/pages/Manejo";
+import { Movimentacoes } from "@/pages/Movimentacoes";
+import { Nutricao } from "@/pages/Nutricao";
+import { Estoque } from "@/pages/Estoque";
+import { Tarefas } from "@/pages/Tarefas";
+import { Financeiro } from "@/pages/Financeiro";
+import { Parceiros } from "@/pages/Parceiros";
+import { Relatorios } from "@/pages/Relatorios";
 
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
@@ -45,9 +57,18 @@ export default function App() {
                 <Route element={<AppLayout />}>
                   <Route index element={<Inicio />} />
                   <Route path="/rotacao" element={<EmBreve titulo="Rotação" descricao="Qual piquete usar a seguir, por quantos dias e quando voltar." />} />
-                  <Route path="/lotes" element={<EmBreve titulo="Lotes" descricao="Lotes do rebanho e em qual piquete cada um está." />} />
-                  <Route path="/animais" element={<EmBreve titulo="Animais" descricao="Cadastro individual, pesagens, sanidade e reprodução." />} />
-                  <Route path="/financeiro" element={<EmBreve titulo="Financeiro" descricao="Compras, vendas, custos e resultado por lote, cabeça e arroba." />} />
+                  <Route path="/lotes" element={<Lotes />} />
+                  <Route path="/lotes/:id" element={<LoteFicha />} />
+                  <Route path="/animais" element={<Animais />} />
+                  <Route path="/animais/:id" element={<AnimalFicha />} />
+                  <Route path="/manejo" element={<Manejo />} />
+                  <Route path="/movimentacoes" element={<Movimentacoes />} />
+                  <Route path="/nutricao" element={<Nutricao />} />
+                  <Route path="/estoque" element={<Estoque />} />
+                  <Route path="/tarefas" element={<Tarefas />} />
+                  <Route path="/financeiro" element={<Financeiro />} />
+                  <Route path="/parceiros" element={<Parceiros />} />
+                  <Route path="/relatorios" element={<Relatorios />} />
                   <Route path="/configuracoes" element={<Configuracoes />} />
                 </Route>
               </Route>

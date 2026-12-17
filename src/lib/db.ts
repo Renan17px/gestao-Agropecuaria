@@ -1,0 +1,379 @@
+// Tipos das linhas do banco (parte 2) e ganchos de leitura/escrita por fazenda.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "./supabase";
+import { useFarm } from "@/farm/FarmProvider";
+import type {
+  Categoria,
+  CategoriaEstoque,
+  CategoriaLanc,
+  Sexo,
+  Sistema,
+  StatusAnimal,
+  StatusPiquete,
+  TipoDieta,
+  TipoLanc,
+  TipoMov,
+  TipoParceiro,
+  TipoRepro,
+  TipoSanidade,
+  Unidade,
+} from "./pecuaria";
+
+export interface FarmSettings {
+  farm_id: string;
+  rendimento_carcaca_pct: number;
+  peso_ua_kg: number;
+  preco_arroba: number | null;
+  dias_alerta_sanidade: number;
+}
+
+export interface Partner {
+  id: string;
+  farm_id: string;
+  nome: string;
+  tipo: TipoParceiro;
+  documento: string | null;
+  telefone: string | null;
+  email: string | null;
+  cidade: string | null;
+  uf: string | null;
+  observacao: string | null;
+  ativo: boolean;
+}
+
+/** Piquete (tabela da etapa do mapa). Aqui só lemos estas colunas. */
+export interface Paddock {
+  id: string;
+  farm_id: string;
+  nome: string;
+  area_ha: number | null;
+  tipo_capim: string | null;
+  status: StatusPiquete;
+}
+
+export interface Lot {
+  id: string;
+  farm_id: string;
+  nome: string;
+  categoria: string | null;
+  sistema: Sistema;
+  paddock_id: string | null;
+  paddock_desde: string | null;
+  diet_id: string | null;
+  cabecas_sem_brinco: number;
+  peso_medio_sem_brinco_kg: number | null;
+  peso_alvo_kg: number | null;
+  data_inicio: string;
+  ativo: boolean;
+  observacao: string | null;
+}
+
+export interface LotHeadcount {
+  lot_id: string;
+  animais_identificados: number;
+  cabecas_sem_brinco: number;
+  cabecas: number;
+}
+
+export interface Animal {
+  id: string;
+  farm_id: string;
+  brinco: string;
+  nome: string | null;
+  raca: string | null;
+  sexo: Sexo;
+  nascimento: string | null;
+  categoria: Categoria;
+  pelagem: string | null;
+  status: StatusAnimal;
+  lot_id: string | null;
+  mae_id: string | null;
+  pai: string | null;
+  origem: "nascido" | "comprado" | "outro";
+  data_entrada: string;
+  peso_entrada_kg: number | null;
+  valor_compra: number | null;
+  data_saida: string | null;
+  observacao: string | null;
+}
+
+export interface Movement {
+  id: string;
+  farm_id: string;
+  data: string;
+  tipo: TipoMov;
+  animal_id: string | null;
+  lot_id: string | null;
+  lot_origem_id: string | null;
+  paddock_origem_id: string | null;
+  paddock_destino_id: string | null;
+  quantidade: number;
+  peso_total_kg: number | null;
+  valor_total: number | null;
+  partner_id: string | null;
+  motivo: string | null;
+  observacao: string | null;
+  created_at: string;
+}
+
+export interface Weighing {
+  id: string;
+  farm_id: string;
+  data: string;
+  animal_id: string | null;
+  lot_id: string | null;
+  peso_kg: number;
+  n_animais: number;
+  observacao: string | null;
+  created_at: string;
+}
+
+export interface HealthEvent {
+  id: string;
+  farm_id: string;
+  data: string;
+  tipo: TipoSanidade;
+  produto: string;
+  dose: string | null;
+  animal_id: string | null;
+  lot_id: string | null;
+  n_animais: number;
+  proxima_dose: string | null;
+  carencia_dias: number | null;
+  item_id: string | null;
+  quantidade_usada: number | null;
+  responsavel: string | null;
+  observacao: string | null;
+}
+
+export interface ReproEvent {
+  id: string;
+  farm_id: string;
+  animal_id: string;
+  data: string;
+  tipo: TipoRepro;
+  touro: string | null;
+  resultado: "prenhe" | "vazia" | null;
+  previsao_parto: string | null;
+  bezerro_id: string | null;
+  observacao: string | null;
+}
+
+export interface StockItem {
+  id: string;
+  farm_id: string;
+  nome: string;
+  categoria: CategoriaEstoque;
+  unidade: Unidade;
+  estoque_minimo: number;
+  observacao: string | null;
+  ativo: boolean;
+}
+
+export interface StockBalance {
+  item_id: string;
+  saldo: number;
+  custo_medio: number | null;
+  ultima_movimentacao: string | null;
+}
+
+export interface StockMove {
+  id: string;
+  farm_id: string;
+  item_id: string;
+  data: string;
+  tipo: "entrada" | "saida" | "ajuste";
+  quantidade: number;
+  valor_total: number | null;
+  lot_id: string | null;
+  partner_id: string | null;
+  feeding_id: string | null;
+  health_event_id: string | null;
+  observacao: string | null;
+  created_at: string;
+}
+
+export interface Diet {
+  id: string;
+  farm_id: string;
+  nome: string;
+  tipo: TipoDieta;
+  consumo_kg_cab_dia: number | null;
+  observacao: string | null;
+  ativo: boolean;
+}
+
+export interface DietItem {
+  id: string;
+  farm_id: string;
+  diet_id: string;
+  item_id: string;
+  proporcao_pct: number;
+}
+
+export interface Feeding {
+  id: string;
+  farm_id: string;
+  data: string;
+  lot_id: string;
+  diet_id: string;
+  quantidade_kg: number;
+  n_animais: number | null;
+  observacao: string | null;
+}
+
+export interface Task {
+  id: string;
+  farm_id: string;
+  titulo: string;
+  descricao: string | null;
+  data_prevista: string | null;
+  responsavel_id: string | null;
+  prioridade: "baixa" | "normal" | "alta";
+  status: "a_fazer" | "fazendo" | "feita";
+  lot_id: string | null;
+  paddock_id: string | null;
+  concluida_em: string | null;
+  created_at: string;
+}
+
+export interface Transaction {
+  id: string;
+  farm_id: string;
+  tipo: TipoLanc;
+  categoria: CategoriaLanc;
+  descricao: string;
+  valor: number;
+  data: string;
+  vencimento: string | null;
+  pago: boolean;
+  data_pagamento: string | null;
+  lot_id: string | null;
+  partner_id: string | null;
+  stock_move_id: string | null;
+  observacao: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Ganchos
+// ---------------------------------------------------------------------------
+type Result<T> = PromiseLike<{ data: T | null; error: unknown }>;
+
+/** Consulta presa à fazenda atual. A chave começa pelo nome dado e pelo id da fazenda. */
+export function useFarmQuery<T>(name: string, build: (farmId: string) => Result<T>, extra: unknown[] = [], enabled = true) {
+  const { current } = useFarm();
+  const farmId = current?.id;
+  return useQuery({
+    queryKey: [name, farmId, ...extra],
+    enabled: !!farmId && enabled,
+    queryFn: async () => {
+      const { data, error } = await build(farmId!);
+      if (error) throw error;
+      return data as T;
+    },
+  });
+}
+
+/** Escrita: ao terminar, recarrega todos os dados da fazenda (as telas se cruzam muito). */
+export function useFarmMutation<V, R = unknown>(fn: (vars: V, farmId: string) => Promise<R>, onDone?: (r: R) => void) {
+  const { current } = useFarm();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: V) => fn(vars, current!.id),
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "my-farms" });
+      onDone?.(r);
+    },
+  });
+}
+
+/** Lança o erro do Supabase, se houver; devolve os dados. */
+export async function run<T = unknown>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> {
+  const { data, error } = await q;
+  if (error) throw error;
+  return data as T;
+}
+
+// Listas usadas em vários lugares -------------------------------------------
+export const useLots = (soAtivos = true) =>
+  useFarmQuery<Lot[]>("lots", (f) => {
+    let q = supabase.from("lots").select("*").eq("farm_id", f).order("nome");
+    if (soAtivos) q = q.eq("ativo", true);
+    return q;
+  }, [soAtivos]);
+
+export const useHeadcounts = () =>
+  useFarmQuery<LotHeadcount[]>("lot_headcount", (f) =>
+    supabase.from("lot_headcount").select("lot_id, animais_identificados, cabecas_sem_brinco, cabecas").eq("farm_id", f),
+  );
+
+export const usePaddocks = () =>
+  useFarmQuery<Paddock[]>("paddocks", (f) => supabase.from("paddocks").select("id, farm_id, nome, area_ha, tipo_capim, status").eq("farm_id", f).order("nome"));
+
+export const usePartners = () =>
+  useFarmQuery<Partner[]>("partners", (f) => supabase.from("partners").select("*").eq("farm_id", f).order("nome"));
+
+export const useStockItems = () =>
+  useFarmQuery<StockItem[]>("stock_items", (f) => supabase.from("stock_items").select("*").eq("farm_id", f).order("nome"));
+
+export const useStockBalance = () =>
+  useFarmQuery<StockBalance[]>("stock_balance", (f) =>
+    supabase.from("stock_balance").select("item_id, saldo, custo_medio, ultima_movimentacao").eq("farm_id", f),
+  );
+
+export const useDiets = () =>
+  useFarmQuery<Diet[]>("diets", (f) => supabase.from("diets").select("*").eq("farm_id", f).order("nome"));
+
+export const useDietItems = () =>
+  useFarmQuery<DietItem[]>("diet_items", (f) => supabase.from("diet_items").select("*").eq("farm_id", f));
+
+export const useSettings = () =>
+  useFarmQuery<FarmSettings | null>("farm_settings", (f) =>
+    supabase.from("farm_settings").select("*").eq("farm_id", f).maybeSingle(),
+  );
+
+export const DEFAULT_SETTINGS: Omit<FarmSettings, "farm_id"> = {
+  rendimento_carcaca_pct: 52,
+  peso_ua_kg: 450,
+  preco_arroba: null,
+  dias_alerta_sanidade: 15,
+};
+
+/** Animais ativos (só as colunas que as listas usam). */
+export const useActiveAnimals = () =>
+  useFarmQuery<Pick<Animal, "id" | "brinco" | "nome" | "sexo" | "categoria" | "lot_id" | "raca" | "nascimento">[]>(
+    "animals-ativos",
+    (f) =>
+      supabase
+        .from("animals")
+        .select("id, brinco, nome, sexo, categoria, lot_id, raca, nascimento")
+        .eq("farm_id", f)
+        .eq("status", "ativo")
+        .order("brinco")
+        .limit(5000),
+  );
+
+export interface Member {
+  user_id: string;
+  role: string;
+  full_name: string | null;
+}
+
+export const useMembers = () =>
+  useFarmQuery<Member[]>("members", async (f) => {
+    const { data, error } = await supabase.from("farm_members").select("user_id, role").eq("farm_id", f);
+    if (error) return { data: null, error };
+    const ids = (data ?? []).map((m) => m.user_id as string);
+    const { data: profiles, error: pErr } = await supabase.from("profiles").select("id, full_name").in("id", ids);
+    if (pErr) return { data: null, error: pErr };
+    const nomes = new Map((profiles ?? []).map((p) => [p.id as string, p.full_name as string | null]));
+    return {
+      data: (data ?? []).map((m) => ({ user_id: m.user_id as string, role: m.role as string, full_name: nomes.get(m.user_id as string) ?? null })),
+      error: null,
+    };
+  });
+
+/** Mapa id -> item, para mostrar nomes em listas. */
+export function byId<T extends { id: string }>(rows: T[] | undefined): Map<string, T> {
+  return new Map((rows ?? []).map((r) => [r.id, r]));
+}

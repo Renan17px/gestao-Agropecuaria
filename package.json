@@ -8,7 +8,8 @@
     "build": "tsc -p . && vite build",
     "typecheck": "tsc -p .",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -20,6 +21,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.175.0"
   },
   "dependencies": {

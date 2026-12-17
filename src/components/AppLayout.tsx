@@ -6,12 +6,13 @@ import { useFarm } from "@/farm/FarmProvider";
 import { FarmSelector } from "./FarmSelector";
 import { FullScreenLoader } from "./FullScreenLoader";
 import { Logo } from "./Logo";
-import { NAV_ITEMS } from "./nav";
+import { NAV_GROUPS } from "./nav";
 import { errorMessage } from "@/lib/errors";
+import { canManageMembers } from "@/lib/types";
 
 export function AppLayout() {
   const { user, signOut } = useAuth();
-  const { farms, loading, error } = useFarm();
+  const { farms, current, loading, error } = useFarm();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   if (loading) return <FullScreenLoader />;
@@ -26,43 +27,63 @@ export function AppLayout() {
     );
   if (farms.length === 0) return <Navigate to="/nova-fazenda" replace />;
 
+  const gestor = canManageMembers(current?.role);
+
   const nav = (
-    <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === "/"}
-          onClick={() => setMobileOpen(false)}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-              isActive ? "bg-campo-700 text-white" : "text-campo-100 hover:bg-campo-800"
-            }`
-          }
-        >
-          <Icon className="h-4 w-4" />
-          {label}
-        </NavLink>
-      ))}
+    <nav className="flex flex-1 flex-col gap-5 overflow-y-auto pb-4" aria-label="Menu principal">
+      {NAV_GROUPS.map((g, gi) => {
+        const items = g.items.filter((i) => !i.gestor || gestor);
+        if (items.length === 0) return null;
+        return (
+          <div key={gi}>
+            {g.label && <p className="mb-1.5 px-3 text-xs font-medium text-stone-500">{g.label}</p>}
+            <ul className="flex flex-col gap-0.5">
+              {items.map(({ to, label, icon: Icon, breve }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end={to === "/"}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `group relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition ${
+                        isActive ? "bg-white/[0.07] text-ouro-claro" : "text-stone-300 hover:bg-white/[0.04] hover:text-white"
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-ouro" aria-hidden="true" />}
+                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-ouro" : "text-stone-500 group-hover:text-stone-300"}`} />
+                        <span className="flex-1">{label}</span>
+                        {breve && <span className="text-[0.6875rem] text-stone-500">em breve</span>}
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 
   return (
     <div className="flex min-h-screen">
       {/* Menu lateral (desktop) */}
-      <aside className="hidden w-60 shrink-0 flex-col bg-campo-900 p-4 text-white md:flex">
-        <Logo className="mb-6 px-1" />
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-black px-3 pt-5 text-white md:flex">
+        <Logo className="mb-7 px-2" />
         {nav}
       </aside>
 
       {/* Menu lateral (celular) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-campo-900 p-4 text-white">
-            <div className="mb-6 flex items-center justify-between">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-black px-3 pt-4 text-white">
+            <div className="mb-6 flex items-center justify-between px-2">
               <Logo />
-              <button onClick={() => setMobileOpen(false)} aria-label="Fechar menu" className="rounded p-1 hover:bg-campo-800">
+              <button onClick={() => setMobileOpen(false)} aria-label="Fechar menu" className="rounded p-1 text-stone-400 hover:bg-white/10">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -72,8 +93,8 @@ export function AppLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-200 bg-white/90 px-4 py-2.5 backdrop-blur">
-          <button className="rounded p-1.5 hover:bg-stone-100 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-300/60 bg-cal/90 px-4 py-2.5 backdrop-blur">
+          <button className="rounded p-1.5 hover:bg-stone-900/5 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5" />
           </button>
           <FarmSelector />
@@ -85,7 +106,7 @@ export function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-8">
+        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
           <Outlet />
         </main>
       </div>
