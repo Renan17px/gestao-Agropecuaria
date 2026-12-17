@@ -311,8 +311,10 @@ create policy farm_members_delete on public.farm_members
 
 -- ---------------------------------------------------------------------------
 -- Permissões: nada para anon; funções só para usuários logados.
+-- O Supabase dá ALL (inclusive TRUNCATE, que ignora RLS) por padrão;
+-- tiramos tudo e devolvemos só o necessário.
 -- ---------------------------------------------------------------------------
-revoke all on public.profiles, public.farms, public.farm_members from anon;
+revoke all on public.profiles, public.farms, public.farm_members from anon, authenticated;
 
 grant select, update            on public.profiles     to authenticated;
 grant select, update, delete    on public.farms        to authenticated;
