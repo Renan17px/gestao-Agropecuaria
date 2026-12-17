@@ -26,7 +26,7 @@ export function Lotes() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Lotes"
-        description={total > 0 ? `${total.toLocaleString("pt-BR")} cabeças em ${lots.data?.length ?? 0} lotes ativos.` : "Grupos de animais manejados juntos, no mesmo módulo e com a mesma dieta."}
+        description={total > 0 ? `${total.toLocaleString("pt-BR")} cabeças em ${lots.data?.length ?? 0} lotes ativos.` : "Grupos de animais manejados juntos, no mesmo pasto e com a mesma dieta."}
         actions={<button className="btn-primary" onClick={() => setNovo(true)}><Plus className="h-4 w-4" /> Novo lote</button>}
       />
       <ErrorNote error={lots.error || error} />
@@ -37,7 +37,7 @@ export function Lotes() {
           <EmptyState
             icon={<Layers className="h-9 w-9" />}
             title="Nenhum lote ainda"
-            text="Crie lotes como Recria, Engorda ou Vacas de cria. Depois coloque os animais e o módulo de cada um."
+            text="Crie lotes como Recria, Engorda ou Vacas de cria. Depois coloque os animais e o pasto de cada um."
             action={<button className="btn-primary" onClick={() => setNovo(true)}><Plus className="h-4 w-4" /> Criar o primeiro lote</button>}
           />
         </div>
@@ -83,7 +83,7 @@ export function Lotes() {
                         {l.paddock_desde && <span className="text-stone-400"> · há {Math.max(0, diasEntre(l.paddock_desde, hoje()))} dias</span>}
                       </>
                     ) : (
-                      <span className="text-stone-400">Sem módulo</span>
+                      <span className="text-stone-400">Sem pasto</span>
                     )}
                   </p>
                 </Link>
@@ -171,7 +171,7 @@ export function LoteModal({ open, onClose, lot, onSaved }: { open: boolean; onCl
               {Object.entries(SISTEMA_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label="Módulo"><PaddockSelect value={paddockId} onChange={setPaddockId} /></Field>
+          <Field label="Pasto"><PaddockSelect value={paddockId} onChange={setPaddockId} /></Field>
           <Field label="Dieta / suplemento" hint="Dieta nova entra só com o nome; os ingredientes ficam em Dietas e trato.">
             <DietSelect value={dietId} onChange={setDietId} />
           </Field>

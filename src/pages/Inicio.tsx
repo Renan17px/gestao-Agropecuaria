@@ -206,7 +206,7 @@ export function Inicio() {
                       <span className="numero-sm text-right">{s?.cabecas ?? 0} cab.</span>
                       <span className="hidden text-right text-stone-600 sm:block">{fmtKg(s?.pesoMedio, 0)}</span>
                       <span className={`hidden text-right sm:block ${(s?.gmd ?? 0) < 0 ? "text-red-700" : "text-stone-600"}`}>{s?.gmd !== null && s?.gmd !== undefined ? `${fmtNum(s.gmd, 2)} kg/d` : "—"}</span>
-                      <span className="col-span-2 truncate text-stone-500 sm:col-span-1 sm:text-right">{pad ? `${pad.nome}${l.paddock_desde ? `, ${diasEntre(l.paddock_desde, hoje())} dias` : ""}` : "sem módulo"}</span>
+                      <span className="col-span-2 truncate text-stone-500 sm:col-span-1 sm:text-right">{pad ? `${pad.nome}${l.paddock_desde ? `, ${diasEntre(l.paddock_desde, hoje())} dias` : ""}` : "sem pasto"}</span>
                     </Link>
                   </li>
                 );

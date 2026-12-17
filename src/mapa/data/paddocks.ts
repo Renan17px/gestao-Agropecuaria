@@ -53,7 +53,7 @@ async function listPaddocks(farmId: string): Promise<Paddock[]> {
     .eq("farm_id", farmId)
     .order("nome");
   if (isMissingRelation(error)) {
-    throw new MissingTableError("A tabela de módulos ainda não existe no banco. Aplique a migração 20261217180000_piquetes.sql no Supabase.");
+    throw new MissingTableError("A tabela de pastos ainda não existe no banco. Aplique a migração 20261217180000_piquetes.sql no Supabase.");
   }
   if (error) throw error;
   return (data ?? []).map((p) => ({ ...p, area_ha: Number(p.area_ha) })) as Paddock[];
@@ -152,7 +152,7 @@ export function useDeletePaddock(farmId: string | undefined) {
     mutationFn: async (id: string) => {
       const { error, count } = await supabase.from("paddocks").delete({ count: "exact" }).eq("id", id).eq("farm_id", farmId!);
       if (error) throw error;
-      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar módulos.");
+      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar pastos.");
     },
     onSuccess: () => refreshPaddocks(qc, farmId),
   });
@@ -168,7 +168,7 @@ export function useDeleteExamples(farmId: string | undefined) {
         .eq("farm_id", farmId!)
         .eq("is_exemplo", true);
       if (error) throw error;
-      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar os módulos de exemplo.");
+      if (!count) throw new Error("Só o dono ou o gerente da fazenda pode apagar os pastos de exemplo.");
       return count;
     },
     onSuccess: () => refreshPaddocks(qc, farmId),
