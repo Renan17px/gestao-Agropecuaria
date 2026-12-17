@@ -5,6 +5,7 @@ import { AuthProvider } from "@/auth/AuthProvider";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { FarmProvider } from "@/farm/FarmProvider";
 import { AppLayout } from "@/components/AppLayout";
+import { RouteErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthPage } from "@/pages/AuthPage";
 import { RedefinirSenha } from "@/pages/RedefinirSenha";
 import { NovaFazenda } from "@/pages/NovaFazenda";
@@ -36,47 +37,49 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/entrar" element={<AuthPage mode="entrar" />} />
-            <Route path="/cadastro" element={<AuthPage mode="cadastro" />} />
-            <Route path="/esqueci-senha" element={<AuthPage mode="esqueci" />} />
-            <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+          <RouteErrorBoundary>
+            <Routes>
+              <Route path="/entrar" element={<AuthPage mode="entrar" />} />
+              <Route path="/cadastro" element={<AuthPage mode="cadastro" />} />
+              <Route path="/esqueci-senha" element={<AuthPage mode="esqueci" />} />
+              <Route path="/redefinir-senha" element={<RedefinirSenha />} />
 
-            <Route element={<RequireAuth />}>
-              <Route element={<FarmProviderOutlet />}>
-                <Route path="/nova-fazenda" element={<NovaFazenda />} />
-                {/* Mapa em tela cheia, fora do layout com menu lateral */}
-                <Route
-                  path="/mapa"
-                  element={
-                    <Suspense fallback={<div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />}>
-                      <MapaPage />
-                    </Suspense>
-                  }
-                />
-                <Route element={<AppLayout />}>
-                  <Route index element={<Inicio />} />
-                  <Route path="/rotacao" element={<EmBreve titulo="Rotação" descricao="Qual módulo usar a seguir, por quantos dias e quando voltar." />} />
-                  <Route path="/lotes" element={<Lotes />} />
-                  <Route path="/lotes/:id" element={<LoteFicha />} />
-                  <Route path="/animais" element={<Animais />} />
-                  <Route path="/animais/:id" element={<AnimalFicha />} />
-                  <Route path="/manejo" element={<Manejo />} />
-                  <Route path="/movimentacoes" element={<Movimentacoes />} />
-                  <Route path="/nutricao" element={<Nutricao />} />
-                  <Route path="/estoque" element={<Estoque />} />
-                  <Route path="/tarefas" element={<Tarefas />} />
-                  <Route path="/financeiro" element={<Financeiro />} />
-                  <Route path="/parceiros" element={<Parceiros />} />
-                  <Route path="/relatorios" element={<Relatorios />} />
-                  <Route path="/relatorios/:slug" element={<Relatorios />} />
-                  <Route path="/configuracoes" element={<Configuracoes />} />
+              <Route element={<RequireAuth />}>
+                <Route element={<FarmProviderOutlet />}>
+                  <Route path="/nova-fazenda" element={<NovaFazenda />} />
+                  {/* Mapa em tela cheia, fora do layout com menu lateral */}
+                  <Route
+                    path="/mapa"
+                    element={
+                      <Suspense fallback={<div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />}>
+                        <MapaPage />
+                      </Suspense>
+                    }
+                  />
+                  <Route element={<AppLayout />}>
+                    <Route index element={<Inicio />} />
+                    <Route path="/rotacao" element={<EmBreve titulo="Rotação" descricao="Qual módulo usar a seguir, por quantos dias e quando voltar." />} />
+                    <Route path="/lotes" element={<Lotes />} />
+                    <Route path="/lotes/:id" element={<LoteFicha />} />
+                    <Route path="/animais" element={<Animais />} />
+                    <Route path="/animais/:id" element={<AnimalFicha />} />
+                    <Route path="/manejo" element={<Manejo />} />
+                    <Route path="/movimentacoes" element={<Movimentacoes />} />
+                    <Route path="/nutricao" element={<Nutricao />} />
+                    <Route path="/estoque" element={<Estoque />} />
+                    <Route path="/tarefas" element={<Tarefas />} />
+                    <Route path="/financeiro" element={<Financeiro />} />
+                    <Route path="/parceiros" element={<Parceiros />} />
+                    <Route path="/relatorios" element={<Relatorios />} />
+                    <Route path="/relatorios/:slug" element={<Relatorios />} />
+                    <Route path="/configuracoes" element={<Configuracoes />} />
+                  </Route>
                 </Route>
               </Route>
-            </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </RouteErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>
