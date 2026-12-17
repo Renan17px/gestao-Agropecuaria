@@ -409,11 +409,11 @@ export function MoverLoteModal({ open, onClose, lot }: { open: boolean; onClose:
   }, onClose);
   if (!lot) return null;
   return (
-    <Modal open={open} onClose={onClose} title={`Mudar ${lot.nome} de módulo`}
-      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de módulo</button></>}>
+    <Modal open={open} onClose={onClose} title={`Mudar ${lot.nome} de pasto`}
+      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de pasto</button></>}>
       <div className="space-y-3">
-        <Field label="Módulo de destino" hint="O módulo de onde o lote saiu entra em descanso, se ficar vazio.">
-          <PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Tirar do módulo" />
+        <Field label="Pasto de destino" hint="O pasto de onde o lote saiu entra em descanso, se ficar vazio.">
+          <PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Tirar do pasto" />
         </Field>
         <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
         <ErrorNote error={err} />
