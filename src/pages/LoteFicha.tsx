@@ -24,6 +24,7 @@ export function LoteFicha() {
   const { fin, gestor } = useLotFinance();
   const [aba, setAba] = useState<"animais" | "pesagens" | "sanidade" | "trato">("animais");
   const [modal, setModal] = useState<null | "editar" | "piquete" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida">(null);
+  const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<{ animais: Animal[]; pesagens: Weighing[]; sanidade: HealthEvent[]; trato: Feeding[] }>("lote", async (f) => {
     const [a, w, h, t] = await Promise.all([
@@ -170,11 +171,12 @@ export function LoteFicha() {
 
       {aba === "sanidade" && (
         <Panel flush>
-          <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="num">Animais</th><th>Próxima dose</th></tr>} empty={sanidade.length === 0 && <EmptyState title="Nenhum manejo sanitário no lote" />}>
+          <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="num">Animais</th><th>Próxima dose</th><th className="w-10" /></tr>} empty={sanidade.length === 0 && <EmptyState title="Nenhum manejo sanitário no lote" />}>
             {sanidade.map((h) => (
               <tr key={h.id}>
                 <td>{fmtData(h.data)}</td><td>{SANIDADE_LABEL[h.tipo]}</td><td>{h.produto}</td><td className="num">{h.n_animais}</td>
                 <td>{h.proxima_dose ? `${fmtData(h.proxima_dose)} (${relativo(h.proxima_dose)})` : "—"}</td>
+                <td className="w-10"><button className="text-stone-400 hover:text-stone-800" aria-label="Editar aplicação" onClick={() => setEditSan(h)}><Pencil className="h-4 w-4" /></button></td>
               </tr>
             ))}
           </Table>
@@ -216,6 +218,7 @@ export function LoteFicha() {
       <EntradaAnimaisModal open={modal === "entrada"} onClose={() => setModal(null)} lotId={lot.id} />
       <PesagemModal open={modal === "pesagem"} onClose={() => setModal(null)} lotId={lot.id} />
       <SanidadeModal open={modal === "sanidade"} onClose={() => setModal(null)} lotId={lot.id} />
+      <SanidadeModal open={!!editSan} onClose={() => setEditSan(null)} evento={editSan} />
       <TratoModal open={modal === "trato"} onClose={() => setModal(null)} lotId={lot.id} />
       <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} lotSemBrinco={lot} />
     </div>

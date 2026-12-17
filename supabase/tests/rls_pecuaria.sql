@@ -103,6 +103,18 @@ insert into public.health_events (farm_id, lot_id, tipo, produto, n_animais, ite
 values (pg_temp.id('A'), pg_temp.id('L1'), 'vacina', 'Aftosa', 3, pg_temp.id('VAC'), 3, current_date + 180);
 select pg_temp.expect((select saldo from public.stock_balance where item_id = pg_temp.id('VAC')) = 47, 'sanidade baixa as doses do estoque');
 
+-- Estoque nunca fica negativo.
+select pg_temp.expect_error($$insert into public.stock_moves (farm_id, item_id, tipo, quantidade) values (pg_temp.id('A'), pg_temp.id('VAC'), 'saida', 48)$$, 'saída maior que o saldo');
+select pg_temp.expect_error($$insert into public.stock_moves (farm_id, item_id, tipo, quantidade) values (pg_temp.id('A'), pg_temp.id('VAC'), 'ajuste', -48)$$, 'ajuste que deixa negativo');
+select pg_temp.expect_error($$insert into public.health_events (farm_id, lot_id, tipo, produto, n_animais, item_id, quantidade_usada) values (pg_temp.id('A'), pg_temp.id('L1'), 'vacina', 'Aftosa', 60, pg_temp.id('VAC'), 60)$$, 'sanidade usa mais do que tem');
+select pg_temp.expect_error($$insert into public.feedings (farm_id, lot_id, diet_id, quantidade_kg) values (pg_temp.id('A'), pg_temp.id('L1'), pg_temp.id('D1'), 5000)$$, 'trato maior que o estoque');
+select pg_temp.expect_error($$delete from public.stock_moves where item_id = pg_temp.id('VAC') and tipo = 'entrada'$$, 'apagar entrada já consumida');
+update public.health_events set quantidade_usada = 50 where item_id = pg_temp.id('VAC');
+select pg_temp.expect((select saldo from public.stock_balance where item_id = pg_temp.id('VAC')) = 0, 'editar aplicação pode usar o saldo todo');
+select pg_temp.expect_error($$update public.health_events set quantidade_usada = 51 where item_id = pg_temp.id('VAC')$$, 'editar aplicação além do saldo');
+update public.health_events set quantidade_usada = 3 where item_id = pg_temp.id('VAC');
+select pg_temp.expect((select saldo from public.stock_balance where item_id = pg_temp.id('VAC')) = 47, 'saldo volta depois de corrigir a aplicação');
+
 -- Operações
 select public.move_lot(pg_temp.id('L1'), pg_temp.id('P2'));
 select pg_temp.expect((select paddock_id from public.lots where id = pg_temp.id('L1')) = pg_temp.id('P2'), 'lote foi para o Piquete 2');

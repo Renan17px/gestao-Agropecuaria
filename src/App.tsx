@@ -69,6 +69,7 @@ export default function App() {
                   <Route path="/financeiro" element={<Financeiro />} />
                   <Route path="/parceiros" element={<Parceiros />} />
                   <Route path="/relatorios" element={<Relatorios />} />
+                  <Route path="/relatorios/:slug" element={<Relatorios />} />
                   <Route path="/configuracoes" element={<Configuracoes />} />
                 </Route>
               </Route>
