@@ -5,12 +5,12 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Logo } from "@/components/Logo";
 import { errorMessage } from "@/lib/errors";
 
-type Mode = "entrar" | "cadastro" | "esqueci";
+// Não há cadastro público: as contas são criadas pelo administrador.
+type Mode = "entrar" | "esqueci";
 
 export function AuthPage({ mode }: { mode: Mode }) {
   const { user } = useAuth();
   const location = useLocation();
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,18 +29,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
       if (mode === "entrar") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-      } else if (mode === "cadastro") {
-        if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: name.trim() },
-            emailRedirectTo: `${window.location.origin}/`,
-          },
-        });
-        if (error) throw error;
-        if (!data.session) setInfo("Conta criada. Enviamos um link de confirmação para o seu e-mail.");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/redefinir-senha`,
@@ -55,7 +43,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     }
   }
 
-  const title = { entrar: "Entrar", cadastro: "Criar conta", esqueci: "Recuperar senha" }[mode];
+  const title = { entrar: "Entrar", esqueci: "Recuperar senha" }[mode];
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-black p-4">
@@ -65,13 +53,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
         </Link>
         <form onSubmit={onSubmit} className="card space-y-4">
           <h1 className="text-xl font-semibold">{title}</h1>
-
-          {mode === "cadastro" && (
-            <div>
-              <label className="label" htmlFor="name">Seu nome</label>
-              <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-            </div>
-          )}
 
           <div>
             <label className="label" htmlFor="email">E-mail</label>
@@ -87,8 +68,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 className="input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === "entrar" ? "current-password" : "new-password"}
-                minLength={mode === "cadastro" ? 8 : undefined}
+                autoComplete="current-password"
                 required
               />
             </div>
@@ -102,14 +82,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
           </button>
 
           <div className="flex flex-col gap-1 text-center text-sm">
-            {mode === "entrar" && (
+            {mode === "entrar" ? (
               <>
-                <Link to="/cadastro" className="text-campo-700 hover:underline">Não tem conta? Criar conta</Link>
                 <Link to="/esqueci-senha" className="text-stone-500 hover:underline">Esqueci a senha</Link>
+                <p className="mt-2 text-stone-400">Ainda não tem acesso? Peça ao administrador.</p>
               </>
-            )}
-            {mode !== "entrar" && (
-              <Link to="/entrar" className="text-campo-700 hover:underline">Já tenho conta. Entrar</Link>
+            ) : (
+              <Link to="/entrar" className="text-campo-700 hover:underline">Voltar para entrar</Link>
             )}
           </div>
         </form>

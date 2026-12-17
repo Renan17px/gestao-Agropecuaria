@@ -41,7 +41,6 @@ export default function App() {
           <RouteErrorBoundary>
             <Routes>
               <Route path="/entrar" element={<AuthPage mode="entrar" />} />
-              <Route path="/cadastro" element={<AuthPage mode="cadastro" />} />
               <Route path="/esqueci-senha" element={<AuthPage mode="esqueci" />} />
               <Route path="/redefinir-senha" element={<RedefinirSenha />} />
 
