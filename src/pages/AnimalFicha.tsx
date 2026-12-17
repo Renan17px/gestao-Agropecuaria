@@ -18,6 +18,7 @@ import {
   gmdRecente,
   normalizarPesagens,
   projecaoAbate,
+  ehEquino,
 } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
 import { AnimalEditModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
@@ -96,7 +97,8 @@ export function AnimalFicha() {
   const ultima = pontos.at(-1) ?? null;
   const gmd = gmdRecente(pontos, 3);
   const periodos = gmdPorPeriodo(pontos);
-  const proj = projecaoAbate(ultima, gmd, lot?.peso_alvo_kg ?? null);
+  const equino = ehEquino(a.categoria);
+  const proj = equino ? null : projecaoAbate(ultima, gmd, lot?.peso_alvo_kg ?? null);
   const ativo = a.status === "ativo";
   const lotMap = byId(lots.data);
   const padMap = byId(paddocks.data);
@@ -134,12 +136,12 @@ export function AnimalFicha() {
 
       <Panel className="mb-5">
         <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-          <Stat label="Último peso" value={fmtKg(ultima?.peso, 0)} sub={ultima ? `${fmtData(ultima.data)} · ${fmtNum(arrobas(ultima.peso, cfg.rendimento_carcaca_pct), 1)} @` : "sem pesagem"} />
+          <Stat label="Último peso" value={fmtKg(ultima?.peso, 0)} sub={ultima ? (equino ? fmtData(ultima.data) : `${fmtData(ultima.data)} · ${fmtNum(arrobas(ultima.peso, cfg.rendimento_carcaca_pct), 1)} @`) : "sem pesagem"} />
           <Stat label="GMD recente" value={gmd !== null ? `${fmtNum(gmd, 3)} kg` : "—"} sub={gmd !== null ? "por dia, últimas pesagens" : "precisa de 2 pesagens"} tone={gmd !== null && gmd < 0 ? "perigo" : "pasto"} />
           <Stat label="Idade" value={idade(a.nascimento)} sub={a.nascimento ? `nasceu em ${fmtData(a.nascimento)}` : "nascimento não informado"} />
           <Stat
             label={lot ? `Lote ${lot.nome}` : "Lote"}
-            value={proj ? fmtData(proj.data) : lot ? (lot.peso_alvo_kg ? "—" : "sem alvo") : "sem lote"}
+            value={proj ? fmtData(proj.data) : lot ? (equino ? lot.nome : lot.peso_alvo_kg ? "—" : "sem alvo") : "sem lote"}
             sub={proj ? (proj.dias === 0 ? "já atingiu o peso-alvo" : `abate previsto (alvo ${fmtKg(lot?.peso_alvo_kg, 0)})`) : undefined}
             tone={proj ? "ouro" : undefined}
           />
@@ -152,10 +154,10 @@ export function AnimalFicha() {
               {fmtBRL(a.valor_compra)}
               {(() => {
                 const arr = arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct);
-                return a.valor_compra && arr ? <span className="text-stone-500"> · {fmtBRL(a.valor_compra / arr)}/@</span> : null;
+                return a.valor_compra && arr && !equino ? <span className="text-stone-500"> · {fmtBRL(a.valor_compra / arr)}/@</span> : null;
               })()}
             </dd>
-            {a.valor_compra && a.peso_entrada_kg ? <dd className="text-xs text-stone-500">{fmtNum(arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct), 1)} @ na entrada ({fmtKg(a.peso_entrada_kg, 0)})</dd> : null}
+            {a.valor_compra && a.peso_entrada_kg && !equino ? <dd className="text-xs text-stone-500">{fmtNum(arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct), 1)} @ na entrada ({fmtKg(a.peso_entrada_kg, 0)})</dd> : null}
           </div>
           <div><dt className="text-stone-500">Pasto</dt><dd>{a.paddock_id ? padMap.get(a.paddock_id)?.nome ?? "—" : "fora de Pasto"}</dd></div>
           <div><dt className="text-stone-500">Mãe</dt><dd>{mae ? <Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to={`/animais/${mae.id}`}>{mae.brinco}</Link> : "—"}</dd></div>

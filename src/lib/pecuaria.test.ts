@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   arrobas,
+  categoriaDoSexo,
   categoriaSugerida,
   custoKgDieta,
   expandirBrincos,
@@ -134,5 +135,20 @@ describe("cadastro", () => {
     expect(parseNum("12.5")).toBe(12.5);
     expect(parseNum("")).toBeNull();
     expect(parseNum("abc")).toBeNull();
+  });
+});
+
+describe("categoriaDoSexo", () => {
+  it("mantém a categoria quando o sexo já combina", () => {
+    expect(categoriaDoSexo("vaca", "F")).toBe("vaca");
+    expect(categoriaDoSexo("cavalo", "M")).toBe("cavalo");
+  });
+  it("troca cavalo por égua e vice-versa", () => {
+    expect(categoriaDoSexo("cavalo", "F")).toBe("egua");
+    expect(categoriaDoSexo("egua", "M")).toBe("cavalo");
+  });
+  it("bovino segue a idade, ou o padrão sem nascimento", () => {
+    expect(categoriaDoSexo("boi", "F", "2025-06-01")).not.toBe("boi");
+    expect(categoriaDoSexo("garrote", "F")).toBe("novilha");
   });
 });

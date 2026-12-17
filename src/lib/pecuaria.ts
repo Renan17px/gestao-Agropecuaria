@@ -5,7 +5,7 @@ import { addDays, diasEntre, hoje } from "./format";
 // ---------------------------------------------------------------------------
 // Rótulos
 // ---------------------------------------------------------------------------
-export const CATEGORIAS = ["bezerro", "bezerra", "garrote", "novilha", "boi", "vaca", "touro"] as const;
+export const CATEGORIAS = ["bezerro", "bezerra", "garrote", "novilha", "boi", "vaca", "touro", "cavalo", "egua"] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 export const CATEGORIA_LABEL: Record<Categoria, string> = {
   bezerro: "Bezerro",
@@ -15,6 +15,8 @@ export const CATEGORIA_LABEL: Record<Categoria, string> = {
   boi: "Boi",
   vaca: "Vaca",
   touro: "Touro",
+  cavalo: "Cavalo",
+  egua: "Égua",
 };
 export const CATEGORIA_SEXO: Record<Categoria, Sexo> = {
   bezerro: "M",
@@ -24,7 +26,20 @@ export const CATEGORIA_SEXO: Record<Categoria, Sexo> = {
   boi: "M",
   vaca: "F",
   touro: "M",
+  cavalo: "M",
+  egua: "F",
 };
+
+/** Cavalos e éguas: cadastrados como os outros animais, mas sem arroba nem projeção de abate. */
+export const EQUINOS: ReadonlySet<Categoria> = new Set<Categoria>(["cavalo", "egua"]);
+export const ehEquino = (c: Categoria) => EQUINOS.has(c);
+
+/** Categoria que combina com o sexo, mantendo a espécie (bovino ou equino). */
+export function categoriaDoSexo(atual: Categoria, sexo: Sexo, nascimento: string | null = null): Categoria {
+  if (CATEGORIA_SEXO[atual] === sexo) return atual;
+  if (EQUINOS.has(atual)) return sexo === "M" ? "cavalo" : "egua";
+  return categoriaSugerida(sexo, nascimento) ?? (sexo === "M" ? "garrote" : "novilha");
+}
 
 export type Sexo = "M" | "F";
 export const SEXO_LABEL: Record<Sexo, string> = { M: "Macho", F: "Fêmea" };

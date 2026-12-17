@@ -12,7 +12,9 @@ import {
   CATEGORIA_SEXO,
   RACAS,
   SEXO_LABEL,
+  categoriaDoSexo,
   categoriaSugerida,
+  ehEquino,
   expandirBrincos,
   type Categoria,
   type Sexo,
@@ -64,13 +66,14 @@ export function EntradaAnimaisModal({ open, onClose, lotId: lotInicial }: { open
     }
   }, [open, lotInicial]);
 
-  // Categoria acompanha sexo e idade.
-  useEffect(() => {
-    const sug = categoriaSugerida(sexo, nascimento || null);
+  // Categoria e sexo andam juntos; o nascimento sugere a categoria do bovino.
+  const mudarSexo = (s: Sexo) => { setSexo(s); setCategoria(categoriaDoSexo(categoria, s, nascimento || null)); };
+  const mudarNascimento = (d: string) => {
+    setNascimento(d);
+    const sug = ehEquino(categoria) ? null : categoriaSugerida(sexo, d || null);
     if (sug) setCategoria(sug);
-    else if (CATEGORIA_SEXO[categoria] !== sexo) setCategoria(sexo === "M" ? "garrote" : "novilha");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sexo, nascimento]);
+  };
+  const mudarCategoria = (c: Categoria) => { setCategoria(c); setSexo(CATEGORIA_SEXO[c]); };
 
   const lista = useMemo(() => expandirBrincos(brincos), [brincos]);
   const n = modo === "brinco" ? lista.brincos.length : Math.max(0, Math.trunc(parseNum(qtd) ?? 0));
@@ -194,18 +197,16 @@ export function EntradaAnimaisModal({ open, onClose, lotId: lotInicial }: { open
         {modo === "brinco" && (
           <Grid cols={3}>
             <Field label="Sexo">
-              <select className="input" value={sexo} onChange={(e) => setSexo(e.target.value as Sexo)}>
+              <select className="input" value={sexo} onChange={(e) => mudarSexo(e.target.value as Sexo)}>
                 <option value="M">Macho</option>
                 <option value="F">Fêmea</option>
               </select>
             </Field>
             <Field label="Nascimento" hint="Opcional. Sugere a categoria.">
-              <input type="date" className="input" value={nascimento} onChange={(e) => setNascimento(e.target.value)} max={data} />
+              <input type="date" className="input" value={nascimento} onChange={(e) => mudarNascimento(e.target.value)} max={data} />
             </Field>
             <Field label="Categoria">
-              <select className="input" value={categoria} onChange={(e) => setCategoria(e.target.value as Categoria)}>
-                {CATEGORIAS.filter((c) => CATEGORIA_SEXO[c] === sexo).map((c) => <option key={c} value={c}>{CATEGORIA_LABEL[c]}</option>)}
-              </select>
+              <CategoriaSelect value={categoria} onChange={mudarCategoria} />
             </Field>
             <Field label="Raça">
               <RacaInput value={raca} onChange={setRaca} />
@@ -328,15 +329,13 @@ export function AnimalEditModal({ open, onClose, animal }: { open: boolean; onCl
           <Field label="Nome (opcional)"><input className="input" value={f.nome} onChange={(e) => set("nome", e.target.value)} /></Field>
           <Field label="Raça"><RacaInput value={f.raca} onChange={(v) => set("raca", v)} /></Field>
           <Field label="Sexo">
-            <select className="input" value={f.sexo} onChange={(e) => { const s = e.target.value as Sexo; setF((x) => ({ ...x, sexo: s, categoria: CATEGORIA_SEXO[x.categoria] === s ? x.categoria : s === "M" ? "garrote" : "novilha" })); }}>
+            <select className="input" value={f.sexo} onChange={(e) => { const s = e.target.value as Sexo; setF((x) => ({ ...x, sexo: s, categoria: categoriaDoSexo(x.categoria, s, x.nascimento || null) })); }}>
               <option value="M">{SEXO_LABEL.M}</option>
               <option value="F">{SEXO_LABEL.F}</option>
             </select>
           </Field>
           <Field label="Categoria">
-            <select className="input" value={f.categoria} onChange={(e) => set("categoria", e.target.value as Categoria)}>
-              {CATEGORIAS.filter((c) => CATEGORIA_SEXO[c] === f.sexo).map((c) => <option key={c} value={c}>{CATEGORIA_LABEL[c]}</option>)}
-            </select>
+            <CategoriaSelect value={f.categoria} onChange={(c) => setF((x) => ({ ...x, categoria: c, sexo: CATEGORIA_SEXO[c] }))} />
           </Field>
           <Field label="Nascimento"><input type="date" className="input" value={f.nascimento} onChange={(e) => set("nascimento", e.target.value)} /></Field>
           <Field label="Pelagem"><input className="input" value={f.pelagem} onChange={(e) => set("pelagem", e.target.value)} placeholder="Branca" /></Field>
@@ -646,5 +645,18 @@ export function SaidaModal({
         <ErrorNote error={err} />
       </div>
     </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Categoria: todas as opções; escolher a categoria acerta o sexo.
+// ---------------------------------------------------------------------------
+function CategoriaSelect({ value, onChange }: { value: Categoria; onChange: (c: Categoria) => void }) {
+  const op = (c: Categoria) => <option key={c} value={c}>{CATEGORIA_LABEL[c]}</option>;
+  return (
+    <select className="input" value={value} onChange={(e) => onChange(e.target.value as Categoria)}>
+      <optgroup label="Bovinos">{CATEGORIAS.filter((c) => !ehEquino(c)).map(op)}</optgroup>
+      <optgroup label="Equinos">{CATEGORIAS.filter(ehEquino).map(op)}</optgroup>
+    </select>
   );
 }
