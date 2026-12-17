@@ -1,0 +1,53 @@
+-- =============================================================================
+-- MIGRAÇÃO-MODELO (toda comentada; não executa nada)
+-- =============================================================================
+-- Copie este arquivo para cada tabela nova do app (piquetes, lotes, animais,
+-- pesagens, lançamentos...). Toda tabela de dado da fazenda TEM coluna farm_id
+-- e as quatro políticas abaixo, usando is_farm_member / has_farm_role.
+--
+-- Troque "exemplo" pelo nome da tabela e ajuste as colunas.
+-- Decida quem pode apagar: o padrão aqui é dono e gerente.
+-- =============================================================================
+
+-- create table public.exemplo (
+--   id          uuid primary key default gen_random_uuid(),
+--   farm_id     uuid not null references public.farms (id) on delete cascade,
+--   -- ... colunas da tabela ...
+--   created_by  uuid references auth.users (id) on delete set null default auth.uid(),
+--   created_at  timestamptz not null default now(),
+--   updated_at  timestamptz not null default now()
+-- );
+--
+-- create index exemplo_farm_id_idx on public.exemplo (farm_id);
+--
+-- create trigger exemplo_set_updated_at
+--   before update on public.exemplo
+--   for each row execute function public.set_updated_at();
+--
+-- alter table public.exemplo enable row level security;
+--
+-- create policy exemplo_select on public.exemplo
+--   for select to authenticated
+--   using (public.is_farm_member(farm_id));
+--
+-- create policy exemplo_insert on public.exemplo
+--   for insert to authenticated
+--   with check (public.is_farm_member(farm_id));
+--
+-- -- O with check impede mover a linha para uma fazenda de que o usuário não é membro.
+-- create policy exemplo_update on public.exemplo
+--   for update to authenticated
+--   using (public.is_farm_member(farm_id))
+--   with check (public.is_farm_member(farm_id));
+--
+-- create policy exemplo_delete on public.exemplo
+--   for delete to authenticated
+--   using (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[]));
+--
+-- revoke all on public.exemplo from anon;
+-- grant select, insert, update, delete on public.exemplo to authenticated;
+--
+-- Se a tabela referencia outra tabela da fazenda (ex.: animal -> lote), garanta
+-- que as duas são da mesma fazenda, com FK composta:
+--   alter table public.lotes add unique (id, farm_id);
+--   ... foreign key (lote_id, farm_id) references public.lotes (id, farm_id)
