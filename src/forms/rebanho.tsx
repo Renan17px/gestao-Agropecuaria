@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
-import { run, useActiveAnimals, useFarmMutation, useLots, useSettings, DEFAULT_SETTINGS, type Animal, type Lot } from "@/lib/db";
+import { run, useActiveAnimals, useFarmMutation, useHeadcounts, useLots, usePaddocks, useSettings, DEFAULT_SETTINGS, type Animal, type Lot } from "@/lib/db";
 import { fmtBRL, fmtInt, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
 import {
   arrobas,
@@ -390,6 +390,91 @@ export function MoverAnimaisModal({ open, onClose, ids, onDone }: { open: boolea
       <div className="space-y-3">
         <Field label="Lote de destino"><LotSelect value={lotId} onChange={setLotId} vazio="Tirar do lote" /></Field>
         <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
+        <ErrorNote error={err} />
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Mudar animais de módulo
+// O módulo acompanha o lote: o animal passa para um lote que já está no
+// módulo de destino, ou para um lote novo criado ali na hora.
+// ---------------------------------------------------------------------------
+export function MoverModuloModal({ open, onClose, ids, rotulo, onDone }: { open: boolean; onClose: () => void; ids: string[]; rotulo?: string; onDone?: () => void }) {
+  const lots = useLots();
+  const paddocks = usePaddocks();
+  const heads = useHeadcounts();
+  const [paddockId, setPaddockId] = useState("");
+  const [destino, setDestino] = useState<string>(""); // id do lote ou "novo"
+  const [nomeNovo, setNomeNovo] = useState("");
+  const [data, setData] = useState(hoje());
+  const [err, setErr] = useState<unknown>(null);
+
+  useEffect(() => { if (open) { setErr(null); setPaddockId(""); setDestino(""); setNomeNovo(""); setData(hoje()); } }, [open]);
+
+  const modulo = paddocks.data?.find((p) => p.id === paddockId);
+  const lotesAli = useMemo(() => (lots.data ?? []).filter((l) => l.ativo && paddockId && l.paddock_id === paddockId), [lots.data, paddockId]);
+
+  // Ao trocar de módulo: com um lote só, já escolhe ele; sem lote, sugere criar.
+  useEffect(() => {
+    if (!paddockId) return;
+    setDestino(lotesAli.length === 1 ? lotesAli[0].id : lotesAli.length === 0 ? "novo" : "");
+    setNomeNovo(modulo ? `Lote ${modulo.nome}` : "");
+  }, [paddockId, lotesAli, modulo]);
+
+  const salvar = useFarmMutation(async (_: void, farmId) => {
+    if (!paddockId) throw new Error("Escolha o módulo de destino.");
+    let lotId = destino;
+    if (!lotId) throw new Error("Escolha em qual lote do módulo os animais vão ficar.");
+    if (lotId === "novo") {
+      if (!nomeNovo.trim()) throw new Error("Dê um nome para o lote novo.");
+      const r = await run<{ id: string }>(
+        supabase.from("lots").insert({ farm_id: farmId, nome: nomeNovo.trim(), data_inicio: data, paddock_id: paddockId, paddock_desde: data }).select("id").single(),
+      );
+      lotId = r.id;
+    }
+    await run(supabase.rpc("move_animals", { p_animal_ids: ids, p_lot_id: lotId, p_data: data }));
+  }, () => { onDone?.(); onClose(); });
+
+  const titulo = rotulo ? `Mudar ${rotulo} de módulo` : `Mudar ${ids.length} ${ids.length === 1 ? "animal" : "animais"} de módulo`;
+  const cab = (id: string) => heads.data?.find((h) => h.lot_id === id)?.cabecas ?? 0;
+
+  return (
+    <Modal open={open} onClose={onClose} title={titulo}
+      footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Mudar de módulo</button></>}>
+      <div className="space-y-4">
+        <Grid>
+          <Field label="Módulo de destino"><PaddockSelect value={paddockId} onChange={setPaddockId} vazio="Escolha o módulo" /></Field>
+          <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
+        </Grid>
+
+        {paddockId && (
+          <fieldset>
+            <legend className="label">Fica em qual lote do módulo</legend>
+            <div className="divide-y divide-stone-200 overflow-hidden rounded-lg border border-stone-200">
+              {lotesAli.map((l) => (
+                <label key={l.id} className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === l.id ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
+                  <input type="radio" name="destino-modulo" className="h-4 w-4 accent-[#1d2b15]" checked={destino === l.id} onChange={() => setDestino(l.id)} />
+                  <span className="flex-1 font-medium">{l.nome}</span>
+                  <span className="text-xs text-stone-500">{fmtInt(cab(l.id))} cab.</span>
+                </label>
+              ))}
+              <label className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm ${destino === "novo" ? "bg-stone-50" : "hover:bg-stone-50/60"}`}>
+                <input type="radio" name="destino-modulo" className="h-4 w-4 accent-[#1d2b15]" checked={destino === "novo"} onChange={() => setDestino("novo")} />
+                <span className="shrink-0">Lote novo</span>
+                {destino === "novo" && (
+                  <input className="input h-8 min-w-0 flex-1 py-1" value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} aria-label="Nome do lote novo" />
+                )}
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-stone-500">
+              {lotesAli.length
+                ? "O módulo acompanha o lote. Os animais entram no lote escolhido e ficam onde ele estiver."
+                : "Ainda não tem lote nesse módulo. Os animais formam um lote novo, já colocado lá."}
+            </p>
+          </fieldset>
+        )}
         <ErrorNote error={err} />
       </div>
     </Modal>
