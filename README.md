@@ -3,7 +3,8 @@
 Plataforma web para o pecuarista de corte: rebanho + vigor dos piquetes por satélite (Sentinel-2),
 traduzido em decisão de pasto.
 
-Stack: React + TypeScript + Tailwind (Vite), Supabase (Auth, Postgres com RLS), hospedagem na Vercel.
+Stack: React + TypeScript + Tailwind (Vite), MapLibre GL, Supabase (Auth, Postgres com RLS e PostGIS),
+hospedagem no Cloudflare Workers.
 
 ## Rodar local
 
@@ -21,15 +22,17 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
   funções `is_farm_member` / `has_farm_role`, `create_farm`, `add_farm_member_by_email` e o RLS.
 - `..._modelo_tabela_por_fazenda.sql`: modelo comentado para toda tabela nova (coluna `farm_id`
   + as quatro políticas). Copie ao criar piquetes, lotes, animais etc.
-- `..._piquetes.sql` (PostGIS): piquetes com geometria e área calculada.
+- `..._piquetes.sql`: PostGIS (schema `extensions`), tabela `paddocks` (polígono EPSG 4326, área em ha
+  calculada pelo banco, tipo de capim, situação), visão `paddocks_geo` (geometria em GeoJSON) e a função
+  `save_paddock`. O banco recusa contorno que se cruza e área menor que 1 ha.
 - `20261217200000_gestao_pecuaria.sql`: gestão da pecuária. Parâmetros da fazenda, parceiros,
   lotes, animais, movimentações, pesagens, sanidade, reprodução, estoque, dietas, trato,
   tarefas e lançamentos financeiros. Inclui gatilhos que baixam o estoque no trato e na
   sanidade, funções `move_lot`, `move_animals`, `register_exit`, `adjust_lot_headcount` e as
   visões `stock_balance`, `lot_headcount`, `lot_overview`, `animal_last_weight`. Depende dos piquetes.
 
-Testes de RLS (rodam numa transação e desfazem tudo):
-`psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql` e `-f supabase/tests/rls_pecuaria.sql`.
+Testes de RLS (rodam numa transação e desfazem tudo; o de piquetes precisa do PostGIS):
+`psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql`.
 Testes das contas (GMD, projeção, lotação): `npm test`.
 
 ### Regras de acesso
@@ -41,6 +44,26 @@ Testes das contas (GMD, projeção, lotação): `npm test`.
 - Só o dono apaga a fazenda; dono e gerente editam os dados dela.
 - No rebanho, qualquer membro lança e edita (pesagem, sanidade, trato, tarefas); apagar é só de dono e gerente.
 - O financeiro (lançamentos e valores) é só de dono e gerente; o vaqueiro não vê.
+
+## Mapa e piquetes (`/mapa`)
+
+Tela cheia com MapLibre GL: lista de piquetes à esquerda, detalhe à direita, camadas no canto e a linha do
+tempo das imagens embaixo. O código fica em `src/mapa/`.
+
+- **Vigor (NDVI):** as telas só conhecem a interface `PaddockVigorSource` (`src/mapa/vigor/`). Hoje a
+  implementação é a `MockVigorSource`, com dados simulados e determinísticos (passagem a cada 5 dias,
+  nuvens e sazonalidade). A etapa do Sentinel-2 troca a instância em `src/mapa/vigor/index.ts` por uma
+  leitura da tabela `paddock_ndvi`, sem mexer nas telas.
+- **Lote no piquete:** vem da visão `lot_overview` (parte de rebanho). Sem ela, todos aparecem "em descanso".
+- **Fundo do mapa:** configurável por variável de ambiente, sem chave no código (veja `.env.example`):
+  `VITE_MAP_STYLE_URL` (padrão: OpenFreeMap Positron), `VITE_SATELLITE_TILES_URL` e
+  `VITE_SATELLITE_ATTRIBUTION` (padrão: Sentinel-2 cloudless 2020, da EOX). Se o provedor não responder,
+  o mapa segue com fundo liso.
+- **Licença dos mapas:** confira os termos de uso de cada provedor antes de produção. O Sentinel-2
+  cloudless da EOX tem licença própria por ano de mosaico (alguns anos não permitem uso comercial), e
+  serviços gratuitos de tiles costumam limitar volume. Para produção, prefira um provedor contratado
+  (com chave em variável de ambiente) ou tiles hospedados por vocês.
+- **Importar:** KML (Google Earth) e GeoJSON, até 5 MB. KMZ ainda não.
 
 ## Deploy (Cloudflare Workers)
 
