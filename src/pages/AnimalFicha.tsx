@@ -142,7 +142,17 @@ export function AnimalFicha() {
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-stone-100 pt-4 text-sm sm:grid-cols-4">
           <div><dt className="text-stone-500">Entrada</dt><dd>{fmtData(a.data_entrada)} · {a.origem === "nascido" ? "nascimento" : a.origem === "comprado" ? "compra" : "outra"}</dd></div>
-          <div><dt className="text-stone-500">Valor de compra</dt><dd>{fmtBRL(a.valor_compra)}</dd></div>
+          <div>
+            <dt className="text-stone-500">Valor de compra</dt>
+            <dd>
+              {fmtBRL(a.valor_compra)}
+              {(() => {
+                const arr = arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct);
+                return a.valor_compra && arr ? <span className="text-stone-500"> · {fmtBRL(a.valor_compra / arr)}/@</span> : null;
+              })()}
+            </dd>
+            {a.valor_compra && a.peso_entrada_kg ? <dd className="text-xs text-stone-500">{fmtNum(arrobas(a.peso_entrada_kg, cfg.rendimento_carcaca_pct), 1)} @ na entrada ({fmtKg(a.peso_entrada_kg, 0)})</dd> : null}
+          </div>
           <div><dt className="text-stone-500">Mãe</dt><dd>{mae ? <Link className="underline decoration-stone-300 underline-offset-2 hover:decoration-stone-700" to={`/animais/${mae.id}`}>{mae.brinco}</Link> : "—"}</dd></div>
           <div><dt className="text-stone-500">Pai / sêmen</dt><dd>{a.pai ?? "—"}</dd></div>
         </dl>
