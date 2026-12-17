@@ -71,7 +71,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen">
       {/* Menu lateral (desktop) */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-black px-3 pt-5 text-white md:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-black px-3 pt-5 text-white md:flex print:hidden">
         <Logo className="mb-7 px-2" />
         {nav}
       </aside>
@@ -93,7 +93,7 @@ export function AppLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-300/60 bg-cal/90 px-4 py-2.5 backdrop-blur">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-300/60 bg-cal/90 px-4 py-2.5 backdrop-blur print:hidden">
           <button className="rounded p-1.5 hover:bg-stone-900/5 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5" />
           </button>
