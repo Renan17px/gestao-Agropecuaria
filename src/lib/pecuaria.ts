@@ -223,7 +223,7 @@ export function pesoEstimado(ultima: PontoPeso | null, gmd: number | null, ref =
 // ---------------------------------------------------------------------------
 // Arroba e unidade animal
 // ---------------------------------------------------------------------------
-/** Arrobas de carcaça: peso vivo x rendimento / 15. */
+/** Arrobas: peso vivo x rendimento / 15. Com 50% (padrão), dá peso vivo / 30. */
 export function arrobas(pesoVivoKg: number | null, rendimentoPct: number): number | null {
   if (pesoVivoKg === null || !Number.isFinite(pesoVivoKg) || pesoVivoKg <= 0 || rendimentoPct <= 0) return null;
   return (pesoVivoKg * rendimentoPct) / 100 / 15;

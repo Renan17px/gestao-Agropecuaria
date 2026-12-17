@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
-import { run, useActiveAnimals, useFarmMutation, useLots, type Animal, type Lot } from "@/lib/db";
-import { fmtBRL, hoje, parseNum } from "@/lib/format";
+import { run, useActiveAnimals, useFarmMutation, useLots, useSettings, DEFAULT_SETTINGS, type Animal, type Lot } from "@/lib/db";
+import { fmtBRL, fmtInt, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
 import {
+  arrobas,
   CATEGORIAS,
   CATEGORIA_LABEL,
   CATEGORIA_SEXO,
@@ -50,8 +51,10 @@ export function EntradaAnimaisModal({ open, onClose, lotId: lotInicial }: { open
   const [nascimento, setNascimento] = useState("");
   const [peso, setPeso] = useState("");
   const [valor, setValor] = useState("");
+  const [valorPor, setValorPor] = useState<"total" | "arroba">("total");
   const [partnerId, setPartnerId] = useState("");
   const [lancar, setLancar] = useState(gestor);
+  const cfg = useSettings().data ?? DEFAULT_SETTINGS;
   const [err, setErr] = useState<unknown>(null);
 
   useEffect(() => {
@@ -71,8 +74,12 @@ export function EntradaAnimaisModal({ open, onClose, lotId: lotInicial }: { open
 
   const lista = useMemo(() => expandirBrincos(brincos), [brincos]);
   const n = modo === "brinco" ? lista.brincos.length : Math.max(0, Math.trunc(parseNum(qtd) ?? 0));
-  const valorTotal = parseNum(valor);
   const pesoMedio = parseNum(peso);
+  // Compra por arroba: total = preço da @ x arrobas do lote comprado (peso médio x cabeças).
+  const arrobasCompra = pesoMedio && n > 0 ? arrobas(pesoMedio * n, cfg.rendimento_carcaca_pct) : null;
+  const valorDigitado = parseNum(valor);
+  const valorTotal =
+    valorPor === "total" ? valorDigitado : valorDigitado !== null && arrobasCompra ? Math.round(valorDigitado * arrobasCompra * 100) / 100 : null;
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
     if (n === 0) throw new Error(modo === "brinco" ? "Informe pelo menos um brinco." : "Informe a quantidade.");
@@ -208,9 +215,24 @@ export function EntradaAnimaisModal({ open, onClose, lotId: lotInicial }: { open
 
         {origem === "comprado" && (
           <Grid>
-            <Field label="Valor total da compra" hint={valorTotal && n > 0 ? `${fmtBRL(valorTotal / n)} por cabeça` : undefined}>
-              <NumInput value={valor} onChange={setValor} suffix="R$" placeholder="0,00" />
-            </Field>
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="label mb-0">{valorPor === "total" ? "Valor total da compra" : "Preço da arroba"}</span>
+                <div className="inline-flex rounded-md border border-stone-300 bg-white p-0.5 text-xs">
+                  {([["total", "R$ total"], ["arroba", "R$ por @"]] as const).map(([k, t]) => (
+                    <button key={k} type="button" onClick={() => setValorPor(k)} className={`rounded px-2 py-0.5 ${valorPor === k ? "bg-pasto-fundo text-cal" : "text-stone-600 hover:text-stone-900"}`}>{t}</button>
+                  ))}
+                </div>
+              </div>
+              <NumInput value={valor} onChange={setValor} suffix={valorPor === "total" ? "R$" : "R$/@"} placeholder="0,00" aria-label={valorPor === "total" ? "Valor total da compra" : "Preço da arroba"} />
+              <span className="mt-1 block text-xs text-stone-500">
+                {valorPor === "total"
+                  ? valorTotal && n > 0 ? `${fmtBRL(valorTotal / n)} por cabeça` : null
+                  : !pesoMedio || n === 0
+                    ? "Informe o peso de entrada para calcular o total."
+                    : `${fmtNum(arrobasCompra, 1)} @ (${fmtInt(n)} cab. de ${fmtKg(pesoMedio, 0)})${valorTotal ? ` = ${fmtBRL(valorTotal)}, ${fmtBRL(valorTotal / n)} por cabeça` : ""}`}
+              </span>
+            </div>
             <Field label="Vendedor">
               <PartnerSelect value={partnerId} onChange={setPartnerId} tipoNovo="fornecedor" />
             </Field>
