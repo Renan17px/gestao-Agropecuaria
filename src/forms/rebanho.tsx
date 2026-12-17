@@ -212,7 +212,7 @@ export function EntradaAnimaisModal({ open, onClose, lotId: lotInicial }: { open
               <NumInput value={valor} onChange={setValor} suffix="R$" placeholder="0,00" />
             </Field>
             <Field label="Vendedor">
-              <PartnerSelect value={partnerId} onChange={setPartnerId} />
+              <PartnerSelect value={partnerId} onChange={setPartnerId} tipoNovo="fornecedor" />
             </Field>
           </Grid>
         )}

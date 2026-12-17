@@ -256,7 +256,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
           <>
             <Grid>
               <Field label="Valor total pago" hint={parseNum(valor) && parseNum(qtd) ? `${fmtBRL(parseNum(valor)! / parseNum(qtd)!)} por ${it?.unidade ?? "unidade"}` : undefined}><NumInput value={valor} onChange={setValor} suffix="R$" /></Field>
-              <Field label="Fornecedor"><PartnerSelect value={partnerId} onChange={setPartnerId} /></Field>
+              <Field label="Fornecedor"><PartnerSelect value={partnerId} onChange={setPartnerId} tipoNovo="fornecedor" /></Field>
             </Grid>
             {gestor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lancar} onChange={(e) => setLancar(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> Lançar a compra como despesa no financeiro</label>}
           </>

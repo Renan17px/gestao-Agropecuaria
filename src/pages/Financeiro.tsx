@@ -312,7 +312,7 @@ function LancamentoModal({ open, onClose, tx }: { open: boolean; onClose: () => 
             </select>
           </Field>
           <Field label="Lote" hint="Entra no resultado do lote."><LotSelect value={lotId} onChange={setLotId} vazio="Da fazenda toda" /></Field>
-          <Field label={tipo === "despesa" ? "Fornecedor" : "Cliente"}><PartnerSelect value={partnerId} onChange={setPartnerId} /></Field>
+          <Field label={tipo === "despesa" ? "Fornecedor" : "Cliente"}><PartnerSelect value={partnerId} onChange={setPartnerId} tipoNovo={tipo === "despesa" ? "fornecedor" : "comprador"} /></Field>
           <Field label="Vencimento"><input type="date" className="input" value={venc} onChange={(e) => setVenc(e.target.value)} /></Field>
         </Grid>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> {tipo === "despesa" ? "Já foi pago" : "Já foi recebido"}</label>
