@@ -7,6 +7,7 @@ import { FarmSelector } from "./FarmSelector";
 import { FullScreenLoader } from "./FullScreenLoader";
 import { Logo } from "./Logo";
 import { NAV_GROUPS } from "./nav";
+import { useIsAdmin } from "@/admin/api";
 import { errorMessage } from "@/lib/errors";
 import { canManageMembers } from "@/lib/types";
 
@@ -14,6 +15,7 @@ export function AppLayout() {
   const { user, signOut } = useAuth();
   const { farms, current, loading, error } = useFarm();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { isAdmin } = useIsAdmin();
 
   if (loading) return <FullScreenLoader />;
   if (error)
@@ -32,7 +34,7 @@ export function AppLayout() {
   const nav = (
     <nav className="flex flex-1 flex-col gap-5 overflow-y-auto pb-4" aria-label="Menu principal">
       {NAV_GROUPS.map((g, gi) => {
-        const items = g.items.filter((i) => !i.gestor || gestor);
+        const items = g.items.filter((i) => (!i.gestor || gestor) && (!i.admin || isAdmin));
         if (items.length === 0) return null;
         return (
           <div key={gi}>

@@ -12,6 +12,7 @@ import { NovaFazenda } from "@/pages/NovaFazenda";
 import { Inicio } from "@/pages/Inicio";
 import { Loading } from "@/components/ui";
 import { Configuracoes } from "@/pages/Configuracoes";
+import { Usuarios } from "@/admin/Usuarios";
 import { Animais } from "@/pages/Animais";
 import { AnimalFicha } from "@/pages/AnimalFicha";
 import { Lotes } from "@/pages/Lotes";
@@ -75,6 +76,7 @@ export default function App() {
                     <Route path="/relatorios" element={<Relatorios />} />
                     <Route path="/relatorios/:slug" element={<Relatorios />} />
                     <Route path="/configuracoes" element={<Configuracoes />} />
+                    <Route path="/usuarios" element={<Usuarios />} />
                   </Route>
                 </Route>
               </Route>
