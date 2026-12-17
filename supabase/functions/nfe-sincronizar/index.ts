@@ -39,6 +39,23 @@ Deno.serve(async (req) => {
   }
 });
 
+/** A resposta de /recebidas pode vir com a lista em nomes diferentes; aceita os prováveis. */
+function lerPagina(r: unknown): { itens: Recebida[]; proximo: string | undefined } {
+  if (Array.isArray(r)) return { itens: r as Recebida[], proximo: undefined };
+  const o = (r ?? {}) as Record<string, any>;
+  const base = o.data && !Array.isArray(o.data) && typeof o.data === "object" ? o.data : o;
+  const lista = [base.items, base.itens, base.data, base.notas, base.documentos, base.results, base.recebidas].find(Array.isArray) ?? [];
+  const prox = base.nextCursor ?? base.next_cursor ?? base.cursor?.next ?? base.pagination?.nextCursor ?? o.nextCursor;
+  return { itens: lista as Recebida[], proximo: typeof prox === "string" && prox ? prox : undefined };
+}
+
+/** Só a forma da resposta (nomes de campo e tamanhos), sem dados das notas, para o log. */
+function formato(r: unknown): unknown {
+  if (Array.isArray(r)) return { lista: r.length, campos: r[0] && typeof r[0] === "object" ? Object.keys(r[0]) : [] };
+  if (!r || typeof r !== "object") return typeof r;
+  return Object.fromEntries(Object.entries(r as Record<string, unknown>).map(([k, v]) => [k, Array.isArray(v) ? { lista: v.length, campos: v[0] && typeof v[0] === "object" ? Object.keys(v[0]) : [] } : v && typeof v === "object" ? Object.keys(v) : typeof v]));
+}
+
 const num = (v: unknown) => (v === undefined || v === null || v === "" || isNaN(Number(v)) ? null : Number(v));
 
 function cancelada(r: Recebida): boolean {
@@ -54,8 +71,9 @@ async function sincronizar(o: Owner) {
     const chave = await chaveDoTitular(o.id);
     let cursor: string | undefined;
     for (let pagina = 0; pagina < MAX_PAGINAS; pagina++) {
-      const r = await notaas<{ items?: Recebida[]; data?: Recebida[]; nextCursor?: string | null }>(chave, "GET", "/recebidas", undefined, { tipo: "nfe", limite: 50, cursor });
-      const itens = r.items ?? r.data ?? [];
+      const r = await notaas<unknown>(chave, "GET", "/recebidas", undefined, { tipo: "nfe", limite: 50, cursor });
+      const { itens, proximo } = lerPagina(r);
+      if (pagina === 0) console.log("recebidas", JSON.stringify(formato(r)));
       let mudou = 0;
       for (const it of itens) {
         const res = await gravar(o, chave, it, xmls < MAX_XML_POR_RODADA);
@@ -64,8 +82,8 @@ async function sincronizar(o: Owner) {
         if (res.mudou) mudou++;
       }
       // A lista vem da mais nova para a mais antiga: página sem novidade, paramos.
-      if (!r.nextCursor || !itens.length || mudou === 0) break;
-      cursor = r.nextCursor;
+      if (!proximo || !itens.length || mudou === 0) break;
+      cursor = proximo;
     }
     await db.from("fiscal_owners").update({ ultima_busca: new Date().toISOString(), status: "ativo", ultimo_erro: null }).eq("id", o.id);
     return { owner_id: o.id, novas, ok: true };
@@ -84,7 +102,8 @@ async function sincronizar(o: Owner) {
 
 /** Grava ou completa a nota. */
 async function gravar(o: Owner, chaveApi: string, r: Recebida, podeBaixarXml: boolean) {
-  const chave = String(r.chaveAcesso ?? "").replace(/\D/g, "");
+  const x = r as Record<string, any>;
+  const chave = String(r.chaveAcesso ?? x.chave ?? x.chave_acesso ?? x.chNFe ?? "").replace(/\D/g, "");
   if (chave.length !== 44) return { nova: false, mudou: false, xml: false };
   const db = admin();
   const { data: atual } = await db.from("fiscal_invoices").select("id, resumo, situacao").eq("owner_id", o.id).eq("chave_acesso", chave).maybeSingle();
