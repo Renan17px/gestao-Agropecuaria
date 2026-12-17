@@ -46,7 +46,7 @@ Segredos das Edge Functions: `NUVEM_FISCAL_CLIENT_ID`, `NUVEM_FISCAL_CLIENT_SECR
 `NUVEM_FISCAL_AMBIENTE` (`producao` ou `homologacao`) e `NUVEM_FISCAL_SCOPE`.
 
 Testes de RLS (rodam numa transação e desfazem tudo; o de piquetes precisa do PostGIS):
-`psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql`.
+`psql "$DATABASE_URL" -f supabase/tests/rls_fundacao.sql`, `-f supabase/tests/rls_piquetes.sql` e `-f supabase/tests/rls_pecuaria.sql` e `-f supabase/tests/rls_notas_fiscais.sql`.
 Testes das contas (GMD, projeção, lotação): `npm test`.
 
 ### Regras de acesso
