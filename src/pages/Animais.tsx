@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRightLeft, Beef, Download, LogOut, Plus, Scale, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { byId, useFarmQuery, useLots, type Animal } from "@/lib/db";
+import { byId, useFarmQuery, useLots, usePaddocks, type Animal } from "@/lib/db";
 import { fmtData, fmtKg, idade } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, SEXO_LABEL, STATUS_ANIMAL_LABEL, type StatusAnimal } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
@@ -15,10 +15,12 @@ type Row = Animal & { ultimo_peso: number | null; ultima_pesagem: string | null 
 export function Animais() {
   const nav = useNavigate();
   const lots = useLots(false);
+  const paddocks = usePaddocks();
   const [status, setStatus] = useState<StatusAnimal>("ativo");
   const [busca, setBusca] = useState("");
   const [lote, setLote] = useState("");
   const [categoria, setCategoria] = useState("");
+  const [modulo, setModulo] = useState("");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [modal, setModal] = useState<null | "entrada" | "mover" | "saida" | "pesagem">(null);
 
@@ -40,15 +42,26 @@ export function Animais() {
   }, [status]);
 
   const lotMap = byId(lots.data);
+  const paddockMap = byId(paddocks.data);
+  // O animal está no módulo onde o lote dele está.
+  const moduloDe = (a: Animal) => {
+    const pid = a.lot_id ? lotMap.get(a.lot_id)?.paddock_id : null;
+    return pid ? paddockMap.get(pid) ?? null : null;
+  };
+  const modulosComAnimais = useMemo(() => {
+    const ids = new Set((lots.data ?? []).filter((l) => l.ativo && l.paddock_id).map((l) => l.paddock_id!));
+    return (paddocks.data ?? []).filter((p) => ids.has(p.id));
+  }, [lots.data, paddocks.data]);
   const rows = useMemo(() => {
     const t = busca.trim().toLowerCase();
     return (q.data ?? []).filter(
       (a) =>
         (!t || a.brinco.toLowerCase().includes(t) || (a.nome ?? "").toLowerCase().includes(t) || (a.raca ?? "").toLowerCase().includes(t)) &&
         (!lote || (lote === "-" ? !a.lot_id : a.lot_id === lote)) &&
-        (!categoria || a.categoria === categoria),
+        (!categoria || a.categoria === categoria) &&
+        (!modulo || (modulo === "-" ? !moduloDe(a) : moduloDe(a)?.id === modulo)),
     );
-  }, [q.data, busca, lote, categoria]);
+  }, [q.data, busca, lote, categoria, modulo, lots.data, paddocks.data]);
 
   const todosSel = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -57,8 +70,8 @@ export function Animais() {
   function exportar() {
     baixarCsv(
       `animais-${status}`,
-      ["Brinco", "Nome", "Sexo", "Categoria", "Raça", "Nascimento", "Lote", "Último peso (kg)", "Data da pesagem", "Entrada", "Status"],
-      rows.map((a) => [a.brinco, a.nome, SEXO_LABEL[a.sexo], CATEGORIA_LABEL[a.categoria], a.raca, fmtData(a.nascimento), a.lot_id ? lotMap.get(a.lot_id)?.nome : "", a.ultimo_peso, fmtData(a.ultima_pesagem), fmtData(a.data_entrada), STATUS_ANIMAL_LABEL[a.status]]),
+      ["Brinco", "Nome", "Sexo", "Categoria", "Raça", "Nascimento", "Lote", "Módulo", "Último peso (kg)", "Data da pesagem", "Entrada", "Status"],
+      rows.map((a) => [a.brinco, a.nome, SEXO_LABEL[a.sexo], CATEGORIA_LABEL[a.categoria], a.raca, fmtData(a.nascimento), a.lot_id ? lotMap.get(a.lot_id)?.nome : "", moduloDe(a)?.nome ?? "", a.ultimo_peso, fmtData(a.ultima_pesagem), fmtData(a.data_entrada), STATUS_ANIMAL_LABEL[a.status]]),
     );
   }
 
@@ -86,6 +99,13 @@ export function Animais() {
           <option value="-">Sem lote</option>
           {lots.data?.filter((l) => l.ativo).map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
         </select>
+        {modulosComAnimais.length > 0 && (
+          <select className="input w-auto" value={modulo} onChange={(e) => setModulo(e.target.value)} aria-label="Filtrar por módulo">
+            <option value="">Todos os módulos</option>
+            <option value="-">Fora de módulo</option>
+            {modulosComAnimais.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+          </select>
+        )}
         <select className="input w-auto" value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Filtrar por categoria">
           <option value="">Todas as categorias</option>
           {CATEGORIAS.map((c) => <option key={c} value={c}>{CATEGORIA_LABEL[c]}</option>)}
@@ -122,6 +142,7 @@ export function Animais() {
                 <th className="hidden sm:table-cell">Raça</th>
                 <th className="hidden md:table-cell">Idade</th>
                 <th>Lote</th>
+                <th className="hidden sm:table-cell">Módulo</th>
                 <th className="num">Último peso</th>
                 <th className="num hidden md:table-cell">Pesado em</th>
               </tr>
@@ -152,6 +173,7 @@ export function Animais() {
                 <td className="hidden text-stone-600 sm:table-cell">{a.raca ?? "—"}</td>
                 <td className="hidden text-stone-600 md:table-cell">{idade(a.nascimento)}</td>
                 <td>{a.lot_id ? lotMap.get(a.lot_id)?.nome ?? "—" : <Badge>sem lote</Badge>}</td>
+                <td className="hidden text-stone-600 sm:table-cell">{moduloDe(a)?.nome ?? "—"}</td>
                 <td className="num numero-sm">{fmtKg(a.ultimo_peso ?? a.peso_entrada_kg)}</td>
                 <td className="num hidden text-stone-500 md:table-cell">{fmtData(a.ultima_pesagem)}</td>
               </tr>
