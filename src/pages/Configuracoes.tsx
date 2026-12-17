@@ -7,6 +7,9 @@ import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers, ROLE_LABEL, type FarmMember, type FarmRole } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
 import { UFS } from "@/lib/ufs";
+import { useSettings, DEFAULT_SETTINGS } from "@/lib/db";
+import { parseNum } from "@/lib/format";
+import { NumInput } from "@/components/selects";
 
 export function Configuracoes() {
   const { current } = useFarm();
@@ -15,6 +18,7 @@ export function Configuracoes() {
     <div className="mx-auto max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
       <DadosFazenda key={current.id} />
+      <Parametros key={`p-${current.id}`} />
       <Membros key={`m-${current.id}`} />
     </div>
   );
@@ -232,6 +236,64 @@ function AdicionarMembro({ farmId, assignable, onAdded }: { farmId: string; assi
         <button className="btn-primary" disabled={add.isPending}><UserPlus className="h-4 w-4" /> Adicionar</button>
       </div>
       {msg && <p className={`text-sm ${msg.ok ? "text-campo-700" : "text-red-700"}`}>{msg.text}</p>}
+    </form>
+  );
+}
+
+function Parametros() {
+  const { current } = useFarm();
+  const qc = useQueryClient();
+  const farm = current!;
+  const editable = canManageMembers(farm.role);
+  const settings = useSettings();
+  const [rend, setRend] = useState("");
+  const [ua, setUa] = useState("");
+  const [arroba, setArroba] = useState("");
+  const [dias, setDias] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const br = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
+
+  useEffect(() => {
+    const s = settings.data ?? { ...DEFAULT_SETTINGS };
+    setRend(br(s.rendimento_carcaca_pct));
+    setUa(br(s.peso_ua_kg));
+    setArroba(br(s.preco_arroba));
+    setDias(br(s.dias_alerta_sanidade));
+  }, [settings.data]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const row = {
+        farm_id: farm.id,
+        rendimento_carcaca_pct: parseNum(rend) ?? DEFAULT_SETTINGS.rendimento_carcaca_pct,
+        peso_ua_kg: parseNum(ua) ?? DEFAULT_SETTINGS.peso_ua_kg,
+        preco_arroba: parseNum(arroba),
+        dias_alerta_sanidade: Math.trunc(parseNum(dias) ?? DEFAULT_SETTINGS.dias_alerta_sanidade),
+      };
+      const { error } = await supabase.from("farm_settings").upsert(row);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["farm_settings"] });
+      setMsg({ ok: true, text: "Parâmetros salvos." });
+    },
+    onError: (e) => setMsg({ ok: false, text: /check/i.test(String((e as Error).message)) ? "Algum valor está fora do limite: rendimento entre 30% e 75%, UA entre 200 e 1000 kg, alerta entre 1 e 120 dias." : errorMessage(e) }),
+  });
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); setMsg(null); save.mutate(); }} className="card space-y-4">
+      <div>
+        <h2 className="font-semibold">Parâmetros do rebanho</h2>
+        <p className="text-sm text-stone-500">Usados nos cálculos de arroba, lotação, valor do rebanho e alertas.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label className="label">Rendimento de carcaça</label><NumInput value={rend} onChange={setRend} suffix="%" disabled={!editable} /></div>
+        <div><label className="label">Peso de 1 UA</label><NumInput value={ua} onChange={setUa} suffix="kg" disabled={!editable} /></div>
+        <div><label className="label">Preço da arroba (referência)</label><NumInput value={arroba} onChange={setArroba} suffix="R$/@" disabled={!editable} placeholder="Opcional" /></div>
+        <div><label className="label">Avisar doses com antecedência de</label><NumInput value={dias} onChange={setDias} suffix="dias" disabled={!editable} /></div>
+      </div>
+      {msg && <p className={`text-sm ${msg.ok ? "text-campo-700" : "text-red-700"}`}>{msg.text}</p>}
+      {editable ? <button className="btn-primary" disabled={save.isPending}>{save.isPending ? "Salvando..." : "Salvar parâmetros"}</button> : <p className="text-sm text-stone-500">Só o dono ou o gerente podem alterar.</p>}
     </form>
   );
 }
