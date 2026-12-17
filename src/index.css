@@ -1,7 +1,8 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Archivo Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-campo-50: #f3f7f1;
   --color-campo-100: #e2ecdc;
   --color-campo-200: #c4d8b9;
@@ -15,6 +16,14 @@
   --color-palha-300: #e6d49c;
   --color-palha-500: #d9c27a;
   --color-terra-600: #8a5a3b;
+
+  /* Marca KN3 (tirada da logo) */
+  --color-ouro: #dea937;
+  --color-ouro-claro: #ecc565;
+  --color-pasto: #5f9433;
+  --color-pasto-fundo: #1d2b15;
+  --color-cal: #eef0e9;
+  --color-carvao: #1b1d18;
 }
 
 body {
@@ -39,3 +48,46 @@ body {
 .card {
   @apply rounded-xl border border-stone-200 bg-white p-5 shadow-sm;
 }
+
+/* ---------- Home pública ---------- */
+.titulo-largo {
+  font-family: "Archivo Variable", ui-sans-serif, sans-serif;
+  font-variation-settings: "wdth" 125;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.btn-ouro {
+  @apply inline-flex items-center justify-center rounded-full bg-ouro px-7 py-3 text-[0.9375rem] font-semibold text-black transition hover:bg-ouro-claro focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ouro;
+}
+.btn-ouro-contorno {
+  @apply inline-flex items-center justify-center rounded-full border border-ouro/70 px-5 py-2 text-sm font-medium text-ouro-claro transition hover:border-ouro hover:bg-ouro hover:text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ouro;
+}
+.home a:focus-visible {
+  outline: 2px solid var(--color-ouro);
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+.mapa-num {
+  font-family: "Archivo Variable", sans-serif;
+  font-variation-settings: "wdth" 115;
+  font-weight: 700;
+  font-size: 22px;
+  fill: rgba(255, 255, 255, 0.92);
+}
+
+/* Única animação da página: a logo acende na entrada, o texto vem logo depois. */
+@keyframes capa-acende {
+  from { opacity: 0; filter: brightness(0.4) blur(6px); transform: scale(0.985); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+@keyframes capa-texto {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.capa-logo { animation: capa-acende 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.capa-texto { animation: capa-texto 0.8s ease-out 0.9s both; }
+@media (prefers-reduced-motion: reduce) {
+  .capa-logo, .capa-texto { animation: none; }
+}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

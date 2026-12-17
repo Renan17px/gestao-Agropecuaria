@@ -1,4 +1,4 @@
-# Gestão de pasto e rebanho (nome provisório: Pastagem)
+# KN3 Agropecuária: gestão de pasto e rebanho
 
 Plataforma web para o pecuarista de corte: rebanho + vigor dos piquetes por satélite (Sentinel-2),
 traduzido em decisão de pasto.

@@ -44,12 +44,12 @@ export function NovaFazenda() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-campo-50 to-palha-100 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-black p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
-          <Logo className="text-campo-900" />
+          <Logo className="text-white" />
           {first && (
-            <button onClick={signOut} className="btn-ghost px-2 text-sm"><LogOut className="h-4 w-4" /> Sair</button>
+            <button onClick={signOut} className="btn-ghost px-2 text-sm text-white/70 hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" /> Sair</button>
           )}
         </div>
         <form onSubmit={onSubmit} className="card space-y-4">

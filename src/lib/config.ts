@@ -1,2 +1,1 @@
-// Nome provisório: a identidade visual ainda está em aberto.
-export const APP_NAME = "Pastagem";
+export const APP_NAME = "KN3 Agropecuária";
