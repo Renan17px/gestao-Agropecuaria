@@ -15,6 +15,7 @@ import { PesagemModal, SanidadeModal } from "@/forms/manejo";
 import { TratoModal } from "@/pages/Nutricao";
 import { AlternarPeso, useModoPeso } from "@/components/PesoLote";
 import { LoteModal } from "./Lotes";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export function LoteFicha() {
   const { id } = useParams<{ id: string }>();
@@ -35,9 +36,9 @@ export function LoteFicha() {
 
   const q = useFarmQuery<{ animais: Animal[]; pesagens: Weighing[]; sanidade: HealthEvent[]; trato: Feeding[] }>("lote", async (f) => {
     const [a, w, h, t] = await Promise.all([
-      supabase.from("animals").select("*").eq("farm_id", f).eq("lot_id", id!).eq("status", "ativo").order("brinco"),
-      supabase.from("weighings").select("*").eq("farm_id", f).eq("lot_id", id!).order("data", { ascending: false }),
-      supabase.from("health_events").select("*").eq("farm_id", f).eq("lot_id", id!).order("data", { ascending: false }),
+      buscarTudo<Animal>("Animais do lote", () => supabase.from("animals").select("*").eq("farm_id", f).eq("lot_id", id!).eq("status", "ativo").order("brinco"), { teto: 20_000 }),
+      buscarTudo<Weighing>("Pesagens do lote", () => supabase.from("weighings").select("*").eq("farm_id", f).eq("lot_id", id!).order("data", { ascending: false })),
+      buscarTudo<HealthEvent>("Sanidade do lote", () => supabase.from("health_events").select("*").eq("farm_id", f).eq("lot_id", id!).order("data", { ascending: false })),
       supabase.from("feedings").select("*").eq("farm_id", f).eq("lot_id", id!).order("data", { ascending: false }).limit(200),
     ]);
     const error = a.error || w.error || h.error || t.error;

@@ -5,6 +5,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import type { FarmRole, MyFarm } from "@/lib/types";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { pode, type Area, type Permissoes } from "@/lib/permissoes";
+import { limparCorte } from "@/lib/buscarTudo";
 
 interface FarmState {
   farms: MyFarm[];
@@ -64,6 +65,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       setSelectedId(id);
       // Dados de outra fazenda não podem ficar em cache visível.
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "my-farms" });
+      limparCorte();
     },
     refresh: async () => {
       await qc.invalidateQueries({ queryKey: ["my-farms"] });

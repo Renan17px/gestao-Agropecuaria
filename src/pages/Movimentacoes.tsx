@@ -8,6 +8,7 @@ import { MOV_LABEL, causaLabel, type TipoMov } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table } from "@/components/ui";
 import { EntradaAnimaisModal, SaidaModal } from "@/forms/rebanho";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 const PERIODOS = [
   { dias: 30, label: "Últimos 30 dias" },
@@ -38,14 +39,14 @@ export function Movimentacoes() {
   const [modal, setModal] = useState<null | "entrada" | "saida">(null);
 
   const q = useFarmQuery<Array<Movement & { animals: { brinco: string } | null }>>("movements", (f) =>
-    supabase
+    buscarTudo("Movimentações", () => supabase
       .from("movements")
       .select("*, animals(brinco)")
       .eq("farm_id", f)
       .gte("data", addDays(hoje(), -dias))
       .order("data", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(5000),
+      , { teto: 5000 }),
   [dias]);
 
   const rows = useMemo(() => (q.data ?? []).filter((m) => !tipo || m.tipo === tipo), [q.data, tipo]);

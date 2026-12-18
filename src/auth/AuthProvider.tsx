@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { limparCorte } from "@/lib/buscarTudo";
 import { deveLimparCache, sair, type EscopoSaida, type ResultadoSaida } from "./sair";
 
 interface AuthState {
@@ -23,7 +24,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Assina antes de ler a sessão para não perder eventos.
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       // Saída vinda de outro aparelho ou token vencido: não deixa dados na tela.
-      if (deveLimparCache(event)) qc.clear();
+      if (deveLimparCache(event)) {
+        qc.clear();
+        limparCorte();
+      }
       setSession(s);
       setLoading(false);
     });
@@ -38,7 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     user: session?.user ?? null,
     loading,
-    signOut: (escopo = "local") => sair(escopo, { auth: supabase.auth, limparCache: () => qc.clear() }),
+    signOut: (escopo = "local") =>
+      sair(escopo, {
+        auth: supabase.auth,
+        limparCache: () => {
+          qc.clear();
+          limparCorte();
+        },
+      }),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

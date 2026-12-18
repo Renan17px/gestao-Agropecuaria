@@ -11,6 +11,7 @@ import { CATEGORIA_LABEL, SEXO_LABEL, arrobas, causaLabel, type TipoBaixa } from
 import { baixarCsv } from "@/lib/csv";
 import { Badge, Bars, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table, confirmar } from "@/components/ui";
 import { BaixaModal } from "@/forms/manejo";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 type AnimalBaixa = Pick<Animal, "brinco" | "sexo" | "categoria" | "nascimento" | "data_entrada" | "status">;
 type Linha = Movement & { animals: AnimalBaixa | null };
@@ -36,15 +37,14 @@ export function PerdasMortes() {
   const [modal, setModal] = useState(false);
 
   const q = useFarmQuery<Linha[]>("perdas-mortes", (f) =>
-    supabase
+    buscarTudo("Perdas e mortes", () => supabase
       .from("movements")
       .select("*, animals(brinco, sexo, categoria, nascimento, data_entrada, status)")
       .eq("farm_id", f)
       .in("tipo", ["morte", "perda"])
       .gte("data", addDays(hoje(), -dias))
       .order("data", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(5000),
+      .order("created_at", { ascending: false }), { teto: 5000 }),
   [dias]);
 
   const desfazer = useFarmMutation(async (id: string) => {

@@ -11,6 +11,7 @@ import { CATEGORIAS, CATEGORIA_LABEL, arrobas, ehEquino } from "@/lib/pecuaria";
 import { CotacaoArrobaPanel } from "@/components/CotacaoArroba";
 import { Bars, EmptyState, Panel } from "@/components/ui";
 import { useLocalStorage } from "@/lib/useLocalStorage";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 interface Item {
   key: string;
@@ -40,8 +41,8 @@ export function Inicio() {
 
   const agenda = useFarmQuery<{ h: HealthEvent[]; r: ReproEvent[]; t: Task[] }>("painel", async (f) => {
     const [h, r, t] = await Promise.all([
-      supabase.from("health_events").select("*").eq("farm_id", f).not("proxima_dose", "is", null).gte("proxima_dose", addDays(hoje(), -60)).order("data", { ascending: false }).limit(2000),
-      supabase.from("repro_events").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -400)).order("data", { ascending: false }).limit(5000),
+      buscarTudo("Sanidade", () => supabase.from("health_events").select("*").eq("farm_id", f).not("proxima_dose", "is", null).gte("proxima_dose", addDays(hoje(), -60)).order("data", { ascending: false }), { teto: 2000 }),
+      buscarTudo("Reprodução", () => supabase.from("repro_events").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -400)).order("data", { ascending: false }), { teto: 5000 }),
       supabase.from("tasks").select("*").eq("farm_id", f).neq("status", "feita").lte("data_prevista", addDays(hoje(), 2)).order("data_prevista").limit(200),
     ]);
     const error = h.error || r.error || t.error;

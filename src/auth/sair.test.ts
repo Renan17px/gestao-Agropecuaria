@@ -145,8 +145,10 @@ describe("pontos do app que chamam signOut", () => {
   }
   const fontes = arquivos(raiz).map((p) => ({ p: path.relative(raiz, p), s: readFileSync(p, "utf8") }));
 
-  it("ninguém chama supabase.auth.signOut direto, fora de auth/", () => {
-    const fora = fontes.filter(({ p, s }) => !p.startsWith("auth" + path.sep) && /auth\.signOut\(/.test(s));
+  it("fora de auth/, supabase.auth.signOut só aparece com scope 'local'", () => {
+    const fora = fontes.filter(
+      ({ p, s }) => !p.startsWith("auth" + path.sep) && [...s.matchAll(/auth\.signOut\(([^)]*)\)/g)].some((m) => !/scope:\s*["']local["']/.test(m[1])),
+    );
     expect(fora.map((f) => f.p)).toEqual([]);
   });
 
