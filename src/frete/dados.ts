@@ -50,6 +50,13 @@ export const useFretes = (de?: string, ate?: string) =>
     return { data: r.data.map(normFrete), error: null };
   }, [de, ate]);
 
+/** Data do frete mais recente (para achar fretes fora do mês olhado). */
+export const useUltimoFrete = () =>
+  useFarmQuery<string | null>("fretes", async (f) => {
+    const { data, error } = await supabase.from("fretes").select("data").eq("farm_id", f).order("data", { ascending: false }).limit(1).maybeSingle();
+    return { data: (data as { data: string } | null)?.data ?? null, error };
+  }, ["ultimo"]);
+
 export const useFrete = (id: string | undefined) =>
   useFarmQuery<Frete | null>("frete", async (f) => {
     const { data, error } = await supabase.from("fretes").select("*").eq("farm_id", f).eq("id", id!).maybeSingle();

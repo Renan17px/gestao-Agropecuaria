@@ -9,7 +9,7 @@ import { baixarCsv } from "@/lib/csv";
 import { contaFrete } from "./calculo";
 import { nomeCidade, normalizar } from "./cidades";
 import { useAbastecimentos, useCaminhoes, useFretes, useGastos, useMotoristas } from "./dados";
-import { EtiquetaStatus, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { EtiquetaStatus, SeletorMes, fmt2, limitesMes, useMes, AvisoOutroMes } from "./comuns";
 import type { Frete, StatusFrete } from "./tipos";
 
 export const rota = (f: Pick<Frete, "origem" | "destino">) => (f.origem && f.destino ? `${nomeCidade(f.origem)} para ${nomeCidade(f.destino)}` : "");
@@ -17,7 +17,7 @@ export const rota = (f: Pick<Frete, "origem" | "destino">) => (f.origem && f.des
 export function FretesLista() {
   const pode = usePode();
   const nav = useNavigate();
-  const [mes, setMes] = useState(mesAtual);
+  const [mes, setMes] = useMes();
   const [busca, setBusca] = useState("");
   const [cam, setCam] = useState("");
   const [status, setStatus] = useState<"" | StatusFrete>("");
@@ -66,7 +66,7 @@ export function FretesLista() {
         {fretesQ.isLoading ? <Loading /> : (
           <Table
             head={<tr><th>Nº</th><th>Data</th><th>Cliente e rota</th><th className="hidden md:table-cell">Caminhão</th><th className="num hidden sm:table-cell">Peso (t)</th><th className="num">Frete líquido</th><th className="num">Sobra</th><th>Situação</th></tr>}
-            empty={linhas.length === 0 && <EmptyState icon={<Truck className="h-8 w-8" />} title="Nenhum frete neste mês" text={busca || cam || status ? "Mude a busca ou os filtros." : "Volte um mês ou lance um frete."} action={pode.editar("frete") && <Link className="btn-primary" to="/transportes/fretes/novo">Lançar frete</Link>} />}
+            empty={linhas.length === 0 && <EmptyState icon={<Truck className="h-8 w-8" />} title="Nenhum frete neste mês" text={busca || cam || status ? "Mude a busca ou os filtros." : <>A lista mostra os fretes pela data do carregamento.<AvisoOutroMes mes={mes} onIr={setMes} /></>} action={pode.editar("frete") && <Link className="btn-primary" to="/transportes/fretes/novo">Lançar frete</Link>} />}
           >
             {linhas.map(({ f, c }) => (
               <tr key={f.id} className="clicavel" onClick={() => nav(`/transportes/fretes/${f.id}`)}>

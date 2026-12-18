@@ -8,11 +8,11 @@ import { fmtBRL } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { resumoPeriodo } from "./calculo";
 import { useAbastecimentos, useCaminhoes, useFretes, useGastos, useMotoristas } from "./dados";
-import { Placa, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { Placa, SeletorMes, fmt2, limitesMes, useMes, AvisoOutroMes } from "./comuns";
 
 export function ResumoFrete() {
   const pode = usePode();
-  const [mes, setMes] = useState(mesAtual);
+  const [mes, setMes] = useMes();
   const [cam, setCam] = useState("");
   const { de, ate } = limitesMes(mes);
   const caminhoes = useCaminhoes();
@@ -63,7 +63,7 @@ export function ResumoFrete() {
           <EmptyState
             icon={<Truck className="h-8 w-8" />}
             title="Nada lançado neste mês"
-            text={caminhoes.data?.length ? "Lance um frete com data neste mês, ou volte para um mês anterior." : "Comece cadastrando os caminhões e os motoristas."}
+            text={caminhoes.data?.length ? <>O resumo mostra os fretes pela data do carregamento.<AvisoOutroMes mes={mes} onIr={setMes} /></> : "Comece cadastrando os caminhões e os motoristas."}
             action={pode.editar("frete") && (caminhoes.data?.length ? <Link className="btn-primary" to="/transportes/fretes/novo">Lançar frete</Link> : <Link className="btn-primary" to="/transportes/caminhoes">Cadastrar caminhão</Link>)}
           />
         </Panel>

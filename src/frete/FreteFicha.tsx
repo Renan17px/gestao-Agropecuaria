@@ -52,7 +52,7 @@ export function FreteFicha() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <Link to="/transportes/fretes" className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← Fretes</Link>
+          <Link to={`/transportes/fretes?mes=${f.data.slice(0, 7)}`} className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← Fretes</Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="titulo-app">Frete {f.numero || "sem número"}</h1>
             <EtiquetaStatus status={f.status} />

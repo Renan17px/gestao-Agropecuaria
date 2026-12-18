@@ -7,6 +7,7 @@ import { distancia, type Distancia } from "./cidades";
 import { Decimal, Dinheiro, Inteiro } from "./campos";
 import { SeletorCidade } from "./SeletorCidade";
 import { useCaminhoes, useFrete, useFretes, useMotoristas, useSalvar } from "./dados";
+import { lembrarMes } from "./comuns";
 import type { Frete } from "./tipos";
 
 type Rascunho = Omit<Frete, "id" | "farm_id"> & { id?: string };
@@ -35,7 +36,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
   const [dist, setDist] = useState<{ estado: "ocioso" | "calculando" | "ok" | "erro"; d?: Distancia }>({ estado: "ocioso" });
   const [erros, setErros] = useState<Record<string, string>>({});
   const primeira = useRef(true);
-  const salvar = useSalvar<Rascunho>("fretes", (r) => nav(`/transportes/fretes/${r.id}`));
+  const salvar = useSalvar<Rascunho>("fretes", (r) => { lembrarMes(f.data.slice(0, 7)); nav(`/transportes/fretes/${r.id}`); });
 
   const set = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setF((x) => ({ ...x, [k]: v }));
 
