@@ -20,13 +20,13 @@ describe("financeiro do transporte", () => {
     expect(m.map((x) => [x.categoria, x.valor, x.pago, x.data])).toEqual([
       ["Adiantamento de frete", 12600, false, "2026-09-10"],
       ["Saldo de frete", 4733.28, false, "2026-09-10"],
-      ["Comissão de João", 2079.99, false, "2026-09-10"],
+      ["Comissão de João (frete 514183)", 2079.99, false, "2026-09-10"],
     ]);
   });
   it("a confirmação guarda a data em que o dinheiro entrou ou saiu", () => {
     const m = movimentosDoFrete({ ...frete, adiantamento_recebido_em: "2026-10-02", comissao_paga_em: "2026-09-20" });
     expect(m.map((x) => [x.pago, x.data])).toEqual([[true, "2026-10-02"], [false, "2026-09-10"], [true, "2026-09-20"]]);
-    expect(m[2].categoria).toBe("Comissão sem motorista");
+    expect(m[2].categoria).toBe("Comissão sem motorista (frete 514183)");
     const a = movimentoAbastecimento({ id: "a", farm_id: "x", frete_id: "f1", data: "2026-09-11", posto: "", litros: 1, total: 7, pago_em: "2026-09-30" }, frete);
     expect([a.pago, a.data, a.alvo]).toEqual([true, "2026-09-30", { tabela: "frete_abastecimentos", id: "a", campo: "pago_em" }]);
   });
@@ -37,12 +37,15 @@ describe("financeiro do transporte", () => {
     expect(confirmacao(pago, null)).toEqual({ saldo_recebido_em: null, status: "finalizado" });
     expect(confirmacao(movimentosDoFrete(frete)[0], "2026-12-18")).toEqual({ adiantamento_recebido_em: "2026-12-18" });
   });
-  it("comissões ficam separadas por motorista", () => {
+  it("comissões ficam separadas por frete, mesmo com o mesmo motorista", () => {
     const movs = [
-      ...movimentosDoFrete({ ...frete, comissao_paga_em: "2026-09-20" }, "João"),
-      ...movimentosDoFrete({ ...frete, id: "f2", comissao_paga_em: "2026-09-21" }, "Pedro"),
+      ...movimentosDoFrete({ ...frete, comissao_paga_em: "2026-09-20" }, "Gabriel"),
+      ...movimentosDoFrete({ ...frete, id: "f2", numero: "514200", comissao_paga_em: "2026-09-21" }, "Gabriel"),
     ].filter((m) => m.pago);
-    expect(porCategoria(movs, "saida").map((r) => r.label).sort()).toEqual(["Comissão de João", "Comissão de Pedro"]);
+    expect(porCategoria(movs, "saida")).toEqual([
+      { label: "Comissão de Gabriel (frete 514183)", value: 2079.99 },
+      { label: "Comissão de Gabriel (frete 514200)", value: 2079.99 },
+    ]);
   });
   it("totais do mês: só o confirmado entra no saldo, o resto fica previsto", () => {
     const movs = [

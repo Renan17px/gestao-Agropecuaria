@@ -49,7 +49,7 @@ export function movimentosDoFrete(f: Frete, motorista?: string): Movimento[] {
   const m: Movimento[] = [];
   if (f.adiantamento > 0) m.push(mov("adiant", "entrada", "Adiantamento de frete", desc, f.adiantamento, "adiantamento_recebido_em"));
   if (f.saldo > 0) m.push(mov("saldo", "entrada", "Saldo de frete", desc, f.saldo, "saldo_recebido_em"));
-  if (c.comissao > 0) m.push(mov("comissao", "saida", motorista ? `Comissão de ${motorista}` : "Comissão sem motorista", num(f), c.comissao, "comissao_paga_em"));
+  if (c.comissao > 0) m.push(mov("comissao", "saida", `Comissão ${motorista ? `de ${motorista}` : "sem motorista"} (${num(f).toLowerCase()})`, num(f), c.comissao, "comissao_paga_em"));
   // A comissão fica separada por motorista, para saber quanto cada um recebe.
   return m;
 }
