@@ -152,6 +152,7 @@ export const useFretesCaixa = (de: string, ate: string) =>
           `and(adiantamento_recebido_em.gte.${de},adiantamento_recebido_em.lte.${ate})`,
           `and(saldo_recebido_em.gte.${de},saldo_recebido_em.lte.${ate})`,
           `and(comissao_paga_em.gte.${de},comissao_paga_em.lte.${ate})`,
+          `and(comissao_saldo_paga_em.gte.${de},comissao_saldo_paga_em.lte.${ate})`,
         ].join(","))
         .order("data"), { teto: 20_000 });
     if (r.error || !r.data) return { data: null, error: r.error };
@@ -200,7 +201,7 @@ export const useFretesPendentes = () =>
   useFarmQuery<Frete[]>("fretes", async (f) => {
     const r = await buscarTudo<Frete>("Fretes pendentes", () =>
       supabase.from("fretes").select("*").eq("farm_id", f)
-        .or("and(adiantamento.gt.0,adiantamento_recebido_em.is.null),and(saldo.gt.0,saldo_recebido_em.is.null),comissao_paga_em.is.null")
+        .or("and(adiantamento.gt.0,adiantamento_recebido_em.is.null),and(saldo.gt.0,saldo_recebido_em.is.null),comissao_paga_em.is.null,comissao_saldo_paga_em.is.null")
         .order("data"), { teto: 20_000 });
     if (r.error || !r.data) return { data: null, error: r.error };
     return { data: r.data.map(normFrete), error: null };

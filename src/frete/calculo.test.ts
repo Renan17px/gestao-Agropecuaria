@@ -7,7 +7,7 @@ const frete: Frete = {
   origem: null, destino: null, distancia_km: null, caminhao_id: "c1", motorista_id: null,
   peso_t: 48.92, tarifa: 370, adiantamento: 12600, saldo: 4733.28, seguro: 48.92, pedagio: 0,
   comissao_pct: 12, km_inicial: null, km_final: null, status: "pago", observacao: "",
-  adiantamento_recebido_em: null, saldo_recebido_em: null, comissao_paga_em: null,
+  adiantamento_recebido_em: null, saldo_recebido_em: null, comissao_paga_em: null, comissao_saldo_paga_em: null,
 };
 const ab = (litros: number, total: number): Abastecimento => ({ id: String(total), farm_id: "x", frete_id: "f1", data: "2026-09-12", posto: "", litros, total, pago_em: null });
 const abast = [ab(200, 1318), ab(100, 665.97), ab(500, 3345), ab(520.659, 3707.08)];

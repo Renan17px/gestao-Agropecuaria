@@ -16,7 +16,7 @@ const NOVO: Rascunho = {
   numero: "", data: hoje(), cliente: "", produto: "", origem: null, destino: null, distancia_km: null, caminhao_id: null, motorista_id: null,
   peso_t: 0, tarifa: 0, adiantamento: 0, saldo: 0, seguro: 0, pedagio: 0, comissao_pct: 12, km_inicial: null, km_final: null,
   status: "em_andamento", observacao: "",
-  adiantamento_recebido_em: null, saldo_recebido_em: null, comissao_paga_em: null,
+  adiantamento_recebido_em: null, saldo_recebido_em: null, comissao_paga_em: null, comissao_saldo_paga_em: null,
 };
 
 export function FreteForm() {
