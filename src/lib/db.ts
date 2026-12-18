@@ -1,6 +1,7 @@
 // Tipos das linhas do banco (parte 2) e ganchos de leitura/escrita por fazenda.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
+import { invocarComSessao, type DepsFuncao } from "./funcoes";
 import { useFarm } from "@/farm/FarmProvider";
 import type {
   Categoria,
@@ -551,11 +552,25 @@ export const useFiscalInvoices = (desde: string, ate: string, enabled = true) =>
     enabled,
   );
 
-/** Chama uma Edge Function e devolve a mensagem de erro em português, se houver. */
+/** Dependências reais de invocarComSessao (Supabase + navegação para /entrar). */
+export const depsFuncao: DepsFuncao = {
+  invoke: (nome, body) => supabase.functions.invoke(nome, { body }),
+  refreshSession: () => supabase.auth.refreshSession(),
+  irParaEntrar: async () => {
+    // Sessão local apagada: o AuthProvider limpa o cache ao receber SIGNED_OUT.
+    await supabase.auth.signOut({ scope: "local" });
+    window.location.assign("/entrar");
+  },
+};
+
+/**
+ * Chama uma Edge Function e devolve a mensagem de erro em português, se houver.
+ * Sessão vencida: renova uma vez e repete; se não der, vai para /entrar.
+ */
 export async function callFunction<T = unknown>(name: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  const { data, error } = await invocarComSessao(name, body, depsFuncao);
   if (error) {
-    let msg = error.message;
+    let msg = (error as Error).message;
     const ctx = (error as { context?: Response }).context;
     if (ctx && typeof ctx.json === "function") {
       try {
