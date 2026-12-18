@@ -8,7 +8,8 @@ import { canManageMembers } from "@/lib/types";
 import { byId, useActiveAnimals, useFarmQuery, useLots, usePaddocks, useSettings, useStockBalance, useStockItems, DEFAULT_SETTINGS, type HealthEvent, type ReproEvent, type Task, type Transaction } from "@/lib/db";
 import { useLotStats } from "@/lib/lotes";
 import { addDays, diasEntre, fmtBRL, fmtData, fmtKg, fmtNum, hoje, relativo } from "@/lib/format";
-import { CATEGORIAS, CATEGORIA_LABEL, arrobas } from "@/lib/pecuaria";
+import { CATEGORIAS, CATEGORIA_LABEL, arrobas, ehEquino } from "@/lib/pecuaria";
+import { CotacaoArrobaPanel } from "@/components/CotacaoArroba";
 import { Bars, EmptyState, Panel } from "@/components/ui";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 
@@ -74,6 +75,18 @@ export function Inicio() {
       ...CATEGORIAS.filter((c) => m.get(c)).map((c) => ({ label: CATEGORIA_LABEL[c], value: m.get(c)!, tone: "pasto" as const })),
       ...(semBrinco ? [{ label: "Sem brinco", value: semBrinco, tone: "ouro" as const }] : []),
     ];
+  }, [animais.data, lots.data]);
+
+  // Machos x fêmeas do rebanho todo (bovinos com brinco; cabeças sem brinco não têm sexo)
+  const porSexo = useMemo(() => {
+    let machos = 0, femeas = 0, equinos = 0;
+    for (const a of animais.data ?? []) {
+      if (ehEquino(a.categoria)) equinos++;
+      else if (a.sexo === "M") machos++;
+      else if (a.sexo === "F") femeas++;
+    }
+    const semBrinco = (lots.data ?? []).reduce((s, l) => s + l.cabecas_sem_brinco, 0);
+    return { machos, femeas, equinos, semBrinco };
   }, [animais.data, lots.data]);
 
   // "O que fazer hoje"
@@ -193,6 +206,10 @@ export function Inicio() {
             </Panel>
 
             <div className="space-y-6">
+              <CotacaoArrobaPanel farmId={current?.id} cidade={current?.city} uf={current?.state} />
+              <Panel title="Machos e fêmeas" actions={<Link to="/animais" className="text-xs text-stone-500 hover:text-stone-800">animais</Link>}>
+                <MachosFemeas {...porSexo} />
+              </Panel>
               <Panel title="Composição do rebanho" actions={<Link to="/relatorios" className="text-xs text-stone-500 hover:text-stone-800">relatórios</Link>}>
                 {porCategoria.length ? <Bars rows={porCategoria} /> : <p className="text-sm text-stone-500">Sem animais cadastrados.</p>}
               </Panel>
@@ -242,6 +259,41 @@ function Numero({ label, valor, sub, destaque, acao }: { label: string; valor: s
       </div>
       <p className={`numero mt-1 ${destaque ? "text-5xl text-ouro-claro" : valor.length > 10 ? "text-2xl" : "text-3xl"}`}>{valor}</p>
       {sub && <p className="mt-1.5 text-xs text-stone-400">{sub}</p>}
+    </div>
+  );
+}
+
+function MachosFemeas({ machos, femeas, equinos, semBrinco }: { machos: number; femeas: number; equinos: number; semBrinco: number }) {
+  const total = machos + femeas;
+  if (!total) return <p className="text-sm text-stone-500">Nenhum bovino com brinco cadastrado.</p>;
+  const linhas = [
+    { label: "Machos", n: machos, cor: "bg-carvao" },
+    { label: "Fêmeas", n: femeas, cor: "bg-ouro" },
+  ];
+  const notas = [
+    semBrinco ? `${semBrinco.toLocaleString("pt-BR")} sem brinco (sexo não informado)` : null,
+    equinos ? `${equinos} ${equinos === 1 ? "equino" : "equinos"} fora da conta` : null,
+  ].filter(Boolean);
+  return (
+    <div className="space-y-2.5">
+      {linhas.map((l) => {
+        const pct = (l.n / total) * 100;
+        return (
+          <div key={l.label} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
+            <span className="text-stone-600">{l.label}</span>
+            <span className="h-2.5 overflow-hidden rounded-full bg-stone-100">
+              <span className={`block h-full rounded-full ${l.cor}`} style={{ width: `${pct}%` }} />
+            </span>
+            <span className="w-24 text-right tabular-nums">
+              <span className="numero-sm">{l.n.toLocaleString("pt-BR")}</span>
+              <span className="ml-1.5 text-xs text-stone-500">{fmtNum(pct, 0)}%</span>
+            </span>
+          </div>
+        );
+      })}
+      <p className="text-xs text-stone-500">
+        {total.toLocaleString("pt-BR")} bovinos no rebanho todo{notas.length ? ` · ${notas.join(" · ")}` : ""}
+      </p>
     </div>
   );
 }
