@@ -7,8 +7,9 @@ const frete: Frete = {
   origem: null, destino: null, distancia_km: null, caminhao_id: "c1", motorista_id: null,
   peso_t: 48.92, tarifa: 370, adiantamento: 12600, saldo: 4733.28, seguro: 48.92, pedagio: 0,
   comissao_pct: 12, km_inicial: null, km_final: null, status: "pago", observacao: "",
+  adiantamento_recebido_em: null, saldo_recebido_em: null, comissao_paga_em: null,
 };
-const ab = (litros: number, total: number): Abastecimento => ({ id: String(total), farm_id: "x", frete_id: "f1", data: "2026-09-12", posto: "", litros, total });
+const ab = (litros: number, total: number): Abastecimento => ({ id: String(total), farm_id: "x", frete_id: "f1", data: "2026-09-12", posto: "", litros, total, pago_em: null });
 const abast = [ab(200, 1318), ab(100, 665.97), ab(500, 3345), ab(520.659, 3707.08)];
 
 describe("frete 514183 da planilha", () => {
@@ -31,7 +32,7 @@ describe("frete 514183 da planilha", () => {
 
 describe("resumo do mês", () => {
   it("soma gasto do caminhão fora de viagem no caminhão e não no frete", () => {
-    const pneu: GastoCaminhao = { id: "g1", farm_id: "x", caminhao_id: "c1", frete_id: null, data: "2026-09-18", categoria: "Pneus", descricao: "", valor: 3400 };
+    const pneu: GastoCaminhao = { id: "g1", farm_id: "x", caminhao_id: "c1", frete_id: null, data: "2026-09-18", categoria: "Pneus", descricao: "", valor: 3400 , pago_em: null };
     const r = resumoPeriodo([frete], abast, [pneu]);
     expect(r.total.receita).toBe(17333.28);
     expect(r.total.gastosCaminhao).toBe(3400);

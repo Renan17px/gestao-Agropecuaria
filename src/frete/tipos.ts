@@ -54,6 +54,10 @@ export interface Frete extends Autoria {
   km_final: number | null;
   status: StatusFrete;
   observacao: string;
+  /** Datas em que o usuário confirmou o dinheiro; null = pendente. */
+  adiantamento_recebido_em: string | null;
+  saldo_recebido_em: string | null;
+  comissao_paga_em: string | null;
 }
 
 export interface Abastecimento extends Autoria {
@@ -64,6 +68,8 @@ export interface Abastecimento extends Autoria {
   posto: string;
   litros: number;
   total: number;
+  /** null = ainda não confirmado como pago. */
+  pago_em: string | null;
 }
 
 export interface GastoCaminhao extends Autoria {
@@ -75,6 +81,8 @@ export interface GastoCaminhao extends Autoria {
   categoria: string;
   descricao: string;
   valor: number;
+  /** null = ainda não confirmado como pago. */
+  pago_em: string | null;
 }
 
 export const STATUS_LABEL: Record<StatusFrete, string> = { em_andamento: "Em andamento", finalizado: "Finalizado", pago: "Pago" };
