@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet } from "react-router-dom";
-import { Building2, CalendarRange, IdCard, LogOut, Menu, Route as Rota, Truck, Wrench, X, type LucideIcon } from "lucide-react";
+import { Building2, CalendarRange, IdCard, LogOut, Wallet, Menu, Route as Rota, Truck, Wrench, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFarm, usePode } from "@/farm/FarmProvider";
 import { FarmSelector } from "@/components/FarmSelector";
@@ -16,6 +16,7 @@ const ITENS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = 
   { to: "/transportes/caminhoes", label: "Caminhões", icon: Truck },
   { to: "/transportes/motoristas", label: "Motoristas", icon: IdCard },
   { to: "/transportes/gastos", label: "Gastos do caminhão", icon: Wrench },
+  { to: "/transportes/financeiro", label: "Financeiro", icon: Wallet },
 ];
 
 /**

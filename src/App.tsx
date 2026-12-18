@@ -38,6 +38,7 @@ import { Caminhoes } from "@/frete/Caminhoes";
 import { Motoristas } from "@/frete/Motoristas";
 import { GastosCaminhao } from "@/frete/GastosCaminhao";
 import { TransportesLayout } from "@/transportes/TransportesLayout";
+import { Financeiro as FinanceiroTransporte } from "@/frete/Financeiro";
 
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
@@ -82,6 +83,7 @@ export default function App() {
                     <Route path="caminhoes" element={<Caminhoes />} />
                     <Route path="motoristas" element={<Motoristas />} />
                     <Route path="gastos" element={<GastosCaminhao />} />
+                    <Route path="financeiro" element={<FinanceiroTransporte />} />
                   </Route>
                   <Route path="/frete/*" element={<Navigate to="/transportes" replace />} />
                   <Route element={<AppLayout />}>

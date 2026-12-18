@@ -46,6 +46,8 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
   linha reta ×1,3 usando `public/data/municipios.json`.
   As telas ficam no site de **Transportes** (`/transportes`), com menu e visual próprios; a marca no topo
   do menu alterna entre Agropecuária e Transportes.
+- `20261218230000_frete_financeiro.sql`: `frete_lancamentos`, entradas e saídas manuais do transporte, pagas ou
+  futuras (sem `pago_em` = conta a pagar/receber), com parcelas (`grupo`, `parcela`, `parcelas`).
 
 ### Notas fiscais (Notaas)
 

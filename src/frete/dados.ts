@@ -2,7 +2,7 @@
 import { supabase } from "@/lib/supabase";
 import { run, useFarmMutation, useFarmQuery } from "@/lib/db";
 import { buscarTudo } from "@/lib/buscarTudo";
-import type { Abastecimento, Caminhao, Frete, GastoCaminhao, Motorista } from "./tipos";
+import type { Abastecimento, Caminhao, Frete, GastoCaminhao, Lancamento, Motorista } from "./tipos";
 
 // O Postgres devolve numeric como texto: converte para número aqui, uma vez só.
 const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -25,6 +25,7 @@ const normFrete = (r: Frete): Frete => ({
 });
 const normAbast = (r: Abastecimento): Abastecimento => ({ ...r, litros: n0(r.litros), total: n0(r.total) });
 const normGasto = (r: GastoCaminhao): GastoCaminhao => ({ ...r, valor: n0(r.valor) });
+const normLanc = (r: Lancamento): Lancamento => ({ ...r, valor: n0(r.valor), parcela: n(r.parcela), parcelas: n(r.parcelas) });
 
 async function mapear<T>(p: PromiseLike<{ data: unknown; error: unknown }>, f: (r: T) => T) {
   const { data, error } = await p;
@@ -93,7 +94,7 @@ export const useGastos = (de?: string, ate?: string, freteIds?: string[]) =>
     return { data: rows.map(normGasto), error: null };
   }, [de, ate, freteIds?.join(",")]);
 
-type Tabela = "frete_caminhoes" | "frete_motoristas" | "fretes" | "frete_abastecimentos" | "frete_gastos";
+type Tabela = "frete_caminhoes" | "frete_motoristas" | "fretes" | "frete_abastecimentos" | "frete_gastos" | "frete_lancamentos";
 
 /** Grava (insere ou atualiza pelo id) e devolve a linha. */
 export function useSalvar<T extends { id?: string }>(tabela: Tabela, onDone?: (r: { id: string }) => void) {
@@ -113,3 +114,53 @@ export function useApagar(tabela: Tabela, onDone?: () => void) {
 export const useGastosDoFrete = (freteId: string | undefined) =>
   useFarmQuery<GastoCaminhao[]>("frete_gastos", async (f) =>
     mapear(supabase.from("frete_gastos").select("*").eq("farm_id", f).eq("frete_id", freteId!).order("data"), normGasto), ["frete", freteId], !!freteId);
+
+// ---------------------------------------------------------------------------
+// Financeiro
+// ---------------------------------------------------------------------------
+
+/** Abastecimentos pela data em que foram pagos (regime de caixa). */
+export const useAbastecimentosPeriodo = (de: string, ate: string) =>
+  useFarmQuery<Abastecimento[]>("frete_abastecimentos", async (f) => {
+    const r = await buscarTudo<Abastecimento>("Abastecimentos", () =>
+      supabase.from("frete_abastecimentos").select("*").eq("farm_id", f).gte("data", de).lte("data", ate).order("data"), { teto: 50_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normAbast), error: null };
+  }, ["periodo", de, ate]);
+
+/** Lançamentos do mês: pagos no mês, ou ainda abertos com vencimento no mês. */
+export const useLancamentos = (de: string, ate: string) =>
+  useFarmQuery<Lancamento[]>("frete_lancamentos", async (f) => {
+    const r = await buscarTudo<Lancamento>("Lançamentos", () =>
+      supabase.from("frete_lancamentos").select("*").eq("farm_id", f)
+        .or(`and(pago_em.gte.${de},pago_em.lte.${ate}),and(pago_em.is.null,vencimento.gte.${de},vencimento.lte.${ate})`)
+        .order("vencimento"), { teto: 50_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normLanc), error: null };
+  }, [de, ate]);
+
+/** Todas as contas ainda abertas (a pagar e a receber), de qualquer mês. */
+export const useLancamentosAbertos = () =>
+  useFarmQuery<Lancamento[]>("frete_lancamentos", async (f) => {
+    const r = await buscarTudo<Lancamento>("Contas abertas", () =>
+      supabase.from("frete_lancamentos").select("*").eq("farm_id", f).is("pago_em", null).order("vencimento"), { teto: 50_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normLanc), error: null };
+  }, ["abertos"]);
+
+/** Fretes com saldo ainda não recebido. */
+export const useFretesSaldoAberto = () =>
+  useFarmQuery<Frete[]>("fretes", async (f) => {
+    const r = await buscarTudo<Frete>("Fretes a receber", () =>
+      supabase.from("fretes").select("*").eq("farm_id", f).neq("status", "pago").gt("saldo", 0).order("data"), { teto: 20_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normFrete), error: null };
+  }, ["saldo-aberto"]);
+
+type NovoLancamento = Omit<Lancamento, "id" | "farm_id">;
+
+/** Grava várias linhas de uma vez (parcelas). */
+export function useInserirLancamentos(onDone?: () => void) {
+  return useFarmMutation<NovoLancamento[], unknown>((linhas, farmId) =>
+    run(supabase.from("frete_lancamentos").insert(linhas.map((l) => ({ ...l, farm_id: farmId })))), onDone);
+}
