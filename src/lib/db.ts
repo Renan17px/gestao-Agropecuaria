@@ -1,5 +1,6 @@
 // Tipos das linhas do banco (parte 2) e ganchos de leitura/escrita por fazenda.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Autoria } from "./autoria";
 import { supabase } from "./supabase";
 import { invocarComSessao, type DepsFuncao } from "./funcoes";
 import { useFarm } from "@/farm/FarmProvider";
@@ -32,7 +33,7 @@ export interface FarmSettings {
   dias_alerta_sanidade: number;
 }
 
-export interface Partner {
+export interface Partner extends Autoria {
   id: string;
   farm_id: string;
   nome: string;
@@ -56,7 +57,7 @@ export interface Paddock {
   status: StatusPiquete;
 }
 
-export interface Lot {
+export interface Lot extends Autoria {
   id: string;
   farm_id: string;
   nome: string;
@@ -80,7 +81,7 @@ export interface LotHeadcount {
   cabecas: number;
 }
 
-export interface Animal {
+export interface Animal extends Autoria {
   id: string;
   farm_id: string;
   brinco: string;
@@ -105,7 +106,7 @@ export interface Animal {
   observacao: string | null;
 }
 
-export interface Movement {
+export interface Movement extends Autoria {
   id: string;
   farm_id: string;
   data: string;
@@ -126,7 +127,7 @@ export interface Movement {
   created_at: string;
 }
 
-export interface Castration {
+export interface Castration extends Autoria {
   id: string;
   farm_id: string;
   animal_id: string;
@@ -138,7 +139,7 @@ export interface Castration {
   created_at: string;
 }
 
-export interface Semen {
+export interface Semen extends Autoria {
   id: string;
   farm_id: string;
   touro: string;
@@ -163,7 +164,7 @@ export interface SemenBalance {
   ultimo_uso: string | null;
 }
 
-export interface SemenMove {
+export interface SemenMove extends Autoria {
   id: string;
   farm_id: string;
   semen_id: string;
@@ -176,7 +177,7 @@ export interface SemenMove {
   created_at: string;
 }
 
-export interface Weighing {
+export interface Weighing extends Autoria {
   id: string;
   farm_id: string;
   data: string;
@@ -188,7 +189,7 @@ export interface Weighing {
   created_at: string;
 }
 
-export interface HealthEvent {
+export interface HealthEvent extends Autoria {
   id: string;
   farm_id: string;
   data: string;
@@ -206,7 +207,7 @@ export interface HealthEvent {
   observacao: string | null;
 }
 
-export interface ReproEvent {
+export interface ReproEvent extends Autoria {
   id: string;
   farm_id: string;
   animal_id: string;
@@ -221,7 +222,7 @@ export interface ReproEvent {
   observacao: string | null;
 }
 
-export interface StockItem {
+export interface StockItem extends Autoria {
   id: string;
   farm_id: string;
   nome: string;
@@ -239,7 +240,7 @@ export interface StockBalance {
   ultima_movimentacao: string | null;
 }
 
-export interface StockMove {
+export interface StockMove extends Autoria {
   id: string;
   farm_id: string;
   item_id: string;
@@ -256,7 +257,7 @@ export interface StockMove {
   created_at: string;
 }
 
-export interface Diet {
+export interface Diet extends Autoria {
   id: string;
   farm_id: string;
   nome: string;
@@ -274,7 +275,7 @@ export interface DietItem {
   proporcao_pct: number;
 }
 
-export interface Feeding {
+export interface Feeding extends Autoria {
   id: string;
   farm_id: string;
   data: string;
@@ -285,7 +286,7 @@ export interface Feeding {
   observacao: string | null;
 }
 
-export interface Task {
+export interface Task extends Autoria {
   id: string;
   farm_id: string;
   titulo: string;
@@ -297,10 +298,11 @@ export interface Task {
   lot_id: string | null;
   paddock_id: string | null;
   concluida_em: string | null;
+  concluida_por?: string | null;
   created_at: string;
 }
 
-export interface Transaction {
+export interface Transaction extends Autoria {
   id: string;
   farm_id: string;
   tipo: TipoLanc;
@@ -318,7 +320,7 @@ export interface Transaction {
   observacao: string | null;
 }
 
-export interface BankAccount {
+export interface BankAccount extends Autoria {
   id: string;
   farm_id: string;
   nome: string;
@@ -623,7 +625,7 @@ export interface NfeItem {
   peso_kg: number | null;
 }
 
-export interface FiscalEmission {
+export interface FiscalEmission extends Autoria {
   id: string;
   owner_id: string;
   partner_id: string | null;

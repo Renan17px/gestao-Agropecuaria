@@ -9,6 +9,7 @@ import { baixarCsv } from "@/lib/csv";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table } from "@/components/ui";
 import { EntradaAnimaisModal, SaidaModal } from "@/forms/rebanho";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 const PERIODOS = [
   { dias: 30, label: "Últimos 30 dias" },
@@ -125,7 +126,7 @@ export function Movimentacoes() {
           >
             {rows.map((m) => (
               <tr key={m.id}>
-                <td className="whitespace-nowrap">{fmtData(m.data)}</td>
+                <td className="whitespace-nowrap">{fmtData(m.data)}<QuemFez row={m} /></td>
                 <td><Badge tone={TONE[m.tipo]}>{MOV_LABEL[m.tipo]}</Badge></td>
                 <td>
                   {m.animal_id ? (

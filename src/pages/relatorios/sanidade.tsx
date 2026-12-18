@@ -7,6 +7,7 @@ import { SANIDADE_LABEL, type TipoSanidade } from "@/lib/pecuaria";
 import { Loading, Panel, Table } from "@/components/ui";
 import { MESES_CURTOS, anoDe, anosDisponiveis, media, mesDe, soma, useRelBase } from "./base";
 import { AnoSelect, ColunasMes, Filtro, Indicadores, Relatorio } from "./ui";
+import { QuemFez } from "@/components/QuemFez";
 
 // ---------------------------------------------------------------------------
 // Mapa sanitário
@@ -106,7 +107,7 @@ export function MapaSanitario() {
         <Table head={<tr><th>Data</th><th>Produto</th><th className="hidden sm:table-cell">Tipo</th><th>Aplicado em</th><th className="num">Cabeças</th><th className="num hidden md:table-cell">Próxima dose</th></tr>}>
           {[...eventos].reverse().map((e) => (
             <tr key={e.id}>
-              <td>{fmtData(e.data)}</td>
+              <td>{fmtData(e.data)}<QuemFez row={e} /></td>
               <td>{e.produto}{e.dose ? <span className="text-xs text-stone-500"> · {e.dose}</span> : null}</td>
               <td className="hidden sm:table-cell">{SANIDADE_LABEL[e.tipo]}</td>
               <td>{alvo(e)}</td>

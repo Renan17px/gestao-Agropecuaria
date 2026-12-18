@@ -10,6 +10,7 @@ import {
   type FiscalEmission, type FiscalOwner, type FiscalSettings, type NfeDestinatario, type Transaction,
 } from "@/lib/db";
 import { addDays, fmtBRL, fmtData, fmtNum, hoje, parseNum } from "@/lib/format";
+import { QuemFez } from "@/components/QuemFez";
 import { UFS } from "@/lib/ufs";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, Panel, Table } from "@/components/ui";
 import { NumInput, PartnerSelect } from "@/components/selects";
@@ -99,7 +100,7 @@ function EmissaoLinha({ e, titular, onReenviar }: { e: FiscalEmission; titular?:
   return (
     <>
       <tr className={e.status === "cancelado" ? "opacity-60" : ""}>
-        <td className="whitespace-nowrap">{fmtData(e.data_emissao.slice(0, 10))}</td>
+        <td className="whitespace-nowrap">{fmtData(e.data_emissao.slice(0, 10))}<QuemFez row={e} /></td>
         <td className="whitespace-nowrap">
           {e.numero ? <>Nº {e.numero} <span className="text-xs text-stone-500">série {e.serie}</span></> : <span className="text-stone-500">Sem número ainda</span>}
           {e.ambiente === "homologacao" && <span className="ml-1"><Badge tone="alerta">Teste</Badge></span>}

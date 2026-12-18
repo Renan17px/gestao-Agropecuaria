@@ -36,6 +36,7 @@ import {
 import { METODO_LABEL, useCalibracoes, useMedicoes, usePlanos, useRegras, useTrocasDeModulo, useVigorModulos, type RotationPlan } from "./dados";
 import { MedicaoModal, MoverModal, ParametrosModal, PlanoModal, retratoDoCandidato, type PlanoAlvo } from "./modais";
 import { Timeline } from "./Timeline";
+import { QuemFez } from "@/components/QuemFez";
 
 type Aba = "movimentos" | "linha" | "modulos" | "medicoes" | "historico";
 
@@ -806,7 +807,7 @@ function MedicoesTab({
         >
           {medicoes.map((s) => (
             <tr key={s.id}>
-              <td>{fmtData(s.data)}</td>
+              <td>{fmtData(s.data)}<QuemFez row={s} /></td>
               <td>{modMap.get(s.paddock_id)?.nome ?? "—"}<p className="text-xs text-stone-500">{s.tipo_capim ?? "capim não informado"}</p></td>
               <td className="num numero-sm">{kgHa(Number(s.massa_kg_ha))}</td>
               <td className="num">{s.ndvi != null ? <>{formatNdvi(Number(s.ndvi))}<p className="text-xs text-stone-500">{fmtDataCurta(s.imagem_data)}</p></> : <span className="text-xs text-stone-500">sem imagem limpa</span>}</td>

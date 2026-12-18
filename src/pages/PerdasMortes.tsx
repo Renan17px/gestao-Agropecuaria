@@ -12,6 +12,7 @@ import { baixarCsv } from "@/lib/csv";
 import { Badge, Bars, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table, confirmar } from "@/components/ui";
 import { BaixaModal } from "@/forms/manejo";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 type AnimalBaixa = Pick<Animal, "brinco" | "sexo" | "categoria" | "nascimento" | "data_entrada" | "status">;
 type Linha = Movement & { animals: AnimalBaixa | null };
@@ -175,7 +176,7 @@ export function PerdasMortes() {
               const lid = loteDe(m);
               return (
                 <tr key={m.id}>
-                  <td className="whitespace-nowrap">{fmtData(m.data)}</td>
+                  <td className="whitespace-nowrap">{fmtData(m.data)}<QuemFez row={m} /></td>
                   <td>
                     <span className="flex items-center gap-2">
                       {m.animal_id ? (
