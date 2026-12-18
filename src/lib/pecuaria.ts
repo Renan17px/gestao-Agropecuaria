@@ -44,8 +44,49 @@ export function categoriaDoSexo(atual: Categoria, sexo: Sexo, nascimento: string
 export type Sexo = "M" | "F";
 export const SEXO_LABEL: Record<Sexo, string> = { M: "Macho", F: "Fêmea" };
 
-export type StatusAnimal = "ativo" | "vendido" | "morto" | "transferido";
-export const STATUS_ANIMAL_LABEL: Record<StatusAnimal, string> = { ativo: "No rebanho", vendido: "Vendido", morto: "Morto", transferido: "Transferido" };
+export type StatusAnimal = "ativo" | "vendido" | "morto" | "perdido" | "transferido";
+export const STATUS_ANIMAL_LABEL: Record<StatusAnimal, string> = { ativo: "No rebanho", vendido: "Vendido", morto: "Morto", perdido: "Perdido", transferido: "Transferido" };
+
+// Baixa por morte ou perda: causa guardada como código em movements.causa.
+export type TipoBaixa = "morte" | "perda";
+export const CAUSAS_MORTE: Record<string, string> = {
+  doenca: "Doença",
+  tristeza_parasitaria: "Tristeza parasitária",
+  clostridiose: "Clostridiose",
+  pneumonia: "Pneumonia",
+  intoxicacao: "Intoxicação por planta",
+  picada_cobra: "Picada de cobra",
+  raio: "Raio",
+  acidente: "Acidente ou fratura",
+  atolamento: "Atolamento",
+  parto: "Parto",
+  predador: "Ataque de animal",
+  timpanismo: "Timpanismo",
+  desconhecida: "Causa desconhecida",
+  outra: "Outra",
+};
+export const CAUSAS_PERDA: Record<string, string> = {
+  desaparecido: "Sumiu do Pasto",
+  roubo: "Roubo ou abigeato",
+  fuga: "Fugiu para fora da fazenda",
+  outra: "Outra",
+};
+export function causaLabel(tipo: string, causa: string | null): string {
+  if (!causa) return "Sem causa informada";
+  return (tipo === "perda" ? CAUSAS_PERDA[causa] : CAUSAS_MORTE[causa]) ?? causa;
+}
+
+export type MetodoCastracao = "cirurgica" | "burdizzo" | "anel" | "imunologica" | "outro";
+export const METODO_CASTRACAO_LABEL: Record<MetodoCastracao, string> = {
+  cirurgica: "Cirúrgica (faca)",
+  burdizzo: "Burdizzo (alicate)",
+  anel: "Anel de borracha",
+  imunologica: "Imunológica (vacina)",
+  outro: "Outro",
+};
+
+export type TipoMovSemen = "entrada" | "uso" | "descarte" | "ajuste";
+export const MOV_SEMEN_LABEL: Record<TipoMovSemen, string> = { entrada: "Entrada", uso: "Inseminação", descarte: "Descarte", ajuste: "Ajuste" };
 
 export const RACAS = ["Nelore", "Angus", "Brahman", "Senepol", "Tabapuã", "Guzerá", "Gir", "Girolando", "Hereford", "Simental", "Cruzado"];
 export const CAPINS = ["Brachiaria brizantha (Marandu)", "Brachiaria decumbens", "Brachiaria humidicola", "Mombaça", "Tanzânia", "Massai", "Tifton", "Andropogon", "Capim nativo"];
@@ -54,13 +95,14 @@ export type Sistema = "pasto" | "semiconfinamento" | "confinamento";
 export const SISTEMA_LABEL: Record<Sistema, string> = { pasto: "Pasto", semiconfinamento: "Semiconfinamento", confinamento: "Confinamento" };
 
 export type TipoMov =
-  | "compra" | "nascimento" | "venda" | "morte" | "troca_lote" | "troca_piquete" | "ajuste"
+  | "compra" | "nascimento" | "venda" | "morte" | "perda" | "troca_lote" | "troca_piquete" | "ajuste"
   | "transferencia_saida" | "transferencia_entrada";
 export const MOV_LABEL: Record<TipoMov, string> = {
   compra: "Compra",
   nascimento: "Nascimento",
   venda: "Venda",
   morte: "Morte",
+  perda: "Perda",
   troca_lote: "Troca de lote",
   troca_piquete: "Troca de Pasto",
   ajuste: "Ajuste",

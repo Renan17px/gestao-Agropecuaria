@@ -22,7 +22,7 @@ export function VisaoGeral() {
   const ano = useFarmQuery<{ mov: Array<{ tipo: string; quantidade: number }>; repro: Array<{ tipo: string; resultado: string | null }> }>("indicadores", async (f) => {
     const desde = addDays(hoje(), -365);
     const [m, r] = await Promise.all([
-      supabase.from("movements").select("tipo, quantidade").eq("farm_id", f).gte("data", desde).in("tipo", ["compra", "nascimento", "venda", "morte"]).limit(50000),
+      supabase.from("movements").select("tipo, quantidade").eq("farm_id", f).gte("data", desde).in("tipo", ["compra", "nascimento", "venda", "morte", "perda"]).limit(50000),
       supabase.from("repro_events").select("tipo, resultado").eq("farm_id", f).gte("data", desde).limit(50000),
     ]);
     if (m.error || r.error) return { data: null, error: m.error || r.error };
@@ -41,10 +41,11 @@ export function VisaoGeral() {
     const soma = (t: string) => (ano.data?.mov ?? []).filter((m) => m.tipo === t).reduce((s, m) => s + m.quantidade, 0);
     const vendas = soma("venda");
     const mortes = soma("morte");
+    const perdas = soma("perda");
     const nasc = soma("nascimento");
     const total = inventario.total;
     // Rebanho de referência: o atual mais o que saiu no período (aproximação simples do rebanho médio).
-    const base = total + vendas + mortes;
+    const base = total + vendas + mortes + perdas;
     const vacas = (inventario.porCat.get("vaca") ?? 0) + (inventario.porCat.get("novilha") ?? 0);
     const diag = (ano.data?.repro ?? []).filter((r) => r.tipo === "diagnostico");
     return {
