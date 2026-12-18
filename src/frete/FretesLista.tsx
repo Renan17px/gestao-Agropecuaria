@@ -33,14 +33,14 @@ export function FretesLista() {
     const q = normalizar(busca);
     return (fretesQ.data ?? [])
       .filter((f) => (!cam || f.caminhao_id === cam) && (!status || f.status === status))
-      .filter((f) => !q || normalizar(`${f.numero} ${f.cliente} ${rota(f)}`).includes(q))
+      .filter((f) => !q || normalizar(`${f.numero} ${f.cliente} ${f.produto} ${rota(f)}`).includes(q))
       .map((f) => ({ f, c: contaFrete(f, (abast.data ?? []).filter((a) => a.frete_id === f.id), (gastos.data ?? []).filter((g) => g.frete_id === f.id)) }));
   }, [fretesQ.data, abast.data, gastos.data, busca, cam, status]);
   const tot = linhas.reduce((s, { f, c }) => ({ t: s.t + f.peso_t, l: s.l + c.liquido, so: s.so + c.sobra }), { t: 0, l: 0, so: 0 });
 
   function exportar() {
-    baixarCsv(`fretes-${mes}`, ["Nº", "Data", "Cliente", "Rota", "Distância (km)", "Caminhão", "Motorista", "Peso (t)", "Tarifa", "Bruto", "Adiantamento", "Saldo", "Seguro", "Frete líquido", "R$ por t", "Diesel", "Litros", "Comissão", "Pedágio", "Outros gastos", "Sobra", "KM rodado", "Situação"],
-      linhas.map(({ f, c }) => [f.numero, fmtData(f.data), f.cliente, rota(f), f.distancia_km, f.caminhao_id ? camMap.get(f.caminhao_id)?.placa : "", f.motorista_id ? motMap.get(f.motorista_id)?.nome : "", f.peso_t, f.tarifa, c.bruto, f.adiantamento, f.saldo, f.seguro, c.liquido, c.porTonelada, c.diesel, c.litros, c.comissao, c.pedagio, c.outrosGastos, c.sobra, c.kmRodado, f.status]));
+    baixarCsv(`fretes-${mes}`, ["Nº", "Data", "Cliente", "Produto", "Rota", "Distância (km)", "Caminhão", "Motorista", "Peso (t)", "Tarifa", "Bruto", "Adiantamento", "Saldo", "Seguro", "Frete líquido", "R$ por t", "Diesel", "Litros", "Comissão", "Pedágio", "Outros gastos", "Sobra", "KM rodado", "Situação"],
+      linhas.map(({ f, c }) => [f.numero, fmtData(f.data), f.cliente, f.produto, rota(f), f.distancia_km, f.caminhao_id ? camMap.get(f.caminhao_id)?.placa : "", f.motorista_id ? motMap.get(f.motorista_id)?.nome : "", f.peso_t, f.tarifa, c.bruto, f.adiantamento, f.saldo, f.seguro, c.liquido, c.porTonelada, c.diesel, c.litros, c.comissao, c.pedagio, c.outrosGastos, c.sobra, c.kmRodado, f.status]));
   }
 
   return (
@@ -48,7 +48,7 @@ export function FretesLista() {
       <PageHeader title="Fretes" description="Cada frete com o que entrou, o que saiu e quanto sobrou." actions={pode.editar("frete") && <Link className="btn-primary" to="/transportes/fretes/novo"><Plus className="h-4 w-4" /> Lançar frete</Link>} />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <SeletorMes mes={mes} onChange={setMes} />
-        <input className="input w-full sm:w-64" type="search" placeholder="Número, cliente ou cidade" aria-label="Buscar frete" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <input className="input w-full sm:w-64" type="search" placeholder="Número, cliente, produto ou cidade" aria-label="Buscar frete" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <select className="input w-auto" value={cam} onChange={(e) => setCam(e.target.value)} aria-label="Caminhão">
           <option value="">Todos os caminhões</option>
           {[...camMap.values()].map((c) => <option key={c.id} value={c.id}>{c.placa}</option>)}
@@ -72,7 +72,7 @@ export function FretesLista() {
               <tr key={f.id} className="clicavel" onClick={() => nav(`/transportes/fretes/${f.id}`)}>
                 <td className="font-medium"><Link to={`/transportes/fretes/${f.id}`} onClick={(e) => e.stopPropagation()}>{f.numero || "sem nº"}</Link></td>
                 <td className="whitespace-nowrap">{fmtData(f.data)}</td>
-                <td>{f.cliente}<div className="text-xs text-stone-500">{rota(f)}</div></td>
+                <td>{f.cliente}<div className="text-xs text-stone-500">{[f.produto, rota(f)].filter(Boolean).join(", ")}</div></td>
                 <td className="hidden md:table-cell">{f.caminhao_id ? camMap.get(f.caminhao_id)?.placa : ""}<div className="text-xs text-stone-500">{f.motorista_id ? motMap.get(f.motorista_id)?.nome.split(" ")[0] : ""}</div></td>
                 <td className="num hidden sm:table-cell">{fmt2(f.peso_t)}</td>
                 <td className="num">{fmt2(c.liquido)}</td>

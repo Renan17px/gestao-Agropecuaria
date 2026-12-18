@@ -3,7 +3,7 @@ import { contaFrete, resumoPeriodo } from "./calculo";
 import type { Abastecimento, Frete, GastoCaminhao } from "./tipos";
 
 const frete: Frete = {
-  id: "f1", farm_id: "x", numero: "514183", data: "2026-09-10", cliente: "Rezende",
+  id: "f1", farm_id: "x", numero: "514183", data: "2026-09-10", cliente: "Rezende", produto: "",
   origem: null, destino: null, distancia_km: null, caminhao_id: "c1", motorista_id: null,
   peso_t: 48.92, tarifa: 370, adiantamento: 12600, saldo: 4733.28, seguro: 48.92, pedagio: 0,
   comissao_pct: 12, km_inicial: null, km_final: null, status: "pago", observacao: "",

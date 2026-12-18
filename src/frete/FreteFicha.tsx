@@ -89,7 +89,7 @@ export function FreteFicha() {
 
       <div className="grid gap-5 md:grid-cols-3">
         <Panel title="Carga">
-          <Linhas linhas={[["Peso", `${fmtNum(f.peso_t, 3)} t`], ["Tarifa", `${fmtBRL(f.tarifa)} por t`], ["Valor bruto", fmtBRL(c.bruto)], ...(f.distancia_km ? [["Distância", `${fmtInt(f.distancia_km)} km`] as [string, string]] : [])]} />
+          <Linhas linhas={[...(f.produto ? [["Produto", f.produto] as [string, string]] : []), ["Peso", `${fmtNum(f.peso_t, 3)} t`], ["Tarifa", `${fmtBRL(f.tarifa)} por t`], ["Valor bruto", fmtBRL(c.bruto)], ...(f.distancia_km ? [["Distância", `${fmtInt(f.distancia_km)} km`] as [string, string]] : [])]} />
         </Panel>
         <Panel title="Recebimentos">
           <Linhas linhas={[["Adiantamento", fmtBRL(f.adiantamento)], ["Saldo", fmtBRL(f.saldo)], ["Seguro descontado", fmtBRL(-f.seguro)]]} total={["Frete líquido", fmtBRL(c.liquido)]} />

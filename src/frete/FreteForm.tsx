@@ -13,7 +13,7 @@ import type { Frete } from "./tipos";
 type Rascunho = Omit<Frete, "id" | "farm_id"> & { id?: string };
 
 const NOVO: Rascunho = {
-  numero: "", data: hoje(), cliente: "", origem: null, destino: null, distancia_km: null, caminhao_id: null, motorista_id: null,
+  numero: "", data: hoje(), cliente: "", produto: "", origem: null, destino: null, distancia_km: null, caminhao_id: null, motorista_id: null,
   peso_t: 0, tarifa: 0, adiantamento: 0, saldo: 0, seguro: 0, pedagio: 0, comissao_pct: 12, km_inicial: null, km_final: null,
   status: "em_andamento", observacao: "",
 };
@@ -67,6 +67,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
 
   const conta = useMemo(() => contaFrete(f), [f]);
   const clientes = useMemo(() => [...new Set((todos.data ?? []).map((x) => x.cliente).filter(Boolean))].sort(), [todos.data]);
+  const produtos = useMemo(() => [...new Set((todos.data ?? []).map((x) => x.produto).filter(Boolean))].sort(), [todos.data]);
   const antesDiesel = r2(conta.liquido - conta.comissao - f.pedagio);
 
   function enviar(e: React.FormEvent) {
@@ -103,10 +104,16 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
                 <Field label="Nº do frete"><input className="input tabular-nums" inputMode="numeric" placeholder="Ex: 514183" value={f.numero} onChange={(e) => set("numero", e.target.value.replace(/\D/g, "").slice(0, 12))} /></Field>
                 <Field label="Data do carregamento"><input className="input" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} />{err("data")}</Field>
               </div>
-              <Field label="Cliente">
-                <input className="input" list="frete-clientes" placeholder="Ex: Rezende" value={f.cliente} onChange={(e) => set("cliente", e.target.value)} />
-                <datalist id="frete-clientes">{clientes.map((c) => <option key={c} value={c} />)}</datalist>
-              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Cliente">
+                  <input className="input" list="frete-clientes" placeholder="Ex: Rezende" value={f.cliente} onChange={(e) => set("cliente", e.target.value)} />
+                  <datalist id="frete-clientes">{clientes.map((c) => <option key={c} value={c} />)}</datalist>
+                </Field>
+                <Field label="Produto">
+                  <input className="input" list="frete-produtos" maxLength={120} placeholder="Ex: Soja em grão" value={f.produto} onChange={(e) => set("produto", e.target.value)} />
+                  <datalist id="frete-produtos">{produtos.map((p) => <option key={p} value={p} />)}</datalist>
+                </Field>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Peso"><Decimal casas={3} sufixo="t" placeholder="Ex: 48,92" value={f.peso_t || null} onChange={(n) => set("peso_t", n ?? 0)} />{err("peso")}</Field>
                 <Field label="Tarifa por tonelada"><Dinheiro value={f.tarifa} onChange={(n) => set("tarifa", n ?? 0)} />{err("tarifa")}</Field>
