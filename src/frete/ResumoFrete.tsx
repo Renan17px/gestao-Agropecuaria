@@ -36,7 +36,7 @@ export function ResumoFrete() {
   };
 
   function exportar() {
-    baixarCsv(`frete-resumo-${mes}`, ["Caminhão", "Fretes", "Toneladas", "Receita líquida", "Diesel", "Comissão", "Outros gastos de viagem", "Gastos do caminhão", "Resultado"], [
+    baixarCsv(`frete-resumo-${mes}`, ["Caminhão", "Fretes", "Toneladas", "Receita líquida", "Diesel", "Comissão", "Outros gastos de viagem", "Manutenção", "Resultado"], [
       ...r.linhas.map((l) => [l.caminhao_id ? camMap.get(l.caminhao_id)?.placa : "Sem caminhão", l.fretes, l.toneladas, l.receita, l.diesel, l.comissao, l.pedagioOutros, l.gastosCaminhao, l.resultado]),
       ["Total", t.fretes, t.toneladas, t.receita, t.diesel, t.comissao, t.pedagioOutros, t.gastosCaminhao, t.resultado],
     ]);
@@ -83,7 +83,7 @@ export function ResumoFrete() {
                   ["Diesel", -t.diesel],
                   ["Comissão dos motoristas", -t.comissao],
                   ["Outros gastos de viagem", -t.pedagioOutros],
-                  ["Gastos dos caminhões fora de viagem", -t.gastosCaminhao],
+                  ["Manutenção", -t.gastosCaminhao],
                 ].map(([l, v]) => (
                   <div key={l as string} className="flex justify-between gap-4 py-2"><dt className="text-stone-600">{l}</dt><dd className="numero-sm">{fmtBRL(v as number)}</dd></div>
                 ))}
@@ -93,7 +93,7 @@ export function ResumoFrete() {
           </div>
 
           <Panel title="Por caminhão" flush>
-            <Table head={<tr><th>Caminhão</th><th className="hidden md:table-cell">Motorista</th><th className="num">Fretes</th><th className="num">Toneladas</th><th className="num">Receita líquida</th><th className="num">Diesel</th><th className="num">Comissão</th><th className="num hidden lg:table-cell">Outros de viagem</th><th className="num hidden lg:table-cell">Gastos do caminhão</th><th className="num">Resultado</th></tr>}>
+            <Table head={<tr><th>Caminhão</th><th className="hidden md:table-cell">Motorista</th><th className="num">Fretes</th><th className="num">Toneladas</th><th className="num">Receita líquida</th><th className="num">Diesel</th><th className="num">Comissão</th><th className="num hidden lg:table-cell">Outros de viagem</th><th className="num hidden lg:table-cell">Manutenção</th><th className="num">Resultado</th></tr>}>
               {r.linhas.map((l) => {
                 const c = l.caminhao_id ? camMap.get(l.caminhao_id) : undefined;
                 return (
@@ -116,7 +116,7 @@ export function ResumoFrete() {
           {r.linhas.filter((l) => l.resultado < 0).map((l) => (
             <p key={l.caminhao_id ?? "sem"} className="text-sm text-stone-600">
               O {l.caminhao_id ? camMap.get(l.caminhao_id)?.placa : "lançamento sem caminhão"} fechou o mês com falta de {fmtBRL(-l.resultado)}
-              {l.gastosCaminhao > 0 ? `, com ${fmtBRL(l.gastosCaminhao)} de gastos fora de viagem.` : "."}
+              {l.gastosCaminhao > 0 ? `, com ${fmtBRL(l.gastosCaminhao)} de manutenção.` : "."}
             </p>
           ))}
         </div>
