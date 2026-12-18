@@ -1,98 +1,69 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { Panel } from "@/components/ui";
-import { NumInput } from "@/components/selects";
-import { supabase } from "@/lib/supabase";
-import { errorMessage } from "@/lib/errors";
-import { fmtBRL, parseNum } from "@/lib/format";
+import type { ArrobaRegiao } from "@/lib/arroba";
+import { fmtBRL, fmtDataCurta, fmtNum } from "@/lib/format";
 
-// Widget oficial do Cepea ("Cotações do Cepea no seu site"). Indicador 2 = Boi Gordo CEPEA/ESALQ (SP, R$/@).
-// Roda num iframe isolado (sandbox sem allow-same-origin): o script do Cepea não enxerga
-// a sessão nem os dados do app. Os dados são do Cepea (uso não comercial com citação);
-// para vender o app é preciso licença.
-const WIDGET_CEPEA =
-  "https://www.cepea.org.br/br/widgetproduto.js.php?fonte=arial&tamanho=12&largura=100%25" +
-  "&corfundo=ffffff&cortexto=1b1d18&corlinha=eef0e9&id_indicador%5B%5D=2";
+const UF_NOME: Record<string, string> = {
+  AC: "Acre", AL: "Alagoas", AM: "Amazonas", AP: "Amapá", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
+  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MG: "Minas Gerais", MS: "Mato Grosso do Sul", MT: "Mato Grosso",
+  PA: "Pará", PB: "Paraíba", PE: "Pernambuco", PI: "Piauí", PR: "Paraná", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte",
+  RO: "Rondônia", RR: "Roraima", RS: "Rio Grande do Sul", SC: "Santa Catarina", SE: "Sergipe", SP: "São Paulo", TO: "Tocantins",
+};
+const nomeUf = (uf: string) => UF_NOME[uf] ?? uf;
 
-const SRCDOC = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">
-<style>html,body{margin:0;padding:0;background:#fff;font-family:Arial,sans-serif;font-size:12px;color:#1b1d18}
-table{width:100%!important;border-collapse:collapse}td,th{padding:3px 4px}a{color:#57534e}</style></head>
-<body><script src="${WIDGET_CEPEA}"></script></body></html>`;
-
-/**
- * Arroba do boi no Painel: o preço da praça da fazenda (digitado pelo dono/gerente,
- * o mesmo "preço da arroba" de Configurações) e o indicador do Cepea, atualizado sozinho.
- */
-export function CotacaoArrobaPanel({ farmId, uf, precoPraca, gestor }: { farmId: string | undefined; uf: string | null | undefined; precoPraca: number | null; gestor: boolean }) {
-  const qc = useQueryClient();
-  const [editando, setEditando] = useState(false);
-  const [valor, setValor] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
-
-  const salvar = useMutation({
-    mutationFn: async () => {
-      const n = parseNum(valor);
-      if (n !== null && (n <= 0 || n > 5000)) throw new Error("Informe o preço em R$ por arroba (ex.: 310,00).");
-      const { error } = await supabase.from("farm_settings").update({ preco_arroba: n }).eq("farm_id", farmId!);
-      if (error) throw error;
-    },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["farm_settings"] });
-      setEditando(false);
-    },
-    onError: (e) => setErro(errorMessage(e)),
-  });
-
-  const abrir = () => {
-    setValor(precoPraca !== null ? String(precoPraca).replace(".", ",") : "");
-    setErro(null);
-    setEditando(true);
-  };
+/** Arroba do boi gordo da região da fazenda (Conab, preço recebido pelo produtor, semanal). */
+export function CotacaoArrobaPanel({ q }: { q: { data?: ArrobaRegiao; isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown } }) {
+  const d = q.data;
+  const [atual, anterior] = d?.semanas ?? [];
+  const variacao = atual && anterior ? ((atual.valor_arroba - anterior.valor_arroba) / anterior.valor_arroba) * 100 : null;
 
   return (
-    <Panel title="Arroba do boi">
-      <div className="space-y-3">
-        <div>
-          <p className="text-xs text-stone-500">Preço na sua praça{uf ? ` (${uf})` : ""}</p>
-          {editando ? (
-            <form className="mt-1 flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); setErro(null); salvar.mutate(); }}>
-              <div className="w-36"><NumInput value={valor} onChange={setValor} suffix="R$/@" autoFocus aria-label="Preço da arroba na praça" placeholder="0,00" /></div>
-              <button className="btn-primary" disabled={salvar.isPending}>{salvar.isPending ? "Salvando…" : "Salvar"}</button>
-              <button type="button" className="btn-secondary" onClick={() => setEditando(false)}>Cancelar</button>
-            </form>
-          ) : (
-            <div className="flex items-baseline gap-2">
-              <p className="numero mt-0.5 text-3xl">{precoPraca !== null ? `${fmtBRL(precoPraca)}/@` : "—"}</p>
-              {gestor && (
-                <button type="button" onClick={abrir} className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-stone-800">
-                  <Pencil className="h-3 w-3" /> {precoPraca !== null ? "atualizar" : "informar"}
-                </button>
+    <Panel title="Arroba do boi na região">
+      {q.isLoading ? (
+        <div className="space-y-2" aria-busy="true">
+          <div className="h-8 w-40 animate-pulse rounded bg-stone-100" />
+          <div className="h-4 w-56 animate-pulse rounded bg-stone-100" />
+        </div>
+      ) : q.isError || !d ? (
+        <div className="space-y-2 text-sm text-stone-600">
+          <p>{q.error instanceof Error && q.error.message ? q.error.message : "Não deu para buscar a cotação agora."}</p>
+          <button type="button" className="text-xs text-stone-500 underline hover:text-stone-800" onClick={() => q.refetch()} disabled={q.isFetching}>
+            {q.isFetching ? "Buscando…" : "Tentar de novo"}
+          </button>
+        </div>
+      ) : d.precisa_local ? (
+        <p className="text-sm text-stone-600">
+          Informe o município e o estado da fazenda em <Link to="/configuracoes" className="underline">Configurações</Link> para ver a arroba da região.
+        </p>
+      ) : !atual ? (
+        <p className="text-sm text-stone-600">Sem cotação recente para {nomeUf(d.uf ?? "")}.</p>
+      ) : (
+        <div className="space-y-2.5">
+          <div>
+            <p className="text-xs text-stone-500">Boi gordo · {nomeUf(d.uf!)} · semana de {fmtDataCurta(atual.inicio)} a {fmtDataCurta(atual.fim)}</p>
+            <div className="mt-0.5 flex items-baseline gap-2">
+              <p className="numero text-3xl">{fmtBRL(atual.valor_arroba)}/@</p>
+              {variacao !== null && Math.abs(variacao) >= 0.05 && (
+                <span className={`inline-flex items-center gap-0.5 text-xs ${variacao > 0 ? "text-[#3f6a1f]" : "text-red-700"}`}>
+                  {variacao > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                  {variacao > 0 ? "+" : ""}{fmtNum(variacao, 1)}% na semana
+                </span>
               )}
             </div>
+            {anterior && <p className="mt-0.5 text-xs text-stone-500">Semana anterior: {fmtBRL(anterior.valor_arroba)}/@</p>}
+          </div>
+          {d.distancia_km != null && d.uf_fazenda && (
+            <p className="rounded-md bg-cal px-2.5 py-1.5 text-xs text-stone-600">
+              A Conab não pesquisa o boi em {nomeUf(d.uf_fazenda)}. Mostrando {nomeUf(d.uf!)}, o estado pesquisado mais perto da fazenda (cerca de {fmtNum(d.distancia_km, 0)} km).
+            </p>
           )}
-          {erro && <p className="mt-1 text-xs text-red-700">{erro}</p>}
-          <p className="mt-1 text-xs text-stone-500">
-            {precoPraca === null && !gestor ? (
-              "O dono ou o gerente informa o preço praticado na região."
-            ) : (
-              <>Digitado pela fazenda; também calcula o valor das arrobas no Pasto e fica em <Link to="/configuracoes" className="underline">Configurações</Link>.</>
-            )}
+          {d.aviso && <p className="text-xs text-amber-700">{d.aviso}</p>}
+          <p className="text-[11px] leading-snug text-stone-400">
+            Fonte: <a href="https://portaldeinformacoes.conab.gov.br/" target="_blank" rel="noreferrer" className="underline hover:text-stone-600">Conab</a>, preço recebido pelo produtor ({fmtBRL(atual.valor_kg)}/kg de carcaça; 1 @ = 15 kg). Atualiza toda semana.
           </p>
         </div>
-
-        <div className="border-t border-stone-200 pt-2.5">
-          <p className="mb-1 text-xs text-stone-500">Indicador do Boi Gordo Cepea/Esalq (SP), atualizado pelo Cepea</p>
-          <iframe
-            title="Indicador do Boi Gordo Cepea/Esalq"
-            srcDoc={SRCDOC}
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-            loading="lazy"
-            className="h-[118px] w-full border-0"
-          />
-        </div>
-      </div>
+      )}
     </Panel>
   );
 }

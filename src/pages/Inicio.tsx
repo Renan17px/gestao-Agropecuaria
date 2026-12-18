@@ -9,6 +9,7 @@ import { useLotStats } from "@/lib/lotes";
 import { addDays, diasEntre, fmtBRL, fmtData, fmtKg, fmtNum, hoje, relativo } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, arrobas, ehEquino } from "@/lib/pecuaria";
 import { CotacaoArrobaPanel } from "@/components/CotacaoArroba";
+import { useArrobaRegiao } from "@/lib/arroba";
 import { Bars, EmptyState, Panel } from "@/components/ui";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { buscarTudo } from "@/lib/buscarTudo";
@@ -38,6 +39,10 @@ export function Inicio() {
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const { stats, isLoading } = useLotStats();
+  const arrobaRegiao = useArrobaRegiao(current?.id, `${current?.city ?? ""}|${current?.state ?? ""}`);
+  // Preço para o valor do rebanho: o de Configurações, se houver; senão o da região (Conab).
+  const precoRegiao = arrobaRegiao.data?.semanas?.[0]?.valor_arroba ?? null;
+  const precoArroba = cfg.preco_arroba !== null ? Number(cfg.preco_arroba) : precoRegiao;
 
   const agenda = useFarmQuery<{ h: HealthEvent[]; r: ReproEvent[]; t: Task[] }>("painel", async (f) => {
     const [h, r, t] = await Promise.all([
@@ -183,7 +188,7 @@ export function Inicio() {
                   </div>
                 }
                 valor={totais.peso ? (unidadePeso === "t" ? `${fmtNum(totais.peso / 1000, 1)} t` : `${fmtNum(totais.peso, 0)} kg`) : "—"} sub={totais.peso && totais.cabecas ? `${fmtKg(totais.peso / totais.cabecas, 0)} por cabeça` : "lance pesagens"} />
-              <Numero label="Arrobas no Pasto" valor={arr ? `${fmtNum(arr, 0)} @` : "—"} sub={arr && cfg.preco_arroba ? `${fmtBRL(arr * cfg.preco_arroba)} a ${fmtBRL(cfg.preco_arroba)}/@` : `${fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento`} />
+              <Numero label="Arrobas no Pasto" valor={arr ? `${fmtNum(arr, 0)} @` : "—"} sub={arr && precoArroba ? `${fmtBRL(arr * precoArroba)} a ${fmtBRL(precoArroba)}/@${cfg.preco_arroba === null ? " (região)" : ""}` : `${fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento`} />
             </div>
           </section>
 
@@ -207,7 +212,7 @@ export function Inicio() {
             </Panel>
 
             <div className="space-y-6">
-              <CotacaoArrobaPanel farmId={current?.id} uf={current?.state} precoPraca={cfg.preco_arroba !== null ? Number(cfg.preco_arroba) : null} gestor={gestor} />
+              <CotacaoArrobaPanel q={arrobaRegiao} />
               <Panel title="Machos e fêmeas" actions={<Link to="/animais" className="text-xs text-stone-500 hover:text-stone-800">animais</Link>}>
                 <MachosFemeas {...porSexo} />
               </Panel>
