@@ -44,6 +44,8 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
   `frete_abastecimentos` e `frete_gastos`. Comissão do motorista = % sobre adiantamento + % sobre saldo;
   frete líquido = adiantamento + saldo − seguro. Cidades vêm do IBGE e a distância do OSRM, com reserva em
   linha reta ×1,3 usando `public/data/municipios.json`.
+  As telas ficam no site de **Transportes** (`/transportes`), com menu e visual próprios; a marca no topo
+  do menu alterna entre Agropecuária e Transportes.
 
 ### Notas fiscais (Notaas)
 

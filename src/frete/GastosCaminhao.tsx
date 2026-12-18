@@ -8,7 +8,7 @@ import { fmtBRL, fmtData, hoje } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { Dinheiro } from "./campos";
 import { useApagar, useCaminhoes, useFretes, useGastos, useSalvar } from "./dados";
-import { AbasFrete, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
 import { CATEGORIAS_GASTO, type GastoCaminhao } from "./tipos";
 
 type Rascunho = Omit<GastoCaminhao, "id" | "farm_id"> & { id?: string };
@@ -47,8 +47,7 @@ export function GastosCaminhao() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Frete" description="Manutenção, pneus, documentos, parcelas e tudo que não é diesel. Gastos de uma viagem também podem ser lançados direto no frete." actions={edita && <button className="btn-primary" onClick={() => { setErro(null); setEdit(novo()); }}><Plus className="h-4 w-4" /> Lançar gasto</button>} />
-      <AbasFrete />
+      <PageHeader title="Gastos do caminhão" description="Manutenção, pneus, documentos, parcelas e tudo que não é diesel. Gastos de uma viagem também podem ser lançados direto no frete." actions={edita && <button className="btn-primary" onClick={() => { setErro(null); setEdit(novo()); }}><Plus className="h-4 w-4" /> Lançar gasto</button>} />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <SeletorMes mes={mes} onChange={setMes} />
         <select className="input w-auto" value={cam} onChange={(e) => setCam(e.target.value)} aria-label="Caminhão">
@@ -63,7 +62,7 @@ export function GastosCaminhao() {
           {q.isLoading ? <Loading /> : (
             <Table
               head={<tr><th>Data</th><th>Caminhão</th><th>Categoria</th><th className="hidden md:table-cell">Descrição</th><th className="num">Valor</th></tr>}
-              empty={!linhas.length && <EmptyState icon={<Wrench className="h-8 w-8" />} title="Nenhum gasto neste mês" text={caminhoes.data?.length ? "Lance pneus, manutenção e outros gastos para o resultado do caminhão ficar completo." : <>Primeiro <Link className="underline" to="/frete/caminhoes">cadastre um caminhão</Link>.</>} />}
+              empty={!linhas.length && <EmptyState icon={<Wrench className="h-8 w-8" />} title="Nenhum gasto neste mês" text={caminhoes.data?.length ? "Lance pneus, manutenção e outros gastos para o resultado do caminhão ficar completo." : <>Primeiro <Link className="underline" to="/transportes/caminhoes">cadastre um caminhão</Link>.</>} />}
             >
               {linhas.map((g) => {
                 const fr = g.frete_id ? freteMap.get(g.frete_id) : undefined;
@@ -72,7 +71,7 @@ export function GastosCaminhao() {
                     <td className="whitespace-nowrap">{fmtData(g.data)}</td>
                     <td>{g.caminhao_id ? camMap.get(g.caminhao_id)?.placa : ""}</td>
                     <td>{g.categoria}</td>
-                    <td className="hidden md:table-cell">{g.descricao}{fr && <div className="text-xs text-stone-500">Frete <Link className="underline" to={`/frete/${fr.id}`} onClick={(e) => e.stopPropagation()}>{fr.numero}</Link></div>}</td>
+                    <td className="hidden md:table-cell">{g.descricao}{fr && <div className="text-xs text-stone-500">Frete <Link className="underline" to={`/transportes/fretes/${fr.id}`} onClick={(e) => e.stopPropagation()}>{fr.numero}</Link></div>}</td>
                     <td className="num">{fmt2(g.valor)}</td>
                   </tr>
                 );

@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { NavLink } from "react-router-dom";
 import { Badge } from "@/components/ui";
 import { STATUS_LABEL, type StatusFrete } from "./tipos";
 
@@ -18,21 +17,6 @@ export function Placa({ rotulo, valor, sub, falta }: { rotulo: string; valor: st
 
 export function EtiquetaStatus({ status }: { status: StatusFrete }) {
   return <Badge tone={status === "pago" ? "pasto" : status === "finalizado" ? "ouro" : "neutro"}>{STATUS_LABEL[status]}</Badge>;
-}
-
-/** Navegação entre as telas do frete. */
-export function AbasFrete() {
-  const cls = ({ isActive }: { isActive: boolean }) =>
-    `-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition ${isActive ? "border-ouro text-stone-900" : "border-transparent text-stone-500 hover:text-stone-800"}`;
-  return (
-    <nav aria-label="Frete" className="mb-5 flex gap-1 overflow-x-auto border-b border-stone-300/70">
-      <NavLink to="/frete" end className={cls}>Resumo</NavLink>
-      <NavLink to="/frete/fretes" className={cls}>Fretes</NavLink>
-      <NavLink to="/frete/caminhoes" className={cls}>Caminhões</NavLink>
-      <NavLink to="/frete/motoristas" className={cls}>Motoristas</NavLink>
-      <NavLink to="/frete/gastos" className={cls}>Gastos do caminhão</NavLink>
-    </nav>
-  );
 }
 
 /** "2026-09" -> primeiro e último dia do mês. */

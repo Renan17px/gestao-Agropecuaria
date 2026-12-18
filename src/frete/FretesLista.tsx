@@ -9,7 +9,7 @@ import { baixarCsv } from "@/lib/csv";
 import { contaFrete } from "./calculo";
 import { nomeCidade, normalizar } from "./cidades";
 import { useAbastecimentos, useCaminhoes, useFretes, useGastos, useMotoristas } from "./dados";
-import { AbasFrete, EtiquetaStatus, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { EtiquetaStatus, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
 import type { Frete, StatusFrete } from "./tipos";
 
 export const rota = (f: Pick<Frete, "origem" | "destino">) => (f.origem && f.destino ? `${nomeCidade(f.origem)} para ${nomeCidade(f.destino)}` : "");
@@ -45,8 +45,7 @@ export function FretesLista() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Frete" description="Cada frete com o que entrou, o que saiu e quanto sobrou." actions={pode.editar("frete") && <Link className="btn-primary" to="/frete/novo"><Plus className="h-4 w-4" /> Lançar frete</Link>} />
-      <AbasFrete />
+      <PageHeader title="Fretes" description="Cada frete com o que entrou, o que saiu e quanto sobrou." actions={pode.editar("frete") && <Link className="btn-primary" to="/transportes/fretes/novo"><Plus className="h-4 w-4" /> Lançar frete</Link>} />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <SeletorMes mes={mes} onChange={setMes} />
         <input className="input w-full sm:w-64" type="search" placeholder="Número, cliente ou cidade" aria-label="Buscar frete" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -67,11 +66,11 @@ export function FretesLista() {
         {fretesQ.isLoading ? <Loading /> : (
           <Table
             head={<tr><th>Nº</th><th>Data</th><th>Cliente e rota</th><th className="hidden md:table-cell">Caminhão</th><th className="num hidden sm:table-cell">Peso (t)</th><th className="num">Frete líquido</th><th className="num">Sobra</th><th>Situação</th></tr>}
-            empty={linhas.length === 0 && <EmptyState icon={<Truck className="h-8 w-8" />} title="Nenhum frete neste mês" text={busca || cam || status ? "Mude a busca ou os filtros." : "Volte um mês ou lance um frete."} action={pode.editar("frete") && <Link className="btn-primary" to="/frete/novo">Lançar frete</Link>} />}
+            empty={linhas.length === 0 && <EmptyState icon={<Truck className="h-8 w-8" />} title="Nenhum frete neste mês" text={busca || cam || status ? "Mude a busca ou os filtros." : "Volte um mês ou lance um frete."} action={pode.editar("frete") && <Link className="btn-primary" to="/transportes/fretes/novo">Lançar frete</Link>} />}
           >
             {linhas.map(({ f, c }) => (
-              <tr key={f.id} className="clicavel" onClick={() => nav(`/frete/${f.id}`)}>
-                <td className="font-medium"><Link to={`/frete/${f.id}`} onClick={(e) => e.stopPropagation()}>{f.numero || "sem nº"}</Link></td>
+              <tr key={f.id} className="clicavel" onClick={() => nav(`/transportes/fretes/${f.id}`)}>
+                <td className="font-medium"><Link to={`/transportes/fretes/${f.id}`} onClick={(e) => e.stopPropagation()}>{f.numero || "sem nº"}</Link></td>
                 <td className="whitespace-nowrap">{fmtData(f.data)}</td>
                 <td>{f.cliente}<div className="text-xs text-stone-500">{rota(f)}</div></td>
                 <td className="hidden md:table-cell">{f.caminhao_id ? camMap.get(f.caminhao_id)?.placa : ""}<div className="text-xs text-stone-500">{f.motorista_id ? motMap.get(f.motorista_id)?.nome.split(" ")[0] : ""}</div></td>

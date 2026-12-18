@@ -24,13 +24,13 @@ export function FreteFicha() {
   const mot = useMotoristas().data?.find((m) => m.id === q.data?.motorista_id);
   const [modal, setModal] = useState<"" | "abast" | "gasto" | "km">("");
   const salvarFrete = useSalvar<Partial<Frete> & { id: string }>("fretes");
-  const apagarFrete = useApagar("fretes", () => nav("/frete/fretes"));
+  const apagarFrete = useApagar("fretes", () => nav("/transportes/fretes"));
   const apagarAbast = useApagar("frete_abastecimentos");
   const apagarGasto = useApagar("frete_gastos");
 
   if (q.isLoading) return <Loading />;
   const f = q.data;
-  if (!f) return <div className="mx-auto max-w-3xl"><PageHeader title="Frete não encontrado" /><Link className="btn-secondary" to="/frete/fretes">Voltar para os fretes</Link></div>;
+  if (!f) return <div className="mx-auto max-w-3xl"><PageHeader title="Frete não encontrado" /><Link className="btn-secondary" to="/transportes/fretes">Voltar para os fretes</Link></div>;
 
   const abast = (abastQ.data ?? []).slice().sort((a, b) => a.data.localeCompare(b.data));
   const gastos = (gastosQ.data ?? []).slice().sort((a, b) => a.data.localeCompare(b.data));
@@ -52,7 +52,7 @@ export function FreteFicha() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <Link to="/frete/fretes" className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← Fretes</Link>
+          <Link to="/transportes/fretes" className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← Fretes</Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="titulo-app">Frete {f.numero || "sem número"}</h1>
             <EtiquetaStatus status={f.status} />
@@ -62,7 +62,7 @@ export function FreteFicha() {
           </p>
           {edita && (
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link className="btn-secondary" to={`/frete/${f.id}/editar`}><Pencil className="h-4 w-4" /> Editar frete</Link>
+              <Link className="btn-secondary" to={`/transportes/fretes/${f.id}/editar`}><Pencil className="h-4 w-4" /> Editar frete</Link>
               <button className="btn-secondary" onClick={() => setModal("abast")}><Fuel className="h-4 w-4" /> Lançar abastecimento</button>
               <button className="btn-secondary" onClick={() => setModal("gasto")}><Plus className="h-4 w-4" /> Lançar gasto</button>
               {proximo && <button className="btn-secondary" disabled={salvarFrete.isPending} onClick={() => salvarFrete.mutate({ id: f.id, status: proximo })}>{proximo === "finalizado" ? "Marcar como finalizado" : "Marcar como pago"}</button>}

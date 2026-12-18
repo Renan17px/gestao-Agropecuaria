@@ -75,7 +75,7 @@ export function AppLayout() {
     <div className="flex min-h-screen">
       {/* Menu lateral (desktop) */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-black px-3 pt-5 text-white md:flex print:hidden">
-        <Logo className="mb-7 px-2" />
+        <Logo className="mb-7 px-2" alternar={pode.ver("frete")} />
         {nav}
       </aside>
 
@@ -85,7 +85,7 @@ export function AppLayout() {
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-black px-3 pt-4 text-white">
             <div className="mb-6 flex items-center justify-between px-2">
-              <Logo />
+              <Logo alternar={pode.ver("frete")} className="mr-2 flex-1 px-1" />
               <button onClick={() => setMobileOpen(false)} aria-label="Fechar menu" className="rounded p-1 text-stone-400 hover:bg-white/10">
                 <X className="h-5 w-5" />
               </button>
