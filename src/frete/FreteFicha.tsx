@@ -39,7 +39,7 @@ export function FreteFicha() {
   const partes = [
     { n: "Diesel", v: c.diesel, cor: "bg-carvao" },
     { n: "Comissão", v: c.comissao, cor: "bg-stone-500" },
-    { n: "Pedágio e outros", v: c.pedagio + c.outrosGastos, cor: "bg-palha-texto" },
+    { n: "Outros gastos", v: c.outrosGastos, cor: "bg-palha-texto" },
     { n: "Sobra", v: Math.max(c.sobra, 0), cor: "bg-campo-700" },
   ].filter((p) => p.v > 0);
   const base = Math.max(c.liquido, c.despesas, 1);
@@ -101,7 +101,8 @@ export function FreteFicha() {
           <Linhas linhas={[...(f.produto ? [["Produto", f.produto] as [string, string]] : []), ["Peso", `${fmtNum(f.peso_t, 3)} t`], ["Tarifa", `${fmtBRL(f.tarifa)} por t`], ["Valor bruto", fmtBRL(c.bruto)], ...(f.distancia_km ? [["Distância", `${fmtInt(f.distancia_km)} km`] as [string, string]] : [])]} />
         </Panel>
         <Panel title="Recebimentos">
-          <Linhas linhas={[["Adiantamento", fmtBRL(f.adiantamento)], ["Saldo", fmtBRL(f.saldo)], ["Seguro descontado", fmtBRL(-f.seguro)]]} total={["Frete líquido", fmtBRL(c.liquido)]} />
+          <Linhas linhas={[["Adiantamento", fmtBRL(f.adiantamento)], ["Saldo", fmtBRL(f.saldo)]]} total={["Frete líquido", fmtBRL(c.liquido)]} />
+          {(f.seguro > 0 || f.pedagio > 0) && <p className="mt-2 text-xs text-stone-500">O saldo já vem sem {[f.seguro > 0 && `seguro (${fmtBRL(f.seguro)})`, f.pedagio > 0 && `pedágio (${fmtBRL(f.pedagio)})`].filter(Boolean).join(" e ")}.</p>}
         </Panel>
         <Panel title={`Comissão de ${primeiro} (${pct}%)`}>
           <Linhas linhas={[["Sobre o adiantamento", fmtBRL(c.comissaoAdiantamento)], ["Sobre o saldo", fmtBRL(c.comissaoSaldo)]]} total={["Total", fmtBRL(c.comissao)]} />
@@ -127,7 +128,7 @@ export function FreteFicha() {
       </Panel>
 
       <Panel title="Outros gastos da viagem" flush actions={edita && <button className="btn-secondary btn-sm" onClick={() => setModal("gasto")}><Plus className="h-3.5 w-3.5" /> Lançar</button>}>
-        {gastos.length === 0 ? <p className="px-4 py-6 text-sm text-stone-500">Nenhum gasto extra.{f.pedagio ? ` O pedágio de ${fmtBRL(f.pedagio)} já está no frete.` : ""}</p> : (
+        {gastos.length === 0 ? <p className="px-4 py-6 text-sm text-stone-500">Nenhum gasto extra nesta viagem.</p> : (
           <Table head={<tr><th>Data</th><th>Categoria</th><th>Descrição</th><th className="num">Valor</th>{edita && <th><span className="sr-only">Ações</span></th>}</tr>}>
             {gastos.map((g) => (
               <tr key={g.id}>

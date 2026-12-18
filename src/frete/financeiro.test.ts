@@ -14,12 +14,11 @@ const lanc = (o: Partial<Lancamento>): Lancamento => ({
 });
 
 describe("financeiro do transporte", () => {
-  it("frete vira adiantamento recebido, saldo a receber, seguro e comissão pagos", () => {
+  it("frete vira adiantamento recebido, saldo a receber e comissão paga", () => {
     const m = movimentosDoFrete(frete);
     expect(m.map((x) => [x.categoria, x.valor, x.pago])).toEqual([
       ["Adiantamento de frete", 12600, true],
       ["Saldo de frete", 4733.28, false],
-      ["Seguro da carga", 48.92, true],
       ["Comissão do motorista", 2079.99, true],
     ]);
   });
@@ -37,11 +36,11 @@ describe("financeiro do transporte", () => {
     ];
     const t = totaisDoMes(movs, "2026-09-01", "2026-09-30");
     expect(t.entradas).toBe(13100);
-    expect(t.saidas).toBe(14564.96);
-    expect(t.saldo).toBe(-1464.96);
+    expect(t.saidas).toBe(14516.04);
+    expect(t.saldo).toBe(-1416.04);
     expect(t.aReceber).toBe(4733.28);
     expect(t.aPagar).toBe(8000);
-    expect(t.previsao).toBe(-4731.68);
+    expect(t.previsao).toBe(-4682.76);
     expect(porCategoria(movs, "saida")[0]).toEqual({ label: "Parcela do financiamento", value: 16000 });
   });
   it("parcelas mensais mantêm o dia ou usam o último dia do mês", () => {

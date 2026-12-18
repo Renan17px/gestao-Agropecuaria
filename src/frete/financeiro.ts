@@ -23,15 +23,13 @@ export interface Movimento {
 
 const num = (f: Frete) => (f.numero ? `Frete ${f.numero}` : "Frete sem nº");
 
-/** Movimentos que saem de um frete: adiantamento, saldo, seguro, pedágio e comissão. */
+/** Movimentos que saem de um frete: adiantamento, saldo e comissão. Seguro e pedágio já vêm descontados do saldo. */
 export function movimentosDoFrete(f: Frete): Movimento[] {
   const c = contaFrete(f, [], []);
   const base = { origem: "frete" as const, data: f.data, caminhao_id: f.caminhao_id, frete: f };
   const m: Movimento[] = [];
   if (f.adiantamento > 0) m.push({ ...base, chave: `${f.id}:adiant`, tipo: "entrada", categoria: "Adiantamento de frete", descricao: `${num(f)}${f.cliente ? `, ${f.cliente}` : ""}`, valor: f.adiantamento, pago: true });
   if (f.saldo > 0) m.push({ ...base, chave: `${f.id}:saldo`, tipo: "entrada", categoria: "Saldo de frete", descricao: `${num(f)}${f.cliente ? `, ${f.cliente}` : ""}`, valor: f.saldo, pago: f.status === "pago" });
-  if (f.seguro > 0) m.push({ ...base, chave: `${f.id}:seguro`, tipo: "saida", categoria: "Seguro da carga", descricao: num(f), valor: f.seguro, pago: true });
-  if (f.pedagio > 0) m.push({ ...base, chave: `${f.id}:pedagio`, tipo: "saida", categoria: "Pedágio", descricao: num(f), valor: f.pedagio, pago: true });
   if (c.comissao > 0) m.push({ ...base, chave: `${f.id}:comissao`, tipo: "saida", categoria: "Comissão do motorista", descricao: num(f), valor: c.comissao, pago: true });
   return m;
 }

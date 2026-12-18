@@ -68,7 +68,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
   const conta = useMemo(() => contaFrete(f), [f]);
   const clientes = useMemo(() => [...new Set((todos.data ?? []).map((x) => x.cliente).filter(Boolean))].sort(), [todos.data]);
   const produtos = useMemo(() => [...new Set((todos.data ?? []).map((x) => x.produto).filter(Boolean))].sort(), [todos.data]);
-  const antesDiesel = r2(conta.liquido - conta.comissao - f.pedagio);
+  const antesDiesel = r2(conta.liquido - conta.comissao);
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -171,10 +171,10 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Seguro" hint={seguroManual ? "Descontado do frete líquido." : "Preenchido com R$ 1,00 por tonelada. Pode mudar."}>
+                <Field label="Seguro" hint={seguroManual ? "Já vem descontado do saldo." : "R$ 1,00 por tonelada, já descontado do saldo. Pode mudar."}>
                   <Dinheiro value={f.seguro} onChange={(n) => { setSeguroManual(true); set("seguro", n ?? 0); }} />
                 </Field>
-                <Field label="Pedágio"><Dinheiro value={f.pedagio} onChange={(n) => set("pedagio", n ?? 0)} /></Field>
+                <Field label="Pedágio" hint="Já vem descontado do saldo."><Dinheiro value={f.pedagio} onChange={(n) => set("pedagio", n ?? 0)} /></Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Comissão do motorista" hint="Sobre o adiantamento e sobre o saldo."><Decimal casas={2} sufixo="%" value={f.comissao_pct} onChange={(n) => set("comissao_pct", Math.min(n ?? 0, 100))} /></Field>
@@ -201,11 +201,9 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
           <p className="mt-1 text-xs text-stone-500">Atualiza enquanto você digita. Diesel entra depois, a cada abastecimento.</p>
           <dl className="mt-3 divide-y divide-stone-100 text-sm">
             <div className="flex justify-between py-2"><dt>Valor bruto</dt><dd className="numero-sm">{fmtBRL(conta.bruto)}</dd></div>
-            <div className="flex justify-between py-2"><dt>Seguro</dt><dd className="numero-sm">{fmtBRL(-f.seguro)}</dd></div>
             <div className="flex justify-between py-2 font-semibold"><dt>Frete líquido</dt><dd className="numero-sm">{fmtBRL(conta.liquido)}</dd></div>
             <div className="flex justify-between py-2"><dt>Valor por tonelada</dt><dd className="numero-sm">{fmtBRL(conta.porTonelada)}</dd></div>
             <div className="flex justify-between py-2"><dt>Comissão</dt><dd className="numero-sm">{fmtBRL(-conta.comissao)}</dd></div>
-            <div className="flex justify-between py-2"><dt>Pedágio</dt><dd className="numero-sm">{fmtBRL(-f.pedagio)}</dd></div>
             {f.distancia_km ? <div className="flex justify-between py-2"><dt>Distância</dt><dd className="numero-sm">{fmtInt(f.distancia_km)} km</dd></div> : null}
             <div className="flex items-baseline justify-between gap-3 pt-3 font-semibold"><dt>Sobra antes do diesel</dt><dd className={`numero text-xl ${antesDiesel < 0 ? "text-barro-texto" : "text-capim-escuro"}`}>{fmtBRL(antesDiesel)}</dd></div>
           </dl>
