@@ -270,7 +270,7 @@ export function ParametrosModal({
             <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar parâmetros</button>
           </>
         ) : (
-          <button className="btn-secondary" onClick={onClose}>Fechar</button>
+          <button className="btn-secondary livre" onClick={onClose}>Fechar</button>
         )
       }
     >

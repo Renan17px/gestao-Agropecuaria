@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Download, Lock, Plus, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus, Wallet } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
-import { canManageMembers } from "@/lib/types";
 import { byId, run, useBankAccounts, useFarmMutation, useFarmQuery, useLots, usePartners, useSettings, DEFAULT_SETTINGS, type Transaction } from "@/lib/db";
 import { useLotFinance, useLotStats } from "@/lib/lotes";
 import { addDays, fmtBRL, fmtData, fmtMes, fmtNum, hoje, isoDate, parseDate, parseNum } from "@/lib/format";
@@ -25,17 +23,9 @@ function somaMeses(s: string, n: number) {
 }
 
 export function Financeiro() {
-  const { current } = useFarm();
   const [params, setParams] = useSearchParams();
   const aba = (params.get("aba") as Aba) || "lancamentos";
   const [modal, setModal] = useState<Transaction | "novo" | null>(null);
-
-  if (!canManageMembers(current?.role))
-    return (
-      <div className="mx-auto max-w-xl">
-        <EmptyState icon={<Lock className="h-9 w-9" />} title="O financeiro é só para dono e gerente" text="Peça ao dono da fazenda para mudar seu papel em Configurações, se precisar ver os números." />
-      </div>
-    );
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -103,7 +93,7 @@ function Lancamentos({ onEdit, onNovo }: { onEdit: (t: Transaction) => void; onN
             <option value="sem">Sem conta marcada</option>
           </select>
         )}
-        <button className="btn-secondary ml-auto" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar CSV</button>
+        <button className="btn-secondary livre ml-auto" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar CSV</button>
       </div>
 
       <Panel>
@@ -283,7 +273,7 @@ function PorLote() {
           Custos = despesas lançadas no lote + trato (pelo custo médio do estoque). Receitas = vendas lançadas no lote
           {cfg.preco_arroba ? <> + o rebanho atual a {fmtBRL(cfg.preco_arroba)}/@ ({fmtNum(cfg.rendimento_carcaca_pct, 0)}% de rendimento)</> : <>. Informe o preço da arroba em <Link to="/configuracoes" className="underline">Configurações</Link> para incluir o valor do rebanho que ainda está no Pasto</>}.
         </p>
-        <button className="btn-secondary" onClick={exportar} disabled={!linhas.length}><Download className="h-4 w-4" /> Exportar CSV</button>
+        <button className="btn-secondary livre" onClick={exportar} disabled={!linhas.length}><Download className="h-4 w-4" /> Exportar CSV</button>
       </div>
       <Panel flush>
         <Table

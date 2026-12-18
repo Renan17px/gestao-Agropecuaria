@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { errorMessage } from "@/lib/errors";
 import { MapView, type Basemap, type MapViewHandle } from "./components/MapView";
 import { ListSkeleton, PaddockList } from "./components/PaddockList";
@@ -52,7 +52,9 @@ export default function MapaPage() {
   const navigate = useNavigate();
   const desktop = useMediaQuery("(min-width: 768px)");
   const farmId = current?.id;
-  const canDelete = current?.role === "dono" || current?.role === "gerente";
+  const pode = usePode();
+  const canEdit = pode.editar("pastos");
+  const canDelete = canEdit && (current?.role === "dono" || current?.role === "gerente");
 
   // ---- dados
   const paddocksQ = usePaddocks(farmId);
@@ -364,6 +366,8 @@ export default function MapaPage() {
           <p className="mt-1 text-[14px] text-tinta-suave">
             Marque os cantos da cerca no mapa ou traga um arquivo KML ou GeoJSON do Google Earth. Com os Pastos no mapa, o vigor de cada um aparece aqui.
           </p>
+          {!canEdit && <p className="mt-3 text-[14px] text-tinta-suave">Você pode só ver os Pastos. Peça ao dono da fazenda para desenhá-los.</p>}
+          {canEdit && <>
           <div className="mt-4 flex flex-col gap-2">
             <button type="button" className="btn btn-principal" onClick={() => startDrawing()}>
               Desenhar no mapa
@@ -378,6 +382,7 @@ export default function MapaPage() {
             </button>
             <p className="text-[12px] text-tinta-suave">Cria 6 Pastos perto de Rio Verde (GO) para você explorar a tela. Dá para apagar depois.</p>
           </div>
+          </>}
         </div>
       );
     }
@@ -399,14 +404,14 @@ export default function MapaPage() {
             )}
           </div>
         )}
-        <div className="flex gap-2">
+        {canEdit && <div className="flex gap-2">
           <button type="button" className="btn btn-principal flex-1" onClick={() => startDrawing()} disabled={!!editor}>
             Desenhar Pasto
           </button>
           <button type="button" className="btn btn-secundario" onClick={() => setImportOpen(true)} disabled={!!editor}>
             Importar
           </button>
-        </div>
+        </div>}
       </div>
     ) : null;
 
@@ -461,7 +466,7 @@ export default function MapaPage() {
       lot={lots[selected.id]}
       onClose={() => setSelectedId(null)}
       closeLabel={desktop ? "Fechar detalhe" : "Voltar para a lista"}
-      onEdit={() =>
+      onEdit={!canEdit ? undefined : () =>
         setEditor({
           id: selected.id,
           step: "dados",

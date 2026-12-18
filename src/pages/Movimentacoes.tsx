@@ -81,7 +81,7 @@ export function Movimentacoes() {
         description="Tudo que entrou, saiu ou mudou de lugar no rebanho. Trocas de lote e de Pasto são registradas sozinhas."
         actions={
           <>
-            <button className="btn-secondary" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar</button>
+            <button className="btn-secondary livre" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar</button>
             <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Saída sem brinco</button>
             <button className="btn-primary" onClick={() => setModal("entrada")}><Plus className="h-4 w-4" /> Entrada</button>
           </>

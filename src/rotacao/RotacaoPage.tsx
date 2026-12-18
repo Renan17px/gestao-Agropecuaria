@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "react-router-dom";
 import { CalendarClock, ChevronDown, CloudOff, FlaskConical, Info, MoveRight, Plus, Satellite, SlidersHorizontal, Sprout, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useLots, useMembers, useSettings, type Lot } from "@/lib/db";
 import { useLotStats } from "@/lib/lotes";
@@ -53,7 +53,8 @@ const STATUS_PLANO: Record<RotationPlan["status"], { label: string; tone: "ouro"
 
 export default function RotacaoPage() {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("pastos");
   const H = hoje();
 
   const { regras, linhas, semTabela, error: regrasErro } = useRegras();
@@ -287,7 +288,7 @@ export default function RotacaoPage() {
             <div className="space-y-4">
               {ordenados.length === 0 && (
                 <Panel>
-                  <EmptyState title="Nenhum lote no Pasto" text="Cadastre lotes no sistema de Pasto para planejar a rotação." action={<Link to="/lotes" className="btn-secondary">Ir para lotes</Link>} />
+                  <EmptyState title="Nenhum lote no Pasto" text="Cadastre lotes no sistema de Pasto para planejar a rotação." action={<Link to="/lotes" className="btn-secondary livre">Ir para lotes</Link>} />
                 </Panel>
               )}
               {ordenados.map((p) => (

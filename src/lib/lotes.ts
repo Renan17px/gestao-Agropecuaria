@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { supabase } from "./supabase";
 import { useFarm } from "@/farm/FarmProvider";
-import { canManageMembers } from "./types";
+import { pode } from "./permissoes";
 import { useDietItems, useFarmQuery, useHeadcounts, useLots, useStockBalance, type Feeding, type Lot, type Transaction } from "./db";
 import { custoKgDieta, gmdRecente, serieDoLote, type PontoPeso } from "./pecuaria";
 import { addDays, hoje } from "./format";
@@ -110,7 +110,8 @@ export interface LotFinance {
 /** Custos e receitas por lote: lançamentos do financeiro + custo estimado do trato. */
 export function useLotFinance() {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  // Valores do financeiro só para quem pode ver o financeiro.
+  const gestor = pode(current?.role, current?.permissoes, "financeiro", "ver");
   const dietItems = useDietItems();
   const balance = useStockBalance();
   const tx = useFarmQuery<Pick<Transaction, "lot_id" | "tipo" | "valor">[]>(

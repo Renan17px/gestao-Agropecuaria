@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CircleOff, Download, RotateCcw } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useFarmQuery, useLots, useSettings, DEFAULT_SETTINGS, type Animal, type Movement } from "@/lib/db";
 import { addDays, diasEntre, fmtBRL, fmtData, fmtKg, hoje, idade } from "@/lib/format";
@@ -24,7 +24,8 @@ const PERIODOS = [
 
 export function PerdasMortes() {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("rebanho");
   const lots = useLots(false);
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
@@ -109,7 +110,7 @@ export function PerdasMortes() {
         description="Animais que saíram do rebanho por morte, sumiço ou roubo, com a causa e a data."
         actions={
           <>
-            <button className="btn-secondary" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar</button>
+            <button className="btn-secondary livre" onClick={exportar} disabled={!rows.length}><Download className="h-4 w-4" /> Exportar</button>
             <button className="btn-danger" onClick={() => setModal(true)}><CircleOff className="h-4 w-4" /> Dar baixa</button>
           </>
         }

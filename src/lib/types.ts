@@ -1,3 +1,5 @@
+import type { Permissoes } from "./permissoes";
+
 export type FarmRole = "dono" | "gerente" | "vaqueiro";
 
 export const ROLE_LABEL: Record<FarmRole, string> = {
@@ -16,12 +18,15 @@ export interface Farm {
 
 export interface MyFarm extends Farm {
   role: FarmRole;
+  /** Escolhidas pelo dono; null = padrão do papel. */
+  permissoes: Permissoes | null;
 }
 
 export interface FarmMember {
   farm_id: string;
   user_id: string;
   role: FarmRole;
+  permissoes: Permissoes | null;
   created_at: string;
   full_name: string | null;
 }
