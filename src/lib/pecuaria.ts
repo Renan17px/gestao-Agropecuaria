@@ -124,42 +124,118 @@ export const PARCEIRO_LABEL: Record<TipoParceiro, string> = {
 
 export type TipoLanc = "receita" | "despesa";
 export type CategoriaLanc =
+  // receitas
   | "venda_animais"
-  | "compra_animais"
-  | "nutricao"
-  | "sanidade"
-  | "mao_de_obra"
-  | "maquinas_combustivel"
-  | "pastagem"
-  | "impostos_taxas"
-  | "administrativo"
+  | "servicos_prestados"
+  | "arrendamento"
+  | "rendimentos"
   | "outras_receitas"
-  | "outros";
+  // despesas
+  | "administrativo"
+  | "animais_recria_engorda"
+  | "animais_trabalho"
+  | "reprodutores_matrizes"
+  | "combustiveis_lubrificantes"
+  | "compra_animais"
+  | "despesas_pessoal"
+  | "outros"
+  | "financeiro"
+  | "impostos_taxas"
+  | "infraestrutura"
+  | "insumos_agricolas"
+  | "sanidade"
+  | "maquinas_veiculos"
+  | "moveis_utensilios"
+  | "nutricao"
+  | "pastagem"
+  | "servicos"
+  | "mao_de_obra"
+  | "terra"
+  /** Antiga: aceita no banco, fora do seletor. */
+  | "maquinas_combustivel";
 export const LANC_CAT_LABEL: Record<CategoriaLanc, string> = {
   venda_animais: "Venda de animais",
-  compra_animais: "Compra de animais",
-  nutricao: "Ração e suplemento",
-  sanidade: "Sanidade",
-  mao_de_obra: "Mão de obra",
-  maquinas_combustivel: "Máquinas e combustível",
-  pastagem: "Pastagem",
-  impostos_taxas: "Impostos e taxas",
-  administrativo: "Administrativo",
+  servicos_prestados: "Serviços prestados",
+  arrendamento: "Arrendamento de pasto ou terra",
+  rendimentos: "Rendimentos e juros",
   outras_receitas: "Outras receitas",
-  outros: "Outros",
+  administrativo: "Administrativos",
+  animais_recria_engorda: "Animais para recria e engorda",
+  animais_trabalho: "Animais de trabalho",
+  reprodutores_matrizes: "Reprodutores e matrizes",
+  combustiveis_lubrificantes: "Combustíveis e lubrificantes",
+  compra_animais: "Compra de gado",
+  despesas_pessoal: "Despesas com pessoal",
+  outros: "Diversos",
+  financeiro: "Financeiro (juros, tarifas)",
+  impostos_taxas: "Impostos e taxas",
+  infraestrutura: "Infraestrutura",
+  insumos_agricolas: "Insumos agrícolas",
+  sanidade: "Insumos veterinários",
+  maquinas_veiculos: "Máquinas e veículos",
+  moveis_utensilios: "Móveis e utensílios",
+  nutricao: "Nutrição animal",
+  pastagem: "Pastagem",
+  servicos: "Prestação de serviços",
+  mao_de_obra: "Salários e ordenados",
+  terra: "Terra",
+  maquinas_combustivel: "Máquinas e combustível",
 };
-export const CATS_RECEITA: CategoriaLanc[] = ["venda_animais", "outras_receitas"];
+/** Dica curta mostrada abaixo do seletor. */
+export const LANC_CAT_DICA: Partial<Record<CategoriaLanc, string>> = {
+  administrativo: "Contador, telefone, internet, material de escritório.",
+  animais_recria_engorda: "Bezerros e garrotes comprados para recriar ou engordar.",
+  animais_trabalho: "Cavalos, muares e cães de trabalho.",
+  reprodutores_matrizes: "Touros e vacas comprados para a cria.",
+  compra_animais: "Compra de gado em geral.",
+  despesas_pessoal: "Alimentação, EPI, alojamento e outros gastos com a equipe.",
+  financeiro: "Juros, tarifas bancárias, parcelas de financiamento.",
+  infraestrutura: "Cercas, currais, cochos, bebedouros, construções.",
+  insumos_agricolas: "Sementes, adubo, calcário, defensivos.",
+  sanidade: "Vacinas, vermífugos, medicamentos.",
+  nutricao: "Ração, sal mineral, suplementos, volumoso.",
+  pastagem: "Formação, reforma e manutenção de pastos.",
+  servicos: "Serviços de terceiros: veterinário, frete, horas de máquina.",
+  mao_de_obra: "Salários, encargos e 13º.",
+  terra: "Compra, arrendamento pago e ITR da terra.",
+};
+export const CATS_RECEITA: CategoriaLanc[] = ["venda_animais", "servicos_prestados", "arrendamento", "rendimentos", "outras_receitas"];
 export const CATS_DESPESA: CategoriaLanc[] = [
-  "compra_animais",
-  "nutricao",
-  "sanidade",
-  "mao_de_obra",
-  "maquinas_combustivel",
-  "pastagem",
-  "impostos_taxas",
   "administrativo",
+  "animais_recria_engorda",
+  "animais_trabalho",
+  "reprodutores_matrizes",
+  "combustiveis_lubrificantes",
+  "compra_animais",
+  "despesas_pessoal",
   "outros",
+  "financeiro",
+  "impostos_taxas",
+  "infraestrutura",
+  "insumos_agricolas",
+  "sanidade",
+  "maquinas_veiculos",
+  "moveis_utensilios",
+  "nutricao",
+  "pastagem",
+  "servicos",
+  "mao_de_obra",
+  "terra",
 ];
+
+// ---------------------------------------------------------------------------
+// Contas bancárias
+// ---------------------------------------------------------------------------
+export type TipoConta = "corrente" | "poupanca" | "investimento" | "caixa" | "cartao" | "outra";
+export const TIPO_CONTA_LABEL: Record<TipoConta, string> = {
+  corrente: "Conta corrente",
+  poupanca: "Poupança",
+  investimento: "Investimento",
+  caixa: "Caixa (dinheiro)",
+  cartao: "Cartão de crédito",
+  outra: "Outra",
+};
+export const TIPOS_CONTA = Object.keys(TIPO_CONTA_LABEL) as TipoConta[];
 
 // ---------------------------------------------------------------------------
 // Categoria sugerida pela idade e sexo

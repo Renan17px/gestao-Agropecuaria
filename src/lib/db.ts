@@ -11,6 +11,7 @@ import type {
   StatusAnimal,
   StatusPiquete,
   TipoDieta,
+  TipoConta,
   TipoLanc,
   TipoMov,
   TipoParceiro,
@@ -254,7 +255,30 @@ export interface Transaction {
   lot_id: string | null;
   partner_id: string | null;
   stock_move_id: string | null;
+  account_id: string | null;
   observacao: string | null;
+}
+
+export interface BankAccount {
+  id: string;
+  farm_id: string;
+  nome: string;
+  tipo: TipoConta;
+  banco: string | null;
+  agencia: string | null;
+  numero: string | null;
+  saldo_inicial: number;
+  saldo_inicial_data: string;
+  ativo: boolean;
+  observacao: string | null;
+}
+
+export interface BankAccountBalance {
+  account_id: string;
+  saldo: number;
+  entradas: number;
+  saidas: number;
+  ultimo_movimento: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -312,6 +336,13 @@ export const useHeadcounts = () =>
 
 export const usePaddocks = () =>
   useFarmQuery<Paddock[]>("paddocks", (f) => supabase.from("paddocks").select("id, farm_id, nome, area_ha, tipo_capim, status").eq("farm_id", f).order("nome"));
+
+export const useBankAccounts = (enabled = true) =>
+  useFarmQuery<BankAccount[]>("bank_accounts", (f) => supabase.from("bank_accounts").select("*").eq("farm_id", f).order("nome"), [], enabled);
+
+export const useBankBalances = (enabled = true) =>
+  useFarmQuery<BankAccountBalance[]>("bank_account_balance", (f) =>
+    supabase.from("bank_account_balance").select("account_id, saldo, entradas, saidas, ultimo_movimento").eq("farm_id", f), [], enabled);
 
 export const usePartners = () =>
   useFarmQuery<Partner[]>("partners", (f) => supabase.from("partners").select("*").eq("farm_id", f).order("nome"));
