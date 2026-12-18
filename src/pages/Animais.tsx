@@ -191,7 +191,7 @@ export function Animais() {
           <span className="mr-auto">{selIds.length} selecionado{selIds.length > 1 ? "s" : ""}</span>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("mover")}><ArrowRightLeft className="h-3.5 w-3.5" /> Mudar de lote</button>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("modulo")}><MapPinned className="h-3.5 w-3.5" /> Mudar de Pasto</button>
-          <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("saida")}><LogOut className="h-3.5 w-3.5" /> Venda ou morte</button>
+          <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("saida")}><LogOut className="h-3.5 w-3.5" /> Venda, morte ou perda</button>
           <BotaoOutraFazenda onClick={() => setModal("fazenda")} className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 [&>svg]:h-3.5 [&>svg]:w-3.5" />
           <button className="btn-sm rounded-md text-stone-400 hover:text-white" onClick={() => setSel(new Set())}>Limpar</button>
         </div>

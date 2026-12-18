@@ -19,6 +19,7 @@ import { Lotes } from "@/pages/Lotes";
 import { LoteFicha } from "@/pages/LoteFicha";
 import { Manejo } from "@/pages/Manejo";
 import { Movimentacoes } from "@/pages/Movimentacoes";
+import { PerdasMortes } from "@/pages/PerdasMortes";
 import { Nutricao } from "@/pages/Nutricao";
 import { Estoque } from "@/pages/Estoque";
 import { Tarefas } from "@/pages/Tarefas";
@@ -67,6 +68,7 @@ export default function App() {
                     <Route path="/animais/:id" element={<AnimalFicha />} />
                     <Route path="/manejo" element={<Manejo />} />
                     <Route path="/movimentacoes" element={<Movimentacoes />} />
+                    <Route path="/perdas-e-mortes" element={<PerdasMortes />} />
                     <Route path="/nutricao" element={<Nutricao />} />
                     <Route path="/estoque" element={<Estoque />} />
                     <Route path="/tarefas" element={<Tarefas />} />

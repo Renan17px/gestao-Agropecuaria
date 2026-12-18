@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/errors";
 import { hoje } from "@/lib/format";
 import { useDiets, useLots, usePaddocks, usePartners, useStockItems } from "@/lib/db";
-import { PARCEIRO_LABEL, type TipoParceiro } from "@/lib/pecuaria";
+import { CAUSAS_MORTE, CAUSAS_PERDA, PARCEIRO_LABEL, type TipoBaixa, type TipoParceiro } from "@/lib/pecuaria";
 
 const NOVO = "__novo__";
 
@@ -212,5 +212,16 @@ export function NumInput({
       />
       {suffix && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-stone-500">{suffix}</span>}
     </div>
+  );
+}
+
+/** Causa da baixa: a lista muda entre morte e perda. */
+export function CausaSelect({ tipo, value, onChange, ...rest }: Omit<Props, "vazio"> & { tipo: TipoBaixa }) {
+  const lista = tipo === "perda" ? CAUSAS_PERDA : CAUSAS_MORTE;
+  return (
+    <select className="input" value={value} onChange={(e) => onChange(e.target.value)} {...rest}>
+      <option value="">Escolha a causa</option>
+      {Object.entries(lista).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+    </select>
   );
 }

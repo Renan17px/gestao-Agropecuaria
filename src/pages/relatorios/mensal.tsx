@@ -121,7 +121,7 @@ export function ResultadoMes() {
 // Movimentações por mês
 // ---------------------------------------------------------------------------
 const ENTRADAS: TipoMov[] = ["compra", "nascimento", "transferencia_entrada"];
-const SAIDAS: TipoMov[] = ["venda", "morte", "transferencia_saida"];
+const SAIDAS: TipoMov[] = ["venda", "morte", "perda", "transferencia_saida"];
 const INTERNAS: TipoMov[] = ["troca_lote", "troca_piquete", "ajuste"];
 
 export function MovimentacoesMes() {
@@ -139,14 +139,14 @@ export function MovimentacoesMes() {
   return (
     <Relatorio
       titulo="Movimentações por mês"
-      descricao="Entradas (compras, nascimentos e chegadas de outra fazenda), saídas (vendas, mortes e transferências) e trocas internas, em cabeças, mês a mês."
+      descricao="Entradas (compras, nascimentos e chegadas de outra fazenda), saídas (vendas, mortes, perdas e transferências) e trocas internas, em cabeças, mês a mês."
       csv={() => ({ nome: `movimentacoes-${ano}`, cabecalho: ["Movimentação", ...MESES_CURTOS, "Total"], linhas: tipos.map((t) => [MOV_LABEL[t], ...MESES_CURTOS.map((_, i) => conta(t, i)), conta(t)]) })}
       filtros={<AnoSelect anos={anos} value={ano} onChange={setAno} />}
     >
       <Indicadores
         itens={[
           { label: "Entradas", valor: fmtInt(entradas), sub: `${fmtInt(conta("compra"))} compras, ${fmtInt(conta("nascimento"))} nascimentos${conta("transferencia_entrada") ? `, ${fmtInt(conta("transferencia_entrada"))} de outra fazenda` : ""}`, tom: "pasto" },
-          { label: "Saídas", valor: fmtInt(saidas), sub: `${fmtInt(conta("venda"))} vendas, ${fmtInt(conta("morte"))} mortes${conta("transferencia_saida") ? `, ${fmtInt(conta("transferencia_saida"))} para outra fazenda` : ""}` },
+          { label: "Saídas", valor: fmtInt(saidas), sub: `${fmtInt(conta("venda"))} vendas, ${fmtInt(conta("morte"))} mortes${conta("perda") ? `, ${fmtInt(conta("perda"))} perdas` : ""}${conta("transferencia_saida") ? `, ${fmtInt(conta("transferencia_saida"))} para outra fazenda` : ""}` },
           { label: "Saldo do rebanho", valor: `${entradas - saidas > 0 ? "+" : ""}${fmtInt(entradas - saidas)}`, tom: entradas - saidas < 0 ? "perigo" : "pasto", sub: "cabeças no ano" },
           { label: "Trocas internas", valor: fmtInt(soma(INTERNAS.map((t) => conta(t)))), sub: "lote, Pasto e ajustes" },
         ]}
