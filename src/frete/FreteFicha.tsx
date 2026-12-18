@@ -75,15 +75,24 @@ export function FreteFicha() {
 
       <section aria-labelledby="para-onde" className="space-y-2">
         <h2 id="para-onde" className="font-semibold">Para onde foi o frete líquido de {fmtBRL(c.liquido)}</h2>
-        <div className="flex min-h-14 overflow-hidden rounded-lg bg-stone-200">
+        {/* A barra só mostra a proporção; nomes e valores ficam na legenda, que nunca fica apertada. */}
+        <div aria-hidden className="flex h-5 overflow-hidden rounded-md bg-stone-200">
           {partes.map((p) => (
-            <div key={p.n} className={`${p.cor} min-w-0 overflow-hidden px-3 py-2 text-white`} style={{ width: `${(p.v / base) * 100}%` }} title={`${p.n}: ${fmtBRL(p.v)}`}>
-              <div className="truncate text-xs font-medium">{p.n}</div>
-              <div className="numero-sm truncate">{fmtBRL(p.v)}</div>
-            </div>
+            <div key={p.n} className={`${p.cor} min-w-[4px] border-r-2 border-cal last:border-r-0`} style={{ width: `${(p.v / base) * 100}%` }} title={`${p.n}: ${fmtBRL(p.v)}`} />
           ))}
         </div>
         <div aria-hidden className="h-1" style={{ background: "repeating-linear-gradient(90deg, var(--color-ouro) 0 28px, transparent 28px 48px)" }} />
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-3 pt-1 lg:grid-cols-4">
+          {partes.map((p) => (
+            <li key={p.n} className="flex items-start gap-2.5">
+              <span aria-hidden className={`${p.cor} mt-1 h-3 w-3 shrink-0 rounded-sm`} />
+              <span className="min-w-0">
+                <span className="block text-sm text-stone-600">{p.n} <span className="text-stone-400">{Math.round((p.v / base) * 100)}%</span></span>
+                <span className="numero-sm block text-base">{fmtBRL(p.v)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
         {falta && <p className="text-sm font-medium text-barro-texto">Os gastos passaram o frete líquido em {fmtBRL(-c.sobra)}.</p>}
       </section>
 
