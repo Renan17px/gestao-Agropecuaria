@@ -99,7 +99,7 @@ function Lancamentos({ onEdit, onNovo }: { onEdit: (t: Transaction) => void; onN
       </div>
 
       <Panel>
-        <div className="grid grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           <Stat label="Receitas" value={fmtBRL(rec)} tone="pasto" />
           <Stat label="Despesas" value={fmtBRL(desp)} />
           <Stat label="Saldo do mês" value={fmtBRL(rec - desp)} tone={rec - desp < 0 ? "perigo" : "pasto"} />
@@ -218,7 +218,7 @@ function Resumo() {
   return (
     <div className="space-y-5">
       <Panel>
-        <div className="grid grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           <Stat label="Receitas em 12 meses" value={fmtBRL(totRec)} tone="pasto" />
           <Stat label="Despesas em 12 meses" value={fmtBRL(totDesp)} />
           <Stat label="Resultado" value={fmtBRL(totRec - totDesp)} tone={totRec - totDesp < 0 ? "perigo" : "pasto"} />

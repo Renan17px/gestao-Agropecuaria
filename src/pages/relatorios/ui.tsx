@@ -55,7 +55,7 @@ export function Indicadores({ itens }: { itens: Array<{ label: string; valor: Re
       {itens.map((i) => (
         <div key={i.label} className="min-w-0 bg-white px-4 py-3">
           <dt className="text-xs text-stone-500">{i.label}</dt>
-          <dd className={`numero mt-0.5 text-xl leading-tight break-words lg:text-2xl ${i.tom === "pasto" ? "text-[#3f6a1f]" : i.tom === "perigo" ? "text-red-700" : i.tom === "ouro" ? "text-[#8a6514]" : "text-stone-900"}`}>{i.valor}</dd>
+          <dd className={`numero mt-0.5 text-[1.0625rem] leading-tight break-words sm:text-xl lg:text-2xl ${i.tom === "pasto" ? "text-[#3f6a1f]" : i.tom === "perigo" ? "text-red-700" : i.tom === "ouro" ? "text-[#8a6514]" : "text-stone-900"}`}>{i.valor}</dd>
           {i.sub && <dd className="mt-0.5 truncate text-xs text-stone-500">{i.sub}</dd>}
         </div>
       ))}

@@ -188,7 +188,7 @@ export function Animais() {
       </div>
 
       {selIds.length > 0 && status === "ativo" && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-carvao px-4 py-2.5 text-sm text-cal">
+        <div className="sticky top-[4.25rem] z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-carvao px-4 py-2.5 text-sm text-cal shadow-lg md:static md:shadow-none">
           <span className="mr-auto">{selIds.length} selecionado{selIds.length > 1 ? "s" : ""}</span>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("mover")}><ArrowRightLeft className="h-3.5 w-3.5" /> Mudar de lote</button>
           <button className="btn-sm inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20" onClick={() => setModal("modulo")}><MapPinned className="h-3.5 w-3.5" /> Mudar de Pasto</button>

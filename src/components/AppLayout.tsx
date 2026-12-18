@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { NavLink, Navigate, Outlet } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFarm, usePode } from "@/farm/FarmProvider";
 import { FarmSelector } from "./FarmSelector";
@@ -8,7 +8,9 @@ import { FullScreenLoader } from "./FullScreenLoader";
 import { Logo } from "./Logo";
 import { AvisoCorte } from "./AvisoCorte";
 import { AutoresProvider } from "./QuemFez";
-import { NAV_GROUPS } from "./nav";
+import { NAV_GROUPS, type NavItem } from "./nav";
+import { BarraCelular } from "./BarraCelular";
+import { useTabelasEmCartao } from "./tabelaCelular";
 import { useIsAdmin } from "@/admin/api";
 import { errorMessage } from "@/lib/errors";
 
@@ -18,6 +20,9 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAdmin } = useIsAdmin();
   const pode = usePode();
+  const [conteudo, setConteudo] = useState<HTMLElement | null>(null);
+  useTabelasEmCartao(conteudo);
+  const fecharOuAbrir = useCallback((v: boolean) => setMobileOpen(v), []);
 
   if (loading) return <FullScreenLoader />;
   if (error)
@@ -32,10 +37,12 @@ export function AppLayout() {
   if (farms.length === 0) return <Navigate to="/nova-fazenda" replace />;
 
 
+  const visivel = (i: NavItem) => (!i.area || pode.ver(i.area)) && (!i.admin || isAdmin);
+
   const nav = (
     <nav className="flex flex-1 flex-col gap-5 overflow-y-auto pb-4" aria-label="Menu principal">
       {NAV_GROUPS.map((g, gi) => {
-        const items = g.items.filter((i) => (!i.area || pode.ver(i.area)) && (!i.admin || isAdmin));
+        const items = g.items.filter(visivel);
         if (items.length === 0) return null;
         return (
           <div key={gi}>
@@ -46,7 +53,6 @@ export function AppLayout() {
                   <NavLink
                     to={to}
                     end={to === "/"}
-                    onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       `group relative flex items-center gap-3 rounded-md px-3 py-1.5 text-sm transition ${
                         isActive ? "bg-white/[0.07] text-ouro-claro" : "text-stone-300 hover:bg-white/[0.04] hover:text-white"
@@ -79,43 +85,34 @@ export function AppLayout() {
         {nav}
       </aside>
 
-      {/* Menu lateral (celular) */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-black px-3 pt-4 text-white">
-            <div className="mb-6 flex items-center justify-between px-2">
-              <Logo alternar={pode.ver("frete")} className="mr-2 flex-1 px-1" />
-              <button onClick={() => setMobileOpen(false)} aria-label="Fechar menu" className="rounded p-1 text-stone-400 hover:bg-white/10">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {nav}
-          </aside>
-        </div>
-      )}
-
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-300/60 bg-cal/90 px-4 py-2.5 backdrop-blur print:hidden">
-          <button className="rounded p-1.5 hover:bg-stone-900/5 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
-            <Menu className="h-5 w-5" />
-          </button>
+        <header className="topo-app sticky top-0 z-20 flex items-center gap-3 border-b border-stone-300/60 bg-cal/90 px-4 py-2.5 backdrop-blur print:hidden">
+          <img src="/marca/kn3-marca.webp" alt="" className="h-7 w-auto rounded bg-black p-0.5 md:hidden" />
           <FarmSelector />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-stone-500 sm:inline">{user?.email}</span>
-            <button onClick={() => signOut()} className="btn-ghost px-2" title="Sair deste aparelho">
+            <button onClick={() => signOut()} className="btn-ghost hidden px-2 md:inline-flex" title="Sair deste aparelho">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main ref={setConteudo} className="conteudo-app min-w-0 flex-1 px-4 pt-5 md:px-8 md:py-8">
           <AvisoCorte className="mb-4 print:hidden" />
           <AutoresProvider>
             <Outlet />
           </AutoresProvider>
         </main>
       </div>
+
+      <BarraCelular
+        visivel={visivel}
+        menuAberto={mobileOpen}
+        setMenuAberto={fecharOuAbrir}
+        email={user?.email}
+        sair={() => signOut()}
+        alternarSite={pode.ver("frete")}
+      />
     </div>
   );
 }

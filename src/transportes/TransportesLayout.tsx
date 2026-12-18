@@ -8,6 +8,7 @@ import { Logo } from "@/components/Logo";
 import { AvisoCorte } from "@/components/AvisoCorte";
 import { AutoresProvider } from "@/components/QuemFez";
 import { errorMessage } from "@/lib/errors";
+import { useTabelasEmCartao } from "@/components/tabelaCelular";
 
 const ITENS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/transportes", label: "Resumo do mês", icon: CalendarRange, end: true },
@@ -27,6 +28,8 @@ export function TransportesLayout() {
   const { farms, loading, error } = useFarm();
   const pode = usePode();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [conteudo, setConteudo] = useState<HTMLElement | null>(null);
+  useTabelasEmCartao(conteudo);
 
   useEffect(() => {
     const antes = document.title;
@@ -104,7 +107,7 @@ export function TransportesLayout() {
           </button>
           <span className="font-bold">Transportes</span>
         </header>
-        <main className="flex-1 px-4 py-6 md:px-10 md:py-9">
+        <main ref={setConteudo} className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-9">
           <AvisoCorte className="mb-4 print:hidden" />
           <AutoresProvider>
             <Outlet />

@@ -193,17 +193,18 @@ function Membros() {
           const aberto = abertoPerm === m.user_id;
           return (
             <li key={m.user_id} className="py-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-campo-100 text-sm font-semibold text-campo-800">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-campo-100 text-sm font-semibold text-campo-800">
                 {(m.full_name ?? "?").charAt(0).toUpperCase()}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
                 <p className="truncate text-sm font-medium">
                   {m.full_name ?? "Sem nome"} {me && <span className="text-stone-400">(você)</span>}
                 </p>
                 <p className="text-xs text-stone-500">desde {new Date(m.created_at).toLocaleDateString("pt-BR")}</p>
                 <p className="mt-0.5 text-xs text-stone-600">{resumoPermissoes(m.role, m.permissoes)}</p>
               </div>
+              <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
               {canEditPerms && (
                 <button
                   type="button"
@@ -244,6 +245,7 @@ function Membros() {
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
+              </div>
             </div>
             {aberto && (
               <EditarPermissoes

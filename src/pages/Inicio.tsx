@@ -192,7 +192,7 @@ export function Inicio() {
             </div>
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
             <Panel title="O que fazer" flush actions={<span className="text-xs text-stone-500">{itens.length ? `${itens.length} ${itens.length === 1 ? "item" : "itens"}` : ""}</span>}>
               {itens.length === 0 ? (
                 <EmptyState icon={<CircleAlert className="h-8 w-8" />} title="Nada pendente" text="Doses vencendo, partos, tarefas, estoque baixo e lotes sem pesagem aparecem aqui." />
