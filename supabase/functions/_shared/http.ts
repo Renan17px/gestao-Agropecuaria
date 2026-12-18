@@ -21,7 +21,10 @@ export function admin(): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 }
 
-/** Confere que quem chamou é dono ou gerente da fazenda. Devolve o id do usuário. */
+/**
+ * Confere que quem chamou é dono ou gerente da fazenda e pode mexer nas notas
+ * fiscais (o dono pode tirar essa permissão do gerente). Devolve o id do usuário.
+ */
 export async function requireGestor(req: Request, farmId: unknown): Promise<string> {
   if (typeof farmId !== "string" || !/^[0-9a-f-]{36}$/i.test(farmId)) throw new HttpError(400, "Fazenda inválida.");
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -31,12 +34,17 @@ export async function requireGestor(req: Request, farmId: unknown): Promise<stri
   if (!u.user) throw new HttpError(401, "Entre de novo para continuar.");
   const { data, error } = await db
     .from("farm_members")
-    .select("role")
+    .select("role, permissoes")
     .eq("farm_id", farmId)
     .eq("user_id", u.user.id)
     .maybeSingle();
   if (error || !data || !["dono", "gerente"].includes(data.role as string)) {
     throw new HttpError(403, "Só o dono ou o gerente da fazenda pode fazer isso.");
+  }
+  // Mesma regra de public.nivel_permissao: o dono sempre pode; o gerente, se não foi tirado.
+  const perm = (data.permissoes as Record<string, string> | null)?.notas_fiscais;
+  if (data.role !== "dono" && perm && perm !== "editar") {
+    throw new HttpError(403, "O dono da fazenda não liberou as notas fiscais para você.");
   }
   return u.user.id;
 }

@@ -24,7 +24,7 @@ interface Pintura {
   texto: string;
 }
 
-export function MapaBaias({ c, peso, onNova, onEditar }: { c: Confinamento; peso: (b: Baia) => number | null; onNova: () => void; onEditar: (b: Baia) => void }) {
+export function MapaBaias({ c, peso, editar, onNova, onEditar }: { c: Confinamento; peso: (b: Baia) => number | null; editar: boolean; onNova: () => void; onEditar: (b: Baia) => void }) {
   const [modo, setModo] = useState<Modo>("escore");
 
   const totalCab = c.ocupadas.reduce((s, b) => s + c.cabecas(b), 0);
@@ -117,7 +117,7 @@ export function MapaBaias({ c, peso, onNova, onEditar }: { c: Confinamento; peso
             icon={<Warehouse className="h-9 w-9" />}
             title="Nenhuma baia cadastrada"
             text="Cadastre as baias do confinamento (dá para criar várias de uma vez) e coloque um lote em cada uma."
-            action={<button className="btn-primary" onClick={onNova}><Plus className="h-4 w-4" /> Cadastrar baias</button>}
+            action={editar ? <button className="btn-primary" onClick={onNova}><Plus className="h-4 w-4" /> Cadastrar baias</button> : undefined}
           />
         </div>
       ) : (
@@ -135,7 +135,7 @@ export function MapaBaias({ c, peso, onNova, onEditar }: { c: Confinamento; peso
                 </button>
               ))}
             </div>
-            <p className="text-xs text-stone-500">Toque numa baia para editar ou trocar o lote.</p>
+            {editar && <p className="text-xs text-stone-500">Toque numa baia para editar ou trocar o lote.</p>}
           </div>
 
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

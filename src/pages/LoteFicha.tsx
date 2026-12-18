@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Fence, LogOut, Pencil, Plus, Scale, Syringe, Wheat } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useFarm, usePode } from "@/farm/FarmProvider";
+import { canManageMembers } from "@/lib/types";
 import { byId, run, useDiets, useFarmMutation, useFarmQuery, useLots, usePaddocks, useSettings, DEFAULT_SETTINGS, type Animal, type Feeding, type HealthEvent, type Weighing } from "@/lib/db";
 import { useLotFinance, useLotStats } from "@/lib/lotes";
 import { BotaoOutraFazenda, TransferirLoteModal } from "@/forms/transferencia";
@@ -23,7 +25,10 @@ export function LoteFicha() {
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const { stats } = useLotStats();
-  const { fin, gestor } = useLotFinance();
+  const { fin, gestor: verFinanceiro } = useLotFinance();
+  const { current } = useFarm();
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("rebanho");
   const [aba, setAba] = useState<"animais" | "pesagens" | "sanidade" | "trato">("animais");
   const [modal, setModal] = useState<null | "editar" | "pasto" | "entrada" | "pesagem" | "sanidade" | "trato" | "saida" | "fazenda">(null);
   const [editSan, setEditSan] = useState<HealthEvent | null>(null);
@@ -48,7 +53,7 @@ export function LoteFicha() {
   const [modoPeso, setModoPeso] = useModoPeso();
   const lot = lots.data?.find((l) => l.id === id);
   if (lots.isLoading || q.isLoading) return <Loading />;
-  if (!lot) return <EmptyState title="Lote não encontrado" action={<Link to="/lotes" className="btn-secondary">Voltar para lotes</Link>} />;
+  if (!lot) return <EmptyState title="Lote não encontrado" action={<Link to="/lotes" className="btn-secondary livre">Voltar para lotes</Link>} />;
 
   const s = stats.get(lot.id);
   const pad = lot.paddock_id ? paddocks.data?.find((p) => p.id === lot.paddock_id) : null;
@@ -75,8 +80,8 @@ export function LoteFicha() {
           lot.ativo && (
             <>
               <button className="btn-primary" onClick={() => setModal("pesagem")}><Scale className="h-4 w-4" /> Pesagem</button>
-              <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
-              <button className="btn-secondary" onClick={() => setModal("trato")}><Wheat className="h-4 w-4" /> Trato</button>
+              {pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>}
+              {pode.editar("nutricao") && <button className="btn-secondary" onClick={() => setModal("trato")}><Wheat className="h-4 w-4" /> Trato</button>}
               <button className="btn-secondary" onClick={() => setModal("pasto")}><Fence className="h-4 w-4" /> Mudar de Pasto</button>
               <BotaoOutraFazenda onClick={() => setModal("fazenda")} />
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar lote"><Pencil className="h-4 w-4" /></button>
@@ -110,7 +115,7 @@ export function LoteFicha() {
             />
           </div>
         </Panel>
-        {gestor ? (
+        {verFinanceiro ? (
           <Panel title="Resultado do lote" actions={<Link to="/financeiro?aba=lotes" className="text-xs text-stone-500 hover:text-stone-800">ver financeiro</Link>}>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-stone-500">Despesas lançadas</dt><dd className="numero-sm">{fmtBRL(f.despesas)}</dd></div>

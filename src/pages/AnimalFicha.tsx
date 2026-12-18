@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRightLeft, HeartPulse, LogOut, MapPinned, Pencil, Scale, Syringe, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, CircleOff, HeartPulse, LogOut, MapPinned, Pencil, RotateCcw, Scale, Scissors, Syringe, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useFarmQuery, useLots, usePaddocks, usePartners, useSettings, DEFAULT_SETTINGS, type Animal, type HealthEvent, type Movement, type ReproEvent, type Weighing } from "@/lib/db";
 import { fmtBRL, fmtData, fmtKg, fmtNum, idade, relativo } from "@/lib/format";
@@ -14,6 +14,7 @@ import {
   SEXO_LABEL,
   STATUS_ANIMAL_LABEL,
   arrobas,
+  causaLabel,
   gmdPorPeriodo,
   gmdRecente,
   normalizarPesagens,
@@ -22,7 +23,7 @@ import {
 } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
 import { AnimalEditModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
-import { PesagemModal, ReproModal, SanidadeModal } from "@/forms/manejo";
+import { CastracaoModal, PesagemModal, ReproModal, SanidadeModal } from "@/forms/manejo";
 import { BotaoOutraFazenda, TransferirAnimaisModal } from "@/forms/transferencia";
 
 interface Ficha {
@@ -39,14 +40,15 @@ export function AnimalFicha() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("rebanho");
   const lots = useLots(false);
   const paddocks = usePaddocks();
   const partners = usePartners();
   const settings = useSettings();
   const cfg = settings.data ?? DEFAULT_SETTINGS;
   const [aba, setAba] = useState<"peso" | "sanidade" | "repro" | "historico">("peso");
-  const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "modulo" | "saida" | "fazenda">(null);
+  const [modal, setModal] = useState<null | "editar" | "pesar" | "sanidade" | "repro" | "mover" | "modulo" | "saida" | "baixa" | "castrar" | "fazenda">(null);
   const [editSan, setEditSan] = useState<HealthEvent | null>(null);
 
   const q = useFarmQuery<Ficha | null>("animal", async (f) => {
@@ -80,13 +82,17 @@ export function AnimalFicha() {
     await run(supabase.from("animals").delete().eq("id", id!).select("id").single());
   }, () => nav("/animais"));
 
+  const desfazerBaixa = useFarmMutation(async (movId: string) => {
+    await run(supabase.rpc("undo_loss", { p_movement_id: movId }));
+  });
+
   const apagarPesagem = useFarmMutation(async (wid: string) => {
     await run(supabase.from("weighings").delete().eq("id", wid).select("id").single());
   });
 
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorNote error={q.error} />;
-  if (!q.data) return <EmptyState title="Animal não encontrado" action={<Link to="/animais" className="btn-secondary">Voltar para animais</Link>} />;
+  if (!q.data) return <EmptyState title="Animal não encontrado" action={<Link to="/animais" className="btn-secondary livre">Voltar para animais</Link>} />;
 
   const { animal: a, pesagens, sanidade, repro, movs, filhos, mae } = q.data;
   const lot = a.lot_id ? lots.data?.find((l) => l.id === a.lot_id) : null;
@@ -103,6 +109,7 @@ export function AnimalFicha() {
   const lotMap = byId(lots.data);
   const padMap = byId(paddocks.data);
   const parMap = byId(partners.data);
+  const baixaAtual = a.status === "morto" || a.status === "perdido" ? movs.find((m) => m.tipo === (a.status === "morto" ? "morte" : "perda")) ?? null : null;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -112,7 +119,8 @@ export function AnimalFicha() {
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="numero">{a.brinco}</span>
             {a.nome && <span className="text-lg font-normal text-stone-500">{a.nome}</span>}
-            {!ativo && <Badge tone={a.status === "morto" ? "perigo" : a.status === "transferido" ? "neutro" : "ouro"}>{STATUS_ANIMAL_LABEL[a.status]} em {fmtData(a.data_saida)}</Badge>}
+            {!ativo && <Badge tone={a.status === "morto" || a.status === "perdido" ? "perigo" : a.status === "transferido" ? "neutro" : "ouro"}>{STATUS_ANIMAL_LABEL[a.status]} em {fmtData(a.data_saida)}</Badge>}
+            {a.castrado && <Badge>Castrado</Badge>}
           </span>
         }
         description={[CATEGORIA_LABEL[a.categoria], SEXO_LABEL[a.sexo], a.raca, a.pelagem].filter(Boolean).join(", ")}
@@ -120,20 +128,34 @@ export function AnimalFicha() {
           ativo ? (
             <>
               <button className="btn-primary" onClick={() => setModal("pesar")}><Scale className="h-4 w-4" /> Pesar</button>
-              <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
-              {a.sexo === "F" && <button className="btn-secondary" onClick={() => setModal("repro")}><HeartPulse className="h-4 w-4" /> Reprodução</button>}
+              {pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>}
+              {a.sexo === "F" && pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("repro")}><HeartPulse className="h-4 w-4" /> Reprodução</button>}
               <button className="btn-secondary" onClick={() => setModal("mover")}><ArrowRightLeft className="h-4 w-4" /> Mudar de lote</button>
               <button className="btn-secondary" onClick={() => setModal("modulo")}><MapPinned className="h-4 w-4" /> Mudar de Pasto</button>
-              <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Saída</button>
+              {a.sexo === "M" && !a.castrado && pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("castrar")}><Scissors className="h-4 w-4" /> Castrar</button>}
+              <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Venda</button>
+              <button className="btn-secondary" onClick={() => setModal("baixa")}><CircleOff className="h-4 w-4" /> Dar baixa</button>
               <BotaoOutraFazenda onClick={() => setModal("fazenda")} />
               <button className="btn-ghost px-2.5" onClick={() => setModal("editar")} title="Editar"><Pencil className="h-4 w-4" /></button>
             </>
           ) : (
-            <button className="btn-ghost" onClick={() => setModal("editar")}><Pencil className="h-4 w-4" /> Editar</button>
+            <>
+              {gestor && baixaAtual && (
+                <button
+                  className="btn-secondary"
+                  disabled={desfazerBaixa.isPending}
+                  onClick={() => confirmar(a.status === "perdido" ? `O animal ${a.brinco} apareceu? Ele volta para o rebanho no lote e Pasto em que estava.` : `Desfazer a baixa por morte de ${a.brinco}? Use só se foi lançada por engano.`) && desfazerBaixa.mutate(baixaAtual.id)}
+                >
+                  <RotateCcw className="h-4 w-4" /> {a.status === "perdido" ? "Apareceu" : "Desfazer baixa"}
+                </button>
+              )}
+              <button className="btn-ghost" onClick={() => setModal("editar")}><Pencil className="h-4 w-4" /> Editar</button>
+            </>
           )
         }
       />
 
+      <ErrorNote error={desfazerBaixa.error} />
       <Panel className="mb-5">
         <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
           <Stat label="Último peso" value={fmtKg(ultima?.peso, 0)} sub={ultima ? (equino ? fmtData(ultima.data) : `${fmtData(ultima.data)} · ${fmtNum(arrobas(ultima.peso, cfg.rendimento_carcaca_pct), 1)} @`) : "sem pesagem"} />
@@ -275,7 +297,7 @@ export function AnimalFicha() {
                 <td className="text-stone-600">
                   {m.tipo === "troca_lote"
                     ? `${m.lot_origem_id ? lotMap.get(m.lot_origem_id)?.nome ?? "?" : "sem lote"} → ${m.lot_id ? lotMap.get(m.lot_id)?.nome ?? "?" : "sem lote"}`
-                    : [m.lot_id && `lote ${lotMap.get(m.lot_id)?.nome ?? ""}`, m.partner_id && parMap.get(m.partner_id)?.nome, m.peso_total_kg && fmtKg(Number(m.peso_total_kg)), m.motivo].filter(Boolean).join(" · ") || "—"}
+                    : [m.lot_id && `lote ${lotMap.get(m.lot_id)?.nome ?? ""}`, m.partner_id && parMap.get(m.partner_id)?.nome, m.peso_total_kg && fmtKg(Number(m.peso_total_kg)), (m.tipo === "morte" || m.tipo === "perda") && causaLabel(m.tipo, m.causa), m.motivo].filter(Boolean).join(" · ") || "—"}
                 </td>
                 <td className="num">{fmtBRL(m.valor_total)}</td>
               </tr>
@@ -303,7 +325,9 @@ export function AnimalFicha() {
       <ReproModal open={modal === "repro"} onClose={() => setModal(null)} animalId={a.id} />
       <MoverAnimaisModal open={modal === "mover"} onClose={() => setModal(null)} ids={[a.id]} />
       <MoverPastoModal open={modal === "modulo"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
-      <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={[a.id]} />
+      <SaidaModal open={modal === "saida"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
+      <SaidaModal open={modal === "baixa"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} soBaixa tipoInicial="morte" />
+      <CastracaoModal open={modal === "castrar"} onClose={() => setModal(null)} animalId={a.id} />
       <TransferirAnimaisModal open={modal === "fazenda"} onClose={() => setModal(null)} ids={[a.id]} rotulo={a.brinco} />
     </div>
   );

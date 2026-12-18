@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, ListChecks, Save, Warehouse } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useStockItems } from "@/lib/db";
 import { errorMessage } from "@/lib/errors";
@@ -25,10 +25,11 @@ const kgStr = (v: number | null) => (v === null ? "" : String(Math.round(v)));
 
 export function TratoDiario({ c, setRef }: { c: Confinamento; setRef: (d: string) => void }) {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const editar = usePode().editar("confinamento");
+  const gestor = canManageMembers(current?.role) && editar;
   const stock = useStockItems();
   const nTratos = c.cfg.config.tratos_pct.length;
-  const podeLancar = c.ref <= hoje();
+  const podeLancar = c.ref <= hoje() && editar;
   const [modal, setModal] = useState<{ baia: Baia; num: number; kg: number | null; diet: string | null; existente: TratoBaia | null } | null>(null);
   const [ajustes, setAjustes] = useState<Record<string, string>>({});
   const [dietasAm, setDietasAm] = useState<Record<string, string>>({});

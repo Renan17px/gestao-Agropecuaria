@@ -251,7 +251,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
       supabase.from("stock_moves").insert({ farm_id: farmId, item_id: item, data, tipo, quantidade: q, valor_total: v, lot_id: tipo === "saida" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).select("id").single(),
     )) as { id: string };
     if (tipo === "entrada" && lancar && gestor && v && v > 0) {
-      const cat = it?.categoria === "sanidade" ? "sanidade" : it?.categoria === "nutricao" ? "nutricao" : it?.categoria === "combustivel" ? "maquinas_combustivel" : "outros";
+      const cat = it?.categoria === "sanidade" ? "sanidade" : it?.categoria === "nutricao" ? "nutricao" : it?.categoria === "combustivel" ? "combustiveis_lubrificantes" : "outros";
       await run(supabase.from("transactions").insert({ farm_id: farmId, tipo: "despesa", categoria: cat, descricao: `Compra: ${it?.nome ?? "item"} (${fmtNum(q, 2)} ${it?.unidade ?? ""})`, valor: v, data, partner_id: partnerId || null, stock_move_id: m.id }));
     }
   }, onClose);

@@ -118,7 +118,7 @@ function ListaDietas({ onEdit, onNova }: { onEdit: (d: Diet) => void; onNova: ()
   );
 }
 
-function ListaTrato({ onNovo }: { onNovo: () => void }) {
+export function ListaTrato({ onNovo }: { onNovo: () => void }) {
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const lots = useLots(false);

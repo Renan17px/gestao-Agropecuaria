@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2, UserPlus } from "lucide-react";
+import { SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFarm } from "@/farm/FarmProvider";
@@ -10,6 +10,8 @@ import { UFS } from "@/lib/ufs";
 import { useSettings, DEFAULT_SETTINGS } from "@/lib/db";
 import { parseNum } from "@/lib/format";
 import { NumInput } from "@/components/selects";
+import { PermissoesEditor, resumoPermissoes } from "@/components/PermissoesEditor";
+import { permissoesEfetivas, type Area, type Nivel } from "@/lib/permissoes";
 
 export function Configuracoes() {
   const { current } = useFarm();
@@ -99,7 +101,7 @@ function Membros() {
     queryFn: async (): Promise<FarmMember[]> => {
       const { data, error } = await supabase
         .from("farm_members")
-        .select("farm_id, user_id, role, created_at")
+        .select("farm_id, user_id, role, permissoes, created_at")
         .eq("farm_id", farm.id)
         .order("created_at");
       if (error) throw error;
@@ -120,6 +122,8 @@ function Membros() {
     onError: (e) => setError(errorMessage(e)),
   });
 
+  const [abertoPerm, setAbertoPerm] = useState<string | null>(null);
+
   const remove = useMutation({
     mutationFn: async (userId: string) => {
       const { error } = await supabase.from("farm_members").delete().eq("farm_id", farm.id).eq("user_id", userId).select().single();
@@ -136,7 +140,7 @@ function Membros() {
     <div className="card space-y-4">
       <div>
         <h2 className="font-semibold">Equipe</h2>
-        <p className="text-sm text-stone-500">Dono e gerente podem adicionar e remover pessoas. Só o dono mexe em outro dono.</p>
+        <p className="text-sm text-stone-500">Dono e gerente podem adicionar e remover pessoas. Só o dono mexe em outro dono e nas permissões de um gerente.</p>
       </div>
 
       {members.isLoading && <p className="text-sm text-stone-500">Carregando...</p>}
@@ -146,8 +150,12 @@ function Membros() {
         {members.data?.map((m) => {
           const me = m.user_id === user?.id;
           const canEditThis = manage && (m.role !== "dono" || isOwner);
+          // Permissões: o dono escolhe de todos; o gerente só de vaqueiros (e não as próprias).
+          const canEditPerms = m.role !== "dono" && (isOwner || (manage && m.role === "vaqueiro" && !me));
+          const aberto = abertoPerm === m.user_id;
           return (
-            <li key={m.user_id} className="flex items-center gap-3 py-3">
+            <li key={m.user_id} className="py-3">
+            <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-campo-100 text-sm font-semibold text-campo-800">
                 {(m.full_name ?? "?").charAt(0).toUpperCase()}
               </div>
@@ -156,7 +164,19 @@ function Membros() {
                   {m.full_name ?? "Sem nome"} {me && <span className="text-stone-400">(você)</span>}
                 </p>
                 <p className="text-xs text-stone-500">desde {new Date(m.created_at).toLocaleDateString("pt-BR")}</p>
+                <p className="mt-0.5 text-xs text-stone-600">{resumoPermissoes(m.role, m.permissoes)}</p>
               </div>
+              {canEditPerms && (
+                <button
+                  type="button"
+                  className={`btn-ghost px-2 ${aberto ? "bg-stone-900/5" : ""}`}
+                  title="O que esta pessoa vê e mexe"
+                  aria-expanded={aberto}
+                  onClick={() => setAbertoPerm(aberto ? null : m.user_id)}
+                >
+                  <SlidersHorizontal className="h-4 w-4" /> <span className="hidden sm:inline">Permissões</span>
+                </button>
+              )}
               {canEditThis ? (
                 <select
                   className="input w-32"
@@ -186,6 +206,19 @@ function Membros() {
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
+            </div>
+            {aberto && (
+              <EditarPermissoes
+                farmId={farm.id}
+                userId={m.user_id}
+                role={m.role}
+                permissoes={m.permissoes}
+                onDone={() => {
+                  setAbertoPerm(null);
+                  qc.invalidateQueries({ queryKey: key });
+                }}
+              />
+            )}
             </li>
           );
         })}
@@ -193,25 +226,35 @@ function Membros() {
 
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      {manage && <AdicionarMembro farmId={farm.id} assignable={assignable} onAdded={() => qc.invalidateQueries({ queryKey: key })} />}
+      {manage && <AdicionarMembro farmId={farm.id} assignable={assignable} isOwner={isOwner} onAdded={() => qc.invalidateQueries({ queryKey: key })} />}
     </div>
   );
 }
 
-function AdicionarMembro({ farmId, assignable, onAdded }: { farmId: string; assignable: FarmRole[]; onAdded: () => void }) {
+function AdicionarMembro({ farmId, assignable, isOwner, onAdded }: { farmId: string; assignable: FarmRole[]; isOwner: boolean; onAdded: () => void }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<FarmRole>("vaqueiro");
+  const [perms, setPerms] = useState<Record<Area, Nivel>>(() => permissoesEfetivas("vaqueiro", null));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Dono não tem limite; gerente só o dono limita.
+  const escolhePerms = role === "vaqueiro" || (role === "gerente" && isOwner);
 
   useEffect(() => setMsg(null), [email]);
 
   const add = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("add_farm_member_by_email", { p_farm_id: farmId, p_email: email, p_role: role });
+      const { error } = await supabase.rpc("add_farm_member_by_email", {
+        p_farm_id: farmId,
+        p_email: email,
+        p_role: role,
+        p_permissoes: escolhePerms ? perms : null,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
       setEmail("");
+      setRole("vaqueiro");
+      setPerms(permissoesEfetivas("vaqueiro", null));
       setMsg({ ok: true, text: "Pessoa adicionada." });
       onAdded();
     },
@@ -230,9 +273,27 @@ function AdicionarMembro({ farmId, assignable, onAdded }: { farmId: string; assi
       <p className="text-xs text-stone-500">A pessoa precisa já ter criado a conta com esse e-mail.</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input type="email" className="input flex-1" placeholder="email@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <select className="input sm:w-36" value={role} onChange={(e) => setRole(e.target.value as FarmRole)}>
+        <select
+          className="input sm:w-36"
+          value={role}
+          onChange={(e) => {
+            const r = e.target.value as FarmRole;
+            setRole(r);
+            setPerms(permissoesEfetivas(r, null));
+          }}
+        >
           {assignable.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
         </select>
+      </div>
+      {escolhePerms ? (
+        <div className="space-y-2 pt-2">
+          <p className="text-sm font-medium">O que essa pessoa vai ver e mexer</p>
+          <PermissoesEditor role={role} value={perms} onChange={setPerms} disabled={add.isPending} />
+        </div>
+      ) : (
+        <p className="text-xs text-stone-500">{role === "dono" ? "O dono vê e mexe em tudo." : "As permissões de um gerente só o dono escolhe. Ele entra vendo e mexendo em tudo."}</p>
+      )}
+      <div>
         <button className="btn-primary" disabled={add.isPending}><UserPlus className="h-4 w-4" /> Adicionar</button>
       </div>
       {msg && <p className={`text-sm ${msg.ok ? "text-campo-700" : "text-red-700"}`}>{msg.text}</p>}
@@ -295,5 +356,61 @@ function Parametros() {
       {msg && <p className={`text-sm ${msg.ok ? "text-campo-700" : "text-red-700"}`}>{msg.text}</p>}
       {editable ? <button className="btn-primary" disabled={save.isPending}>{save.isPending ? "Salvando..." : "Salvar parâmetros"}</button> : <p className="text-sm text-stone-500">Só o dono ou o gerente podem alterar.</p>}
     </form>
+  );
+}
+
+function EditarPermissoes({
+  farmId,
+  userId,
+  role,
+  permissoes,
+  onDone,
+}: {
+  farmId: string;
+  userId: string;
+  role: FarmRole;
+  permissoes: FarmMember["permissoes"];
+  onDone: () => void;
+}) {
+  const [perms, setPerms] = useState<Record<Area, Nivel>>(() => permissoesEfetivas(role, permissoes));
+  const [err, setErr] = useState<string | null>(null);
+
+  const salvar = useMutation({
+    mutationFn: async (valor: Record<Area, Nivel> | null) => {
+      const { error } = await supabase
+        .from("farm_members")
+        .update({ permissoes: valor })
+        .eq("farm_id", farmId)
+        .eq("user_id", userId)
+        .select()
+        .single();
+      if (error) throw error;
+    },
+    onSuccess: onDone,
+    onError: (e) => setErr(errorMessage(e)),
+  });
+
+  return (
+    <div className="mt-3 space-y-3 rounded-lg bg-stone-50 p-3">
+      <PermissoesEditor role={role} value={perms} onChange={setPerms} disabled={salvar.isPending} />
+      {err && <p className="text-sm text-red-700">{err}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary" disabled={salvar.isPending} onClick={() => { setErr(null); salvar.mutate(perms); }}>
+          {salvar.isPending ? "Salvando..." : "Salvar permissões"}
+        </button>
+        <button type="button" className="btn-ghost" disabled={salvar.isPending} onClick={onDone}>Cancelar</button>
+        {permissoes && (
+          <button
+            type="button"
+            className="btn-ghost ml-auto text-xs"
+            disabled={salvar.isPending}
+            onClick={() => { setErr(null); salvar.mutate(null); }}
+            title={role === "gerente" ? "Gerente: vê e mexe em tudo" : "Vaqueiro: tudo menos financeiro e notas fiscais"}
+          >
+            Voltar ao padrão do papel
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

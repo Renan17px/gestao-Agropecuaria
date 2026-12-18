@@ -237,3 +237,9 @@ html { scroll-behavior: smooth; }
 }
 .mapa-dica .font-semibold { font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .mapa-dica-cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px rgb(31 42 36 / 0.15); }
+
+/* Área em "só ver": esconde os botões de lançar, mudar e apagar.
+   Botões que só leem (exportar, voltar) levam a classe "livre". */
+[data-so-ver] :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ouro):not(.livre) {
+  display: none !important;
+}

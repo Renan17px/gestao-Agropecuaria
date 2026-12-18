@@ -1,14 +1,14 @@
-// Formulários de manejo: pesagem, sanidade e reprodução.
+// Formulários de manejo: pesagem, sanidade, reprodução, castração, troca de lote e sêmen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { run, useActiveAnimals, useFarmMutation, useHeadcounts, useLots, useMembers, useStockBalance, useStockItems, type HealthEvent } from "@/lib/db";
+import { run, useActiveAnimals, useFarmMutation, useHeadcounts, useLots, useMembers, useSemen, useStockBalance, useStockItems, type HealthEvent, type Semen } from "@/lib/db";
 import { useAuth } from "@/auth/AuthProvider";
-import { fmtData, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
-import { REPRO_LABEL, SANIDADE_LABEL, previsaoParto, type Sexo, type TipoRepro, type TipoSanidade } from "@/lib/pecuaria";
+import { fmtBRL, fmtData, fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
+import { METODO_CASTRACAO_LABEL, RACAS, REPRO_LABEL, SANIDADE_LABEL, expandirBrincos, previsaoParto, type MetodoCastracao, type Sexo, type TipoRepro, type TipoSanidade } from "@/lib/pecuaria";
 import { ErrorNote, Field, Grid, Modal } from "@/components/ui";
-import { LotSelect, NumInput } from "@/components/selects";
-import { Segment } from "./rebanho";
+import { LotSelect, NumInput, PartnerSelect } from "@/components/selects";
+import { MoverAnimaisModal, SaidaModal, Segment } from "./rebanho";
 
 // ---------------------------------------------------------------------------
 // Pesagem
@@ -375,6 +375,8 @@ export function ReproModal({ open, onClose, animalId }: { open: boolean; onClose
   const [resultado, setResultado] = useState<"prenhe" | "vazia">("prenhe");
   const [prev, setPrev] = useState("");
   const [obs, setObs] = useState("");
+  const [semenId, setSemenId] = useState("");
+  const semen = useSemen();
   const [bezBrinco, setBezBrinco] = useState("");
   const [bezSexo, setBezSexo] = useState<Sexo>("M");
   const [bezPeso, setBezPeso] = useState("");
@@ -383,7 +385,8 @@ export function ReproModal({ open, onClose, animalId }: { open: boolean; onClose
   const fixo = animalId ? animais.data?.find((a) => a.id === animalId) : null;
   const femeas = (animais.data ?? []).filter((a) => a.sexo === "F");
 
-  useEffect(() => { if (open) setErr(null); }, [open]);
+  useEffect(() => { if (open) { setErr(null); setSemenId(""); } }, [open]);
+  const semenComSaldo = (semen.data ?? []).filter((x) => x.ativo && x.saldo > 0);
   useEffect(() => {
     if (tipo === "cobertura" || tipo === "inseminacao") setPrev(previsaoParto(data));
     else if (tipo !== "diagnostico") setPrev("");
@@ -426,6 +429,7 @@ export function ReproModal({ open, onClose, animalId }: { open: boolean; onClose
         resultado: tipo === "diagnostico" ? resultado : null,
         previsao_parto: (tipo === "diagnostico" && resultado === "prenhe") || tipo === "cobertura" || tipo === "inseminacao" ? prev || null : null,
         bezerro_id,
+        semen_id: tipo === "inseminacao" ? semenId || null : null,
         observacao: obs.trim() || null,
       }),
     );
@@ -465,8 +469,27 @@ export function ReproModal({ open, onClose, animalId }: { open: boolean; onClose
           </Field>
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
         </Grid>
+        {tipo === "inseminacao" && (
+          <Field
+            label="Sêmen do botijão"
+            hint={semenComSaldo.length ? "Gasta 1 dose do Controle de sêmen." : "Nenhum sêmen com doses no Controle de sêmen. Pode escrever o touro abaixo."}
+          >
+            <select
+              className="input"
+              value={semenId}
+              onChange={(e) => {
+                setSemenId(e.target.value);
+                const s = semen.data?.find((x) => x.id === e.target.value);
+                if (s) setTouro(s.touro);
+              }}
+            >
+              <option value="">Não usar o controle de sêmen</option>
+              {semenComSaldo.map((x) => <option key={x.id} value={x.id}>{x.touro}{x.raca ? ` (${x.raca})` : ""} · {x.saldo} {x.saldo === 1 ? "dose" : "doses"}</option>)}
+            </select>
+          </Field>
+        )}
         {(tipo === "cobertura" || tipo === "inseminacao" || tipo === "parto") && (
-          <Field label={tipo === "inseminacao" ? "Sêmen / touro" : "Touro"}><input className="input" value={touro} onChange={(e) => setTouro(e.target.value)} /></Field>
+          <Field label="Touro"><input className="input" value={touro} onChange={(e) => setTouro(e.target.value)} disabled={tipo === "inseminacao" && !!semenId} /></Field>
         )}
         {tipo === "diagnostico" && (
           <Segment value={resultado} onChange={setResultado} options={[["prenhe", "Prenhe"], ["vazia", "Vazia"]]} />
@@ -493,6 +516,389 @@ export function ReproModal({ open, onClose, animalId }: { open: boolean; onClose
         )}
         <Field label="Observações"><textarea className="input" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></Field>
         <ErrorNote error={err} />
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Escolher vários animais: por brinco (aceita faixas "100-120") ou o lote todo
+// ---------------------------------------------------------------------------
+type AnimalAtivo = NonNullable<ReturnType<typeof useActiveAnimals>["data"]>[number];
+
+function useEscolhaAnimais(open: boolean, filtro?: (a: AnimalAtivo) => boolean, motivoFora = "Ficaram de fora") {
+  const animais = useActiveAnimals();
+  const [modo, setModo] = useState<"brinco" | "lote">("brinco");
+  const [texto, setTexto] = useState("");
+  const [lote, setLote] = useState("");
+  useEffect(() => {
+    if (open) {
+      setTexto("");
+      setLote("");
+    }
+  }, [open]);
+
+  const r = useMemo(() => {
+    const todos = animais.data ?? [];
+    const validos = filtro ? todos.filter(filtro) : todos;
+    if (modo === "lote") {
+      const doLote = lote ? todos.filter((a) => a.lot_id === lote) : [];
+      const sel = doLote.filter((a) => !filtro || filtro(a));
+      return { sel, avisos: [] as string[], erro: null as string | null, foraDoFiltro: doLote.length - sel.length };
+    }
+    const { brincos, erro } = expandirBrincos(texto);
+    if (erro) return { sel: [], avisos: [], erro, foraDoFiltro: 0 };
+    const porBrinco = new Map(todos.map((a) => [a.brinco.trim().toUpperCase(), a]));
+    const okIds = new Set(validos.map((a) => a.id));
+    const sel: AnimalAtivo[] = [];
+    const naoAchados: string[] = [];
+    const fora: string[] = [];
+    for (const b of brincos) {
+      const a = porBrinco.get(b.toUpperCase());
+      if (!a) naoAchados.push(b);
+      else if (!okIds.has(a.id)) fora.push(b);
+      else sel.push(a);
+    }
+    const avisos = [
+      naoAchados.length ? `Não encontrado entre os animais ativos: ${naoAchados.slice(0, 8).join(", ")}${naoAchados.length > 8 ? "..." : ""}` : "",
+      fora.length ? `${motivoFora}: ${fora.slice(0, 8).join(", ")}${fora.length > 8 ? "..." : ""}` : "",
+    ].filter(Boolean);
+    return { sel, avisos, erro: null, foraDoFiltro: fora.length };
+  }, [animais.data, filtro, modo, texto, lote, motivoFora]);
+
+  const campos = (
+    <div className="space-y-2">
+      <Segment value={modo} onChange={setModo} options={[["brinco", "Por brinco"], ["lote", "Lote inteiro"]]} />
+      {modo === "brinco" ? (
+        <Field label="Brincos" hint="Separe por vírgula ou espaço. Faixas valem: 100-120.">
+          <input className="input" list="brincos-escolha" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="101, 102, 110-115" />
+          <datalist id="brincos-escolha">{animais.data?.filter((a) => !filtro || filtro(a)).slice(0, 2000).map((a) => <option key={a.id} value={a.brinco} />)}</datalist>
+        </Field>
+      ) : (
+        <Field label="Lote"><LotSelect value={lote} onChange={setLote} vazio="Escolha o lote" rapido={false} /></Field>
+      )}
+      <p className="text-xs text-stone-600">
+        {r.erro ? <span className="text-red-700">{r.erro}</span> : `${r.sel.length} ${r.sel.length === 1 ? "animal escolhido" : "animais escolhidos"}`}
+        {modo === "lote" && r.foraDoFiltro > 0 && ` (${r.foraDoFiltro} do lote não entram)`}
+      </p>
+      {r.avisos.map((a) => <p key={a} className="text-xs text-amber-800">{a}</p>)}
+    </div>
+  );
+  return { ids: r.sel.map((a) => a.id), sel: r.sel, campos };
+}
+
+// ---------------------------------------------------------------------------
+// Castração
+// ---------------------------------------------------------------------------
+const podeCastrar = (a: AnimalAtivo) => a.sexo === "M" && !a.castrado;
+
+export function CastracaoModal({ open, onClose, animalId }: { open: boolean; onClose: () => void; animalId?: string }) {
+  const animais = useActiveAnimals();
+  const members = useMembers();
+  const { user } = useAuth();
+  const escolha = useEscolhaAnimais(open && !animalId, podeCastrar, "Já castrados ou fêmeas, ficam de fora");
+  const [data, setData] = useState(hoje());
+  const [metodo, setMetodo] = useState<MetodoCastracao>("cirurgica");
+  const [resp, setResp] = useState("");
+  const [obs, setObs] = useState("");
+  const [err, setErr] = useState<unknown>(null);
+  const fixo = animalId ? animais.data?.find((a) => a.id === animalId) ?? null : null;
+  const pessoas = (members.data ?? []).map((m) => m.full_name?.trim()).filter((x): x is string => !!x);
+  const meuNome = members.data?.find((m) => m.user_id === user?.id)?.full_name?.trim() ?? "";
+
+  useEffect(() => {
+    if (open) {
+      setErr(null);
+      setObs("");
+      setResp(meuNome);
+    }
+  }, [open, meuNome]);
+
+  const ids = fixo ? [fixo.id] : escolha.ids;
+  const touros = (fixo ? [fixo] : escolha.sel).filter((a) => a.categoria === "touro").length;
+
+  const salvar = useFarmMutation(async (_: void, farmId) => {
+    if (ids.length === 0) throw new Error("Escolha pelo menos um macho que ainda não foi castrado.");
+    if (data > hoje()) throw new Error("A data não pode ser no futuro.");
+    await run(
+      supabase.from("castrations").insert(
+        ids.map((id) => ({ farm_id: farmId, animal_id: id, data, metodo, responsavel: resp || null, observacao: obs.trim() || null })),
+      ),
+    );
+  }, onClose);
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={fixo ? `Castrar ${fixo.brinco}` : "Registrar castração"}
+      footer={
+        <>
+          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={salvar.isPending || ids.length === 0} onClick={() => salvar.mutate(undefined, { onError: setErr })}>
+            {ids.length > 1 ? `Castrar ${ids.length} animais` : "Salvar castração"}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {!fixo && escolha.campos}
+        {!fixo && <p className="-mt-2 text-xs text-stone-500">Só entram machos ativos que ainda não foram castrados.</p>}
+        <Grid>
+          <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
+          <Field label="Método">
+            <select className="input" value={metodo} onChange={(e) => setMetodo(e.target.value as MetodoCastracao)}>
+              {Object.entries(METODO_CASTRACAO_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Field>
+          <Field label="Responsável">
+            <select className="input" value={resp} onChange={(e) => setResp(e.target.value)}>
+              <option value="">Ninguém</option>
+              {(resp && !pessoas.includes(resp) ? [resp, ...pessoas] : pessoas).map((nome) => <option key={nome} value={nome}>{nome}</option>)}
+            </select>
+          </Field>
+        </Grid>
+        {touros > 0 && <p className="text-xs text-stone-600">{touros === 1 ? "1 touro passa" : `${touros} touros passam`} para a categoria boi.</p>}
+        <Field label="Observações"><textarea className="input" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></Field>
+        <ErrorNote error={err} />
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Troca de lote em massa: escolhe os animais e usa o mesmo modal da tela Animais
+// ---------------------------------------------------------------------------
+export function TrocaLoteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const escolha = useEscolhaAnimais(open);
+  const [ids, setIds] = useState<string[] | null>(null);
+  useEffect(() => { if (open) setIds(null); }, [open]);
+  if (ids) return <MoverAnimaisModal open={open} onClose={onClose} ids={ids} />;
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Troca de lote"
+      footer={
+        <>
+          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={escolha.ids.length === 0} onClick={() => setIds(escolha.ids)}>Escolher o lote de destino</button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {escolha.campos}
+        <p className="text-xs text-stone-500">Para mudar só o Pasto, use a tela de Animais ou o mapa.</p>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sêmen: cadastro do touro/partida e movimentações de doses
+// ---------------------------------------------------------------------------
+export function SemenModal({ open, onClose, semen }: { open: boolean; onClose: () => void; semen?: Semen | null }) {
+  const [f, setF] = useState({ touro: "", raca: "", registro: "", partner_id: "", partida: "", botijao: "", caneca: "", valor_dose: "", observacao: "" });
+  const [doses, setDoses] = useState("");
+  const [data, setData] = useState(hoje());
+  const [err, setErr] = useState<unknown>(null);
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    if (!open) return;
+    setErr(null);
+    setDoses("");
+    setData(hoje());
+    setF({
+      touro: semen?.touro ?? "",
+      raca: semen?.raca ?? "",
+      registro: semen?.registro ?? "",
+      partner_id: semen?.partner_id ?? "",
+      partida: semen?.partida ?? "",
+      botijao: semen?.botijao ?? "",
+      caneca: semen?.caneca ?? "",
+      valor_dose: semen?.valor_dose != null ? String(semen.valor_dose).replace(".", ",") : "",
+      observacao: semen?.observacao ?? "",
+    });
+  }, [open, semen]);
+
+  const salvar = useFarmMutation(async (_: void, farmId) => {
+    if (!f.touro.trim()) throw new Error("Informe o nome do touro.");
+    const campos = {
+      touro: f.touro.trim(),
+      raca: f.raca.trim() || null,
+      registro: f.registro.trim() || null,
+      partner_id: f.partner_id || null,
+      partida: f.partida.trim() || null,
+      botijao: f.botijao.trim() || null,
+      caneca: f.caneca.trim() || null,
+      valor_dose: parseNum(f.valor_dose),
+      observacao: f.observacao.trim() || null,
+    };
+    if (semen) {
+      await run(supabase.from("semen").update(campos).eq("id", semen.id).select("id").single());
+      return;
+    }
+    const n = Math.trunc(parseNum(doses) ?? 0);
+    if (n < 0) throw new Error("Doses inválidas.");
+    const novo = await run<{ id: string }>(supabase.from("semen").insert({ farm_id: farmId, ...campos }).select("id").single());
+    if (n > 0) {
+      await run(
+        supabase.from("semen_moves").insert({
+          farm_id: farmId,
+          semen_id: novo.id,
+          data,
+          tipo: "entrada",
+          doses: n,
+          valor_total: campos.valor_dose != null ? Math.round(campos.valor_dose * n * 100) / 100 : null,
+        }),
+      );
+    }
+  }, onClose);
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={semen ? `Editar sêmen de ${semen.touro}` : "Cadastrar sêmen"}
+      wide
+      footer={
+        <>
+          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar</button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Grid cols={3}>
+          <Field label="Touro"><input className="input" value={f.touro} onChange={(e) => set("touro")(e.target.value)} placeholder="Nome do touro" /></Field>
+          <Field label="Raça"><input className="input" list="racas-semen" value={f.raca} onChange={(e) => set("raca")(e.target.value)} /></Field>
+          <Field label="Registro"><input className="input" value={f.registro} onChange={(e) => set("registro")(e.target.value)} placeholder="RGD, RGN..." /></Field>
+          <Field label="Central ou fornecedor"><PartnerSelect value={f.partner_id} onChange={set("partner_id")} tipos={["fornecedor", "outro"]} /></Field>
+          <Field label="Partida"><input className="input" value={f.partida} onChange={(e) => set("partida")(e.target.value)} /></Field>
+          <Field label="Valor por dose"><NumInput value={f.valor_dose} onChange={set("valor_dose")} suffix="R$" /></Field>
+          <Field label="Botijão"><input className="input" value={f.botijao} onChange={(e) => set("botijao")(e.target.value)} /></Field>
+          <Field label="Caneca"><input className="input" value={f.caneca} onChange={(e) => set("caneca")(e.target.value)} /></Field>
+        </Grid>
+        <datalist id="racas-semen">{RACAS.map((r) => <option key={r} value={r} />)}</datalist>
+        {!semen && (
+          <div className="rounded-lg border border-stone-200 bg-stone-50/60 p-3">
+            <Grid>
+              <Field label="Doses que chegaram"><NumInput value={doses} onChange={setDoses} suffix="doses" /></Field>
+              <Field label="Data da entrada"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
+            </Grid>
+            <p className="mt-2 text-xs text-stone-500">
+              {parseNum(doses) && parseNum(f.valor_dose) ? `Total ${fmtBRL(parseNum(doses)! * parseNum(f.valor_dose)!)}. ` : ""}
+              Cada inseminação com este sêmen gasta 1 dose sozinha.
+            </p>
+          </div>
+        )}
+        <Field label="Observações"><textarea className="input" rows={2} value={f.observacao} onChange={(e) => set("observacao")(e.target.value)} /></Field>
+        <ErrorNote error={err} />
+      </div>
+    </Modal>
+  );
+}
+
+export function SemenMovModal({ open, onClose, semen }: { open: boolean; onClose: () => void; semen: (Semen & { saldo: number }) | null }) {
+  const [tipo, setTipo] = useState<"entrada" | "descarte">("entrada");
+  const [doses, setDoses] = useState("");
+  const [valor, setValor] = useState("");
+  const [data, setData] = useState(hoje());
+  const [obs, setObs] = useState("");
+  const [err, setErr] = useState<unknown>(null);
+  useEffect(() => {
+    if (open) {
+      setErr(null);
+      setTipo("entrada");
+      setDoses("");
+      setValor("");
+      setObs("");
+    }
+  }, [open]);
+
+  const n = Math.trunc(parseNum(doses) ?? 0);
+  const salvar = useFarmMutation(async (_: void, farmId) => {
+    if (!semen) return;
+    if (n <= 0) throw new Error("Informe as doses.");
+    if (tipo === "descarte" && n > semen.saldo) throw new Error(`O botijão tem só ${semen.saldo} doses de ${semen.touro}.`);
+    const v = parseNum(valor) ?? (semen.valor_dose != null ? Math.round(Number(semen.valor_dose) * n * 100) / 100 : null);
+    await run(
+      supabase.from("semen_moves").insert({
+        farm_id: farmId,
+        semen_id: semen.id,
+        data,
+        tipo,
+        doses: n,
+        valor_total: tipo === "entrada" ? v : null,
+        observacao: obs.trim() || null,
+      }),
+    );
+  }, onClose);
+
+  if (!semen) return null;
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Doses de ${semen.touro}`}
+      footer={
+        <>
+          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>{tipo === "entrada" ? "Lançar entrada" : "Lançar descarte"}</button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <Segment value={tipo} onChange={setTipo} options={[["entrada", "Entrada"], ["descarte", "Descarte"]]} />
+        <p className="text-sm text-stone-600">Saldo atual: <strong className="font-medium">{semen.saldo} {semen.saldo === 1 ? "dose" : "doses"}</strong></p>
+        <Grid>
+          <Field label="Doses"><NumInput value={doses} onChange={setDoses} suffix="doses" /></Field>
+          <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
+        </Grid>
+        {tipo === "entrada" && (
+          <Field label="Valor total" hint={semen.valor_dose != null && !valor ? `Em branco usa ${fmtBRL(Number(semen.valor_dose))} por dose.` : undefined}>
+            <NumInput value={valor} onChange={setValor} suffix="R$" />
+          </Field>
+        )}
+        <Field label={tipo === "descarte" ? "Motivo" : "Observações"}>
+          <input className="input" value={obs} onChange={(e) => setObs(e.target.value)} placeholder={tipo === "descarte" ? "Palheta quebrada, botijão secou..." : ""} />
+        </Field>
+        <ErrorNote error={err} />
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dar baixa (morte ou perda): escolhe os animais e abre o formulário de saída
+// ---------------------------------------------------------------------------
+export function BaixaModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const escolha = useEscolhaAnimais(open);
+  const [modo, setModo] = useState<"brinco" | "sem">("brinco");
+  const [passo, setPasso] = useState<null | string[]>(null);
+  useEffect(() => {
+    if (open) {
+      setPasso(null);
+      setModo("brinco");
+    }
+  }, [open]);
+  if (passo) return <SaidaModal open={open} onClose={onClose} ids={passo} soBaixa tipoInicial="morte" rotulo={passo.length === 1 ? escolha.sel[0]?.brinco : undefined} />;
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Dar baixa por morte ou perda"
+      footer={
+        <>
+          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-primary" disabled={modo === "brinco" && escolha.ids.length === 0} onClick={() => setPasso(modo === "brinco" ? escolha.ids : [])}>Continuar</button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Segment value={modo} onChange={setModo} options={[["brinco", "Animais com brinco"], ["sem", "Cabeças sem brinco"]]} />
+        {modo === "brinco" ? escolha.campos : <p className="text-sm text-stone-600">No próximo passo você escolhe o lote e quantas cabeças sem brinco saíram.</p>}
       </div>
     </Modal>
   );

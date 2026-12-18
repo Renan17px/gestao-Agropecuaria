@@ -1,10 +1,12 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { FarmProvider } from "@/farm/FarmProvider";
 import { AppLayout } from "@/components/AppLayout";
+import { AreaGuard } from "@/components/AreaGuard";
+import { usePode } from "@/farm/FarmProvider";
 import { RouteErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthPage } from "@/pages/AuthPage";
 import { RedefinirSenha } from "@/pages/RedefinirSenha";
@@ -19,6 +21,7 @@ import { Lotes } from "@/pages/Lotes";
 import { LoteFicha } from "@/pages/LoteFicha";
 import { Manejo } from "@/pages/Manejo";
 import { Movimentacoes } from "@/pages/Movimentacoes";
+import { PerdasMortes } from "@/pages/PerdasMortes";
 import { Nutricao } from "@/pages/Nutricao";
 import { Estoque } from "@/pages/Estoque";
 import { Tarefas } from "@/pages/Tarefas";
@@ -54,29 +57,32 @@ export default function App() {
                   <Route
                     path="/mapa"
                     element={
-                      <Suspense fallback={<div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />}>
-                        <MapaPage />
-                      </Suspense>
+                      <MapaGuard>
+                        <Suspense fallback={<div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />}>
+                          <MapaPage />
+                        </Suspense>
+                      </MapaGuard>
                     }
                   />
                   <Route element={<AppLayout />}>
                     <Route index element={<Inicio />} />
-                    <Route path="/rotacao" element={<Suspense fallback={<Loading />}><RotacaoPage /></Suspense>} />
-                    <Route path="/lotes" element={<Lotes />} />
-                    <Route path="/lotes/:id" element={<LoteFicha />} />
-                    <Route path="/animais" element={<Animais />} />
-                    <Route path="/animais/:id" element={<AnimalFicha />} />
-                    <Route path="/manejo" element={<Manejo />} />
-                    <Route path="/movimentacoes" element={<Movimentacoes />} />
-                    <Route path="/nutricao" element={<Nutricao />} />
-                    <Route path="/confinamento" element={<ConfinamentoPage />} />
-                    <Route path="/estoque" element={<Estoque />} />
-                    <Route path="/tarefas" element={<Tarefas />} />
-                    <Route path="/financeiro" element={<Financeiro />} />
-                    <Route path="/parceiros" element={<Parceiros />} />
-                    <Route path="/notas-fiscais" element={<NotasFiscais />} />
-                    <Route path="/relatorios" element={<Relatorios />} />
-                    <Route path="/relatorios/:slug" element={<Relatorios />} />
+                    <Route path="/rotacao" element={<AreaGuard area="pastos"><Suspense fallback={<Loading />}><RotacaoPage /></Suspense></AreaGuard>} />
+                    <Route path="/lotes" element={<AreaGuard area="rebanho"><Lotes /></AreaGuard>} />
+                    <Route path="/lotes/:id" element={<AreaGuard area="rebanho"><LoteFicha /></AreaGuard>} />
+                    <Route path="/animais" element={<AreaGuard area="rebanho"><Animais /></AreaGuard>} />
+                    <Route path="/animais/:id" element={<AreaGuard area="rebanho"><AnimalFicha /></AreaGuard>} />
+                    <Route path="/manejo" element={<AreaGuard area="manejo"><Manejo /></AreaGuard>} />
+                    <Route path="/movimentacoes" element={<AreaGuard area="rebanho"><Movimentacoes /></AreaGuard>} />
+                    <Route path="/perdas-e-mortes" element={<AreaGuard area="rebanho"><PerdasMortes /></AreaGuard>} />
+                    <Route path="/nutricao" element={<AreaGuard area="nutricao"><Nutricao /></AreaGuard>} />
+                    <Route path="/confinamento" element={<AreaGuard area="confinamento"><ConfinamentoPage /></AreaGuard>} />
+                    <Route path="/estoque" element={<AreaGuard area="estoque"><Estoque /></AreaGuard>} />
+                    <Route path="/tarefas" element={<AreaGuard area="tarefas"><Tarefas /></AreaGuard>} />
+                    <Route path="/financeiro" element={<AreaGuard area="financeiro"><Financeiro /></AreaGuard>} />
+                    <Route path="/parceiros" element={<AreaGuard area="parceiros"><Parceiros /></AreaGuard>} />
+                    <Route path="/notas-fiscais" element={<AreaGuard area="notas_fiscais"><NotasFiscais /></AreaGuard>} />
+                    <Route path="/relatorios" element={<AreaGuard area="relatorios"><Relatorios /></AreaGuard>} />
+                    <Route path="/relatorios/:slug" element={<AreaGuard area="relatorios"><Relatorios /></AreaGuard>} />
                     <Route path="/configuracoes" element={<Configuracoes />} />
                     <Route path="/usuarios" element={<Usuarios />} />
                   </Route>
@@ -98,4 +104,11 @@ function FarmProviderOutlet() {
       <Outlet />
     </FarmProvider>
   );
+}
+
+/** O mapa fica fora do menu lateral: sem acesso a Pastos, volta ao Painel. */
+function MapaGuard({ children }: { children: ReactNode }) {
+  const pode = usePode();
+  if (!pode.ver("pastos")) return <Navigate to="/" replace />;
+  return <>{children}</>;
 }

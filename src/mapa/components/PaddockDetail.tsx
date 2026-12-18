@@ -21,7 +21,8 @@ interface Props {
   trend: Trend;
   lot: PaddockLot | undefined;
   onClose(): void;
-  onEdit(): void;
+  /** Sem esta função (quem só vê os Pastos), o botão de editar some. */
+  onEdit?: () => void;
   /** No celular o detalhe fica na gaveta e o botão de fechar volta para a lista. */
   closeLabel?: string;
 }
@@ -105,9 +106,11 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
       </section>
 
       <div className="border-t border-nevoa px-4 py-3">
-        <button type="button" className="btn btn-secundario w-full" onClick={onEdit}>
+        {onEdit && (
+          <button type="button" className="btn btn-secundario w-full" onClick={onEdit}>
           Editar Pasto
         </button>
+        )}
       </div>
     </article>
   );

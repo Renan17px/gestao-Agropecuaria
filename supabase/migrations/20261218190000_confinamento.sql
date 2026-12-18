@@ -20,8 +20,8 @@
 --   tasks.pen_id, tasks.trato_num,        tarefas geradas pelo confinamento
 --   tasks.diet_id, tasks.origem           (cada trato de cada baia e a ordem de
 --                                         fabricação de cada dieta).
--- Regras de acesso (mesmo padrão das outras partes):
---   * Membros leem, lançam escore, trato e editam baias.
+-- Regras de acesso (permissões por área, área "confinamento"):
+--   * Quem vê a área lê; quem edita lança escore, trato e edita baias.
 --   * Parâmetros do confinamento e gerar tarefas: só dono e gerente.
 --   * Apagar baia ou registro do dia: só dono e gerente.
 --   * FKs compostas (id, farm_id): nada aponta para dado de outra fazenda.
@@ -395,15 +395,21 @@ alter table public.feedlot_settings enable row level security;
 alter table public.feedlot_pens     enable row level security;
 alter table public.feedlot_days     enable row level security;
 
+-- Mesmo padrão da migração de permissões por área (20261218060000): a área
+-- "confinamento" decide quem vê e quem edita; parâmetros e apagar pedem
+-- também dono ou gerente.
 create policy feedlot_settings_select on public.feedlot_settings
-  for select to authenticated using (public.is_farm_member(farm_id));
+  for select to authenticated using (public.pode(farm_id, '{confinamento}'::text[], 'ver'));
 create policy feedlot_settings_insert on public.feedlot_settings
   for insert to authenticated
-  with check (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[]));
+  with check (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[])
+              and public.pode(farm_id, '{confinamento}'::text[], 'editar'));
 create policy feedlot_settings_update on public.feedlot_settings
   for update to authenticated
-  using (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[]))
-  with check (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[]));
+  using (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[])
+         and public.pode(farm_id, '{confinamento}'::text[], 'editar'))
+  with check (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[])
+              and public.pode(farm_id, '{confinamento}'::text[], 'editar'));
 
 do $$
 declare
@@ -411,10 +417,10 @@ declare
 begin
   foreach t in array array['feedlot_pens', 'feedlot_days']
   loop
-    execute format('create policy %1$s_select on public.%1$I for select to authenticated using (public.is_farm_member(farm_id))', t);
-    execute format('create policy %1$s_insert on public.%1$I for insert to authenticated with check (public.is_farm_member(farm_id))', t);
-    execute format('create policy %1$s_update on public.%1$I for update to authenticated using (public.is_farm_member(farm_id)) with check (public.is_farm_member(farm_id))', t);
-    execute format($p$create policy %1$s_delete on public.%1$I for delete to authenticated using (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[]))$p$, t);
+    execute format($p$create policy %1$s_select on public.%1$I for select to authenticated using (public.pode(farm_id, '{confinamento}'::text[], 'ver'))$p$, t);
+    execute format($p$create policy %1$s_insert on public.%1$I for insert to authenticated with check (public.pode(farm_id, '{confinamento}'::text[], 'editar'))$p$, t);
+    execute format($p$create policy %1$s_update on public.%1$I for update to authenticated using (public.pode(farm_id, '{confinamento}'::text[], 'editar')) with check (public.pode(farm_id, '{confinamento}'::text[], 'editar'))$p$, t);
+    execute format($p$create policy %1$s_delete on public.%1$I for delete to authenticated using (public.has_farm_role(farm_id, array['dono', 'gerente']::public.farm_role[]) and public.pode(farm_id, '{confinamento}'::text[], 'editar'))$p$, t);
   end loop;
 end;
 $$;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Handshake, Mail, Phone, Plus, Search, Truck } from "lucide-react";
 import { CopiarParaFazendaModal, useDestinos } from "@/forms/transferencia";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { run, useFarmMutation, usePartners, type Partner } from "@/lib/db";
 import { PARCEIRO_LABEL, type TipoParceiro } from "@/lib/pecuaria";
@@ -73,7 +73,8 @@ export function Parceiros() {
 
 function ParceiroModal({ open, onClose, partner }: { open: boolean; onClose: () => void; partner: Partner | null }) {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("parceiros");
   const vazio = { nome: "", tipo: "fornecedor" as TipoParceiro, documento: "", telefone: "", email: "", cidade: "", uf: "", observacao: "", ativo: true };
   const [f, setF] = useState(vazio);
   const [err, setErr] = useState<unknown>(null);

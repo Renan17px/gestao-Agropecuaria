@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Minus, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { run, useFarmMutation } from "@/lib/db";
 import { fmtNum, parseNum } from "@/lib/format";
@@ -20,7 +20,8 @@ function dividir100(n: number): string[] {
 
 export function ConfiguracoesConf({ config, salvo }: { config: ConfigConfinamento; salvo: boolean }) {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("confinamento");
   const [tratos, setTratos] = useState<string[]>([]);
   const [resp, setResp] = useState("");
   const [fases, setFases] = useState<Array<{ de: string; ate: string; nome: string }>>([]);
