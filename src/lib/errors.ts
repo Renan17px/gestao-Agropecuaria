@@ -5,6 +5,9 @@ const KNOWN: Array<[RegExp, string]> = [
   [/Password should be at least/i, "A senha precisa ter pelo menos 8 caracteres."],
   [/row-level security/i, "Você não tem permissão para essa ação."],
   [/permission denied/i, "Você não tem permissão para essa ação."],
+  [/feedlot_pens_lote_unico/i, "Esse lote já está em outra baia. Tire ele de lá primeiro."],
+  [/feedlot_pens_nome_unico/i, "Já existe uma baia com esse nome."],
+  [/feedlot_settings_farm_id_fabricacao/i, "O responsável precisa ser membro da fazenda."],
 ];
 
 export function errorMessage(err: unknown): string {
