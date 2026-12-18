@@ -20,7 +20,7 @@ import {
   type Sexo,
 } from "@/lib/pecuaria";
 import { ErrorNote, Field, Grid, Modal } from "@/components/ui";
-import { LotSelect, NumInput, PaddockSelect, PartnerSelect } from "@/components/selects";
+import { CausaSelect, LotSelect, NumInput, PaddockSelect, PartnerSelect } from "@/components/selects";
 
 function useGestor() {
   const { current } = useFarm();
@@ -531,45 +531,62 @@ export function MoverLoteModal({ open, onClose, lot }: { open: boolean; onClose:
 }
 
 // ---------------------------------------------------------------------------
-// Saída: venda ou morte (animais com brinco ou cabeças sem brinco de um lote)
+// Saída: venda, morte ou perda (animais com brinco ou cabeças sem brinco de um lote)
 // ---------------------------------------------------------------------------
+type TipoSaida = "venda" | "morte" | "perda";
+
 export function SaidaModal({
   open,
   onClose,
   ids = [],
+  rotulo,
   lotSemBrinco,
+  tipoInicial = "venda",
+  soBaixa = false,
   onDone,
 }: {
   open: boolean;
   onClose: () => void;
   ids?: string[];
+  /** Texto do título quando é um animal só (ex.: o brinco). */
+  rotulo?: string;
   lotSemBrinco?: Lot | null;
+  tipoInicial?: TipoSaida;
+  /** Esconde a venda: só morte ou perda. */
+  soBaixa?: boolean;
   onDone?: () => void;
 }) {
   const gestor = useGestor();
   const lots = useLots();
-  const [tipo, setTipo] = useState<"venda" | "morte">("venda");
+  const [tipo, setTipo] = useState<TipoSaida>(tipoInicial);
   const [data, setData] = useState(hoje());
   const [qtd, setQtd] = useState("");
   const [valor, setValor] = useState("");
   const [peso, setPeso] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [motivo, setMotivo] = useState("");
+  const [causa, setCausa] = useState("");
   const [lancar, setLancar] = useState(gestor);
   const [lotId, setLotId] = useState("");
   const [err, setErr] = useState<unknown>(null);
   useEffect(() => {
     if (open) {
       setErr(null);
+      setTipo(tipoInicial);
+      setCausa("");
+      setMotivo("");
       setLotId(lotSemBrinco?.id ?? "");
     }
-  }, [open, lotSemBrinco]);
+  }, [open, lotSemBrinco, tipoInicial]);
 
   const porQuantidade = ids.length === 0;
   const lotSel = lots.data?.find((l) => l.id === lotId) ?? null;
   const n = porQuantidade ? Math.trunc(parseNum(qtd) ?? 0) : ids.length;
+  const baixa = tipo !== "venda";
 
   const salvar = useFarmMutation(async () => {
+    if (baixa && !causa) throw new Error(tipo === "morte" ? "Escolha a causa da morte." : "Escolha o que aconteceu.");
+    if (data > hoje()) throw new Error("A data não pode ser no futuro.");
     if (porQuantidade) {
       if (!lotSel) throw new Error("Escolha o lote.");
       if (n <= 0) throw new Error("Informe a quantidade.");
@@ -579,11 +596,12 @@ export function SaidaModal({
           p_tipo: tipo,
           p_quantidade: n,
           p_data: data,
-          p_valor_total: parseNum(valor),
+          p_valor_total: baixa ? null : parseNum(valor),
           p_peso_total_kg: parseNum(peso),
-          p_partner_id: partnerId || null,
+          p_partner_id: baixa ? null : partnerId || null,
           p_motivo: motivo.trim() || null,
           p_lancar_financeiro: lancar && gestor && tipo === "venda",
+          p_causa: baixa ? causa : null,
         }),
       );
     } else {
@@ -592,39 +610,50 @@ export function SaidaModal({
           p_animal_ids: ids,
           p_tipo: tipo,
           p_data: data,
-          p_valor_total: parseNum(valor),
+          p_valor_total: baixa ? null : parseNum(valor),
           p_peso_total_kg: parseNum(peso),
-          p_partner_id: partnerId || null,
+          p_partner_id: baixa ? null : partnerId || null,
           p_motivo: motivo.trim() || null,
           p_lancar_financeiro: lancar && gestor && tipo === "venda",
+          p_causa: baixa ? causa : null,
         }),
       );
     }
   }, () => { onDone?.(); onClose(); });
 
+  const quem = rotulo ?? (ids.length === 1 ? "1 animal" : `${ids.length} animais`);
+  const titulo = porQuantidade
+    ? soBaixa ? "Baixa de cabeças sem brinco" : "Saída de cabeças sem brinco"
+    : soBaixa ? `Dar baixa em ${quem}` : `Saída de ${quem}`;
+  const opcoes: Array<[TipoSaida, string]> = soBaixa
+    ? [["morte", "Morte"], ["perda", "Perda"]]
+    : [["venda", "Venda"], ["morte", "Morte"], ["perda", "Perda"]];
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={porQuantidade ? "Saída de cabeças sem brinco" : `Saída de ${ids.length} ${ids.length === 1 ? "animal" : "animais"}`}
+      title={titulo}
       footer={
         <>
           <button className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>
-            {tipo === "venda" ? "Registrar venda" : "Registrar morte"}
+          <button className={baixa ? "btn-danger" : "btn-primary"} disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>
+            {tipo === "venda" ? "Registrar venda" : tipo === "morte" ? "Registrar morte" : "Registrar perda"}
           </button>
         </>
       }
     >
       <div className="space-y-3">
-        <Segment value={tipo} onChange={setTipo} options={[["venda", "Venda"], ["morte", "Morte"]]} />
+        <Segment value={tipo} onChange={(t) => { setTipo(t); setCausa(""); }} options={opcoes} />
         {porQuantidade && (
           <Grid>
             <Field label="Lote"><LotSelect value={lotId} onChange={setLotId} vazio="Escolha o lote" /></Field>
             <Field label="Quantidade" hint={lotSel ? `${lotSel.cabecas_sem_brinco} cabeças sem brinco no lote` : undefined}><NumInput value={qtd} onChange={setQtd} /></Field>
           </Grid>
         )}
-        <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} /></Field>
+        <Field label={baixa ? (tipo === "morte" ? "Data da morte" : "Data em que deu falta") : "Data"}>
+          <input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} max={hoje()} />
+        </Field>
         {tipo === "venda" ? (
           <>
             <Grid>
@@ -640,7 +669,18 @@ export function SaidaModal({
             )}
           </>
         ) : (
-          <Field label="Causa"><input className="input" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Picada de cobra, tristeza parasitária..." /></Field>
+          <>
+            <Grid>
+              <Field label={tipo === "morte" ? "Causa" : "O que aconteceu"}><CausaSelect tipo={tipo} value={causa} onChange={setCausa} /></Field>
+              <Field label="Peso estimado" hint="Opcional. Ajuda a medir o prejuízo."><NumInput value={peso} onChange={setPeso} suffix="kg" /></Field>
+            </Grid>
+            <Field label="Detalhes">
+              <input className="input" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder={tipo === "morte" ? "Achada no Pasto da baixada, veterinário confirmou..." : "Cerca caída no Pasto 4, procurado por 3 dias..."} />
+            </Field>
+            <p className="text-xs text-stone-500">
+              {tipo === "morte" ? "O animal sai do rebanho ativo e fica na lista de Perdas e mortes com o histórico." : "O animal sai do rebanho ativo. Se ele aparecer, o dono ou o gerente desfaz a baixa em Perdas e mortes."}
+            </p>
+          </>
         )}
         <ErrorNote error={err} />
       </div>

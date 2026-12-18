@@ -4,7 +4,7 @@ import { ArrowLeftRight, Download, LogOut, Plus } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { byId, useFarmQuery, useLots, usePaddocks, usePartners, type Movement } from "@/lib/db";
 import { addDays, fmtBRL, fmtData, fmtKg, hoje } from "@/lib/format";
-import { MOV_LABEL, type TipoMov } from "@/lib/pecuaria";
+import { MOV_LABEL, causaLabel, type TipoMov } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table } from "@/components/ui";
 import { EntradaAnimaisModal, SaidaModal } from "@/forms/rebanho";
@@ -21,6 +21,7 @@ const TONE: Record<TipoMov, "pasto" | "ouro" | "perigo" | "neutro" | "escuro"> =
   nascimento: "pasto",
   venda: "ouro",
   morte: "perigo",
+  perda: "perigo",
   troca_lote: "neutro",
   troca_piquete: "neutro",
   ajuste: "neutro",
@@ -50,7 +51,7 @@ export function Movimentacoes() {
   const rows = useMemo(() => (q.data ?? []).filter((m) => !tipo || m.tipo === tipo), [q.data, tipo]);
   const resumo = useMemo(() => {
     const soma = (t: TipoMov[]) => (q.data ?? []).filter((m) => t.includes(m.tipo)).reduce((s, m) => s + m.quantidade, 0);
-    return { entradas: soma(["compra"]), nascimentos: soma(["nascimento"]), vendas: soma(["venda"]), mortes: soma(["morte"]), transfEntrada: soma(["transferencia_entrada"]), transfSaida: soma(["transferencia_saida"]) };
+    return { entradas: soma(["compra"]), nascimentos: soma(["nascimento"]), vendas: soma(["venda"]), mortes: soma(["morte", "perda"]), transfEntrada: soma(["transferencia_entrada"]), transfSaida: soma(["transferencia_saida"]) };
   }, [q.data]);
 
   const lotMap = byId(lots.data);
@@ -62,7 +63,7 @@ export function Movimentacoes() {
       return `${m.paddock_origem_id ? padMap.get(m.paddock_origem_id)?.nome ?? "?" : "sem Pasto"} → ${m.paddock_destino_id ? padMap.get(m.paddock_destino_id)?.nome ?? "?" : "sem Pasto"}`;
     if (m.tipo === "troca_lote")
       return `${m.lot_origem_id ? lotMap.get(m.lot_origem_id)?.nome ?? "?" : "sem lote"} → ${m.lot_id ? lotMap.get(m.lot_id)?.nome ?? "?" : "sem lote"}`;
-    return [m.partner_id && parMap.get(m.partner_id)?.nome, m.motivo].filter(Boolean).join(" · ") || "";
+    return [m.partner_id && parMap.get(m.partner_id)?.nome, (m.tipo === "morte" || m.tipo === "perda") && m.causa && causaLabel(m.tipo, m.causa), m.motivo].filter(Boolean).join(" · ") || "";
   };
   const loteDe = (m: Movement) => {
     const id = m.lot_id ?? m.lot_origem_id;
@@ -92,7 +93,7 @@ export function Movimentacoes() {
           <Stat label="Compras" value={resumo.entradas.toLocaleString("pt-BR")} sub="cabeças no período" tone="pasto" />
           <Stat label="Nascimentos" value={resumo.nascimentos.toLocaleString("pt-BR")} sub="cabeças no período" tone="pasto" />
           <Stat label="Vendas" value={resumo.vendas.toLocaleString("pt-BR")} sub="cabeças no período" tone="ouro" />
-          <Stat label="Mortes" value={resumo.mortes.toLocaleString("pt-BR")} sub="cabeças no período" tone={resumo.mortes > 0 ? "perigo" : undefined} />
+          <Stat label="Mortes e perdas" value={resumo.mortes.toLocaleString("pt-BR")} sub="cabeças no período" tone={resumo.mortes > 0 ? "perigo" : undefined} />
         </div>
         {(resumo.transfEntrada > 0 || resumo.transfSaida > 0) && (
           <p className="mt-4 border-t border-stone-100 pt-3 text-sm text-stone-600">
@@ -109,7 +110,7 @@ export function Movimentacoes() {
           <option value="">Todos os tipos</option>
           {Object.entries(MOV_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <p className="ml-auto self-center text-xs text-stone-500">Venda ou morte de animais com brinco: selecione em <Link to="/animais" className="underline">Animais</Link>.</p>
+        <p className="ml-auto self-center text-xs text-stone-500">Venda de animais com brinco: selecione em <Link to="/animais" className="underline">Animais</Link>. Morte ou perda: <Link to="/perdas-e-mortes" className="underline">Perdas e mortes</Link>.</p>
       </div>
 
       <ErrorNote error={q.error} />

@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   Beef,
+  CircleOff,
   FileBarChart,
   FileText,
   Handshake,
@@ -43,6 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/lotes", label: "Lotes", icon: Layers },
       { to: "/manejo", label: "Manejo", icon: Stethoscope },
       { to: "/movimentacoes", label: "Movimentações", icon: ArrowLeftRight },
+      { to: "/perdas-e-mortes", label: "Perdas e mortes", icon: CircleOff },
     ],
   },
   {

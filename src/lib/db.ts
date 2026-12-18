@@ -4,6 +4,8 @@ import { supabase } from "./supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import type {
   Categoria,
+  MetodoCastracao,
+  TipoMovSemen,
   CategoriaEstoque,
   CategoriaLanc,
   Sexo,
@@ -97,6 +99,7 @@ export interface Animal {
   peso_entrada_kg: number | null;
   valor_compra: number | null;
   data_saida: string | null;
+  castrado: boolean;
   observacao: string | null;
 }
 
@@ -115,6 +118,58 @@ export interface Movement {
   valor_total: number | null;
   partner_id: string | null;
   motivo: string | null;
+  /** Código da causa na baixa por morte ou perda (ver CAUSAS_MORTE / CAUSAS_PERDA). */
+  causa: string | null;
+  observacao: string | null;
+  created_at: string;
+}
+
+export interface Castration {
+  id: string;
+  farm_id: string;
+  animal_id: string;
+  data: string;
+  metodo: MetodoCastracao;
+  responsavel: string | null;
+  observacao: string | null;
+  categoria_anterior: string | null;
+  created_at: string;
+}
+
+export interface Semen {
+  id: string;
+  farm_id: string;
+  touro: string;
+  raca: string | null;
+  registro: string | null;
+  partner_id: string | null;
+  partida: string | null;
+  botijao: string | null;
+  caneca: string | null;
+  valor_dose: number | null;
+  ativo: boolean;
+  observacao: string | null;
+}
+
+export interface SemenBalance {
+  semen_id: string;
+  farm_id: string;
+  saldo: number;
+  entradas: number;
+  usadas: number;
+  descartadas: number;
+  ultimo_uso: string | null;
+}
+
+export interface SemenMove {
+  id: string;
+  farm_id: string;
+  semen_id: string;
+  data: string;
+  tipo: TipoMovSemen;
+  doses: number;
+  valor_total: number | null;
+  repro_event_id: string | null;
   observacao: string | null;
   created_at: string;
 }
@@ -159,6 +214,8 @@ export interface ReproEvent {
   resultado: "prenhe" | "vazia" | null;
   previsao_parto: string | null;
   bezerro_id: string | null;
+  /** Sêmen usado na inseminação (gasta 1 dose do botijão). */
+  semen_id: string | null;
   observacao: string | null;
 }
 
@@ -355,6 +412,25 @@ export const useStockBalance = () =>
     supabase.from("stock_balance").select("item_id, saldo, custo_medio, ultima_movimentacao").eq("farm_id", f),
   );
 
+/** Sêmen cadastrado com o saldo de doses. */
+export const useSemen = () =>
+  useFarmQuery<Array<Semen & { saldo: number; entradas: number; usadas: number; descartadas: number; ultimo_uso: string | null }>>("semen", async (f) => {
+    const [s, b] = await Promise.all([
+      supabase.from("semen").select("*").eq("farm_id", f).order("touro"),
+      supabase.from("semen_balance").select("semen_id, saldo, entradas, usadas, descartadas, ultimo_uso").eq("farm_id", f),
+    ]);
+    const error = s.error || b.error;
+    if (error) return { data: null, error };
+    const bal = new Map((b.data as SemenBalance[]).map((x) => [x.semen_id, x]));
+    return {
+      data: (s.data as Semen[]).map((x) => {
+        const k = bal.get(x.id);
+        return { ...x, saldo: k?.saldo ?? 0, entradas: k?.entradas ?? 0, usadas: k?.usadas ?? 0, descartadas: k?.descartadas ?? 0, ultimo_uso: k?.ultimo_uso ?? null };
+      }),
+      error: null,
+    };
+  });
+
 export const useDiets = () =>
   useFarmQuery<Diet[]>("diets", (f) => supabase.from("diets").select("*").eq("farm_id", f).order("nome"));
 
@@ -375,12 +451,12 @@ export const DEFAULT_SETTINGS: Omit<FarmSettings, "farm_id"> = {
 
 /** Animais ativos (só as colunas que as listas usam). */
 export const useActiveAnimals = () =>
-  useFarmQuery<Pick<Animal, "id" | "brinco" | "nome" | "sexo" | "categoria" | "lot_id" | "raca" | "nascimento">[]>(
+  useFarmQuery<Pick<Animal, "id" | "brinco" | "nome" | "sexo" | "categoria" | "lot_id" | "raca" | "nascimento" | "castrado">[]>(
     "animals-ativos",
     (f) =>
       supabase
         .from("animals")
-        .select("id, brinco, nome, sexo, categoria, lot_id, raca, nascimento")
+        .select("id, brinco, nome, sexo, categoria, lot_id, raca, nascimento, castrado")
         .eq("farm_id", f)
         .eq("status", "ativo")
         .order("brinco")
