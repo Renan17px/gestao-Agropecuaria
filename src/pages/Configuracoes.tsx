@@ -388,7 +388,7 @@ function Parametros() {
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label className="label">Rendimento de carcaça</label><NumInput value={rend} onChange={setRend} suffix="%" disabled={!editable} /><span className="mt-1 block text-xs text-stone-500">Com 50%, 1 @ = 30 kg vivos (300 kg = 10 @).</span></div>
         <div><label className="label">Peso de 1 UA</label><NumInput value={ua} onChange={setUa} suffix="kg" disabled={!editable} /></div>
-        <div><label className="label">Preço da arroba (referência)</label><NumInput value={arroba} onChange={setArroba} suffix="R$/@" disabled={!editable} placeholder="Opcional" /></div>
+        <div><label className="label">Preço da arroba (referência)</label><NumInput value={arroba} onChange={setArroba} suffix="R$/@" disabled={!editable} placeholder="Da região" /><span className="mt-1 block text-xs text-stone-500">Em branco, o Painel usa a arroba da região (Conab).</span></div>
         <div><label className="label">Avisar doses com antecedência de</label><NumInput value={dias} onChange={setDias} suffix="dias" disabled={!editable} /></div>
       </div>
       {msg && <p className={`text-sm ${msg.ok ? "text-campo-700" : "text-red-700"}`}>{msg.text}</p>}
