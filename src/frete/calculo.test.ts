@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { contaFrete, resumoPeriodo } from "./calculo";
+import type { Abastecimento, Frete, GastoCaminhao } from "./tipos";
+
+const frete: Frete = {
+  id: "f1", farm_id: "x", numero: "514183", data: "2026-09-10", cliente: "Rezende",
+  origem: null, destino: null, distancia_km: null, caminhao_id: "c1", motorista_id: null,
+  peso_t: 48.92, tarifa: 370, adiantamento: 12600, saldo: 4733.28, seguro: 48.92, pedagio: 0,
+  comissao_pct: 12, km_inicial: null, km_final: null, status: "pago", observacao: "",
+};
+const ab = (litros: number, total: number): Abastecimento => ({ id: String(total), farm_id: "x", frete_id: "f1", data: "2026-09-12", posto: "", litros, total });
+const abast = [ab(200, 1318), ab(100, 665.97), ab(500, 3345), ab(520.659, 3707.08)];
+
+describe("frete 514183 da planilha", () => {
+  const c = contaFrete(frete, abast);
+  it("valor bruto", () => expect(c.bruto).toBe(18100.4));
+  it("frete líquido desconta o seguro", () => expect(c.liquido).toBe(17284.36));
+  it("valor final por tonelada", () => expect(c.porTonelada).toBe(353.32));
+  it("comissão de 12% em cada parte", () => {
+    expect(c.comissaoAdiantamento).toBe(1512);
+    expect(c.comissaoSaldo).toBe(567.99);
+    expect(c.comissao).toBe(2079.99);
+  });
+  it("diesel", () => expect(c.diesel).toBe(9036.05));
+  it("despesas e sobra", () => {
+    expect(c.despesas).toBe(11116.04);
+    expect(c.sobra).toBe(6168.32);
+  });
+  it("sem KM não calcula consumo", () => expect(c.consumo).toBeNull());
+});
+
+describe("resumo do mês", () => {
+  it("soma gasto do caminhão fora de viagem no caminhão e não no frete", () => {
+    const pneu: GastoCaminhao = { id: "g1", farm_id: "x", caminhao_id: "c1", frete_id: null, data: "2026-09-18", categoria: "Pneus", descricao: "", valor: 3400 };
+    const r = resumoPeriodo([frete], abast, [pneu]);
+    expect(r.total.receita).toBe(17284.36);
+    expect(r.total.gastosCaminhao).toBe(3400);
+    expect(r.total.resultado).toBe(2768.32);
+  });
+});

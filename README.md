@@ -39,6 +39,11 @@ As migrações ficam em `supabase/migrations/` e são aplicadas em ordem.
   a chave de API do projeto de cada titular na Notaas (só `service_role` lê, por `get_fiscal_owner_key`;
   o app vê só os 4 últimos caracteres por `fiscal_owner_key_info`). Série de produtor rural 920 a 969;
   a numeração passa a ser da Notaas.
+- `20261218210000_frete.sql`: módulo de frete (área de permissão `frete`, fechada para vaqueiro por padrão).
+  `frete_caminhoes`, `frete_motoristas`, `fretes` (origem e destino com código IBGE, distância em km),
+  `frete_abastecimentos` e `frete_gastos`. Comissão do motorista = % sobre adiantamento + % sobre saldo;
+  frete líquido = adiantamento + saldo − seguro. Cidades vêm do IBGE e a distância do OSRM, com reserva em
+  linha reta ×1,3 usando `public/data/municipios.json`.
 
 ### Notas fiscais (Notaas)
 

@@ -9,7 +9,9 @@ describe("permissões por área (igual a public.nivel_permissao)", () => {
     expect(nivelArea("vaqueiro", null, "manejo")).toBe("editar");
     expect(nivelArea("vaqueiro", null, "financeiro")).toBe("nenhum");
     expect(nivelArea("vaqueiro", null, "notas_fiscais")).toBe("nenhum");
+    expect(nivelArea("vaqueiro", null, "frete")).toBe("nenhum");
     expect(nivelArea("gerente", null, "financeiro")).toBe("editar");
+    expect(nivelArea("gerente", null, "frete")).toBe("editar");
   });
   it("respeita o que o dono escolheu", () => {
     const p = { manejo: "ver", financeiro: "ver" } as const;
@@ -23,6 +25,6 @@ describe("permissões por área (igual a public.nivel_permissao)", () => {
     expect(nivelArea("gerente", { notas_fiscais: "nenhum" }, "notas_fiscais")).toBe("nenhum");
   });
   it("efetivas cobre todas as áreas", () => {
-    expect(Object.keys(permissoesEfetivas("vaqueiro", null))).toHaveLength(11);
+    expect(Object.keys(permissoesEfetivas("vaqueiro", null))).toHaveLength(12);
   });
 });

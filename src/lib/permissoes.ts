@@ -15,7 +15,8 @@ export type Area =
   | "financeiro"
   | "notas_fiscais"
   | "parceiros"
-  | "relatorios";
+  | "relatorios"
+  | "frete";
 
 export type Nivel = "nenhum" | "ver" | "editar";
 export type Permissoes = Partial<Record<Area, Nivel>>;
@@ -40,6 +41,7 @@ export const AREAS: AreaInfo[] = [
   { id: "notas_fiscais", label: "Notas fiscais", descricao: "Notas dos donos (só dono e gerente)", soGestor: true },
   { id: "parceiros", label: "Parceiros", descricao: "Compradores, fornecedores e prestadores" },
   { id: "relatorios", label: "Relatórios", descricao: "Relatórios e exportações" },
+  { id: "frete", label: "Frete", descricao: "Caminhões, motoristas, fretes, diesel, comissões e gastos do caminhão" },
 ];
 
 export const NIVEL_LABEL: Record<Nivel, string> = {
@@ -58,7 +60,7 @@ export function nivelArea(role: FarmRole | undefined, permissoes: Permissoes | n
   const escolhido = permissoes?.[area];
   if (escolhido) return escolhido;
   if (role === "gerente") return "editar";
-  if (area === "financeiro" || area === "notas_fiscais") return "nenhum";
+  if (area === "financeiro" || area === "notas_fiscais" || area === "frete") return "nenhum";
   return "editar";
 }
 
@@ -88,6 +90,7 @@ export const MODELOS: { id: string; label: string; permissoes: Record<Area, Nive
       notas_fiscais: "nenhum",
       parceiros: "nenhum",
       relatorios: "nenhum",
+      frete: "nenhum",
     },
   },
   {
@@ -105,6 +108,7 @@ export const MODELOS: { id: string; label: string; permissoes: Record<Area, Nive
       notas_fiscais: "nenhum",
       parceiros: "ver",
       relatorios: "ver",
+      frete: "nenhum",
     },
   },
   {
@@ -122,6 +126,7 @@ export const MODELOS: { id: string; label: string; permissoes: Record<Area, Nive
       notas_fiscais: "nenhum",
       parceiros: "editar",
       relatorios: "ver",
+      frete: "editar",
     },
   },
 ];
