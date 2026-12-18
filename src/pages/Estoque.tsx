@@ -10,6 +10,7 @@ import { ESTOQUE_CAT_LABEL, UNIDADES, type CategoriaEstoque, type Unidade } from
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
 import { LotSelect, NumInput, PartnerSelect, StockItemSelect } from "@/components/selects";
 import { Segment } from "@/forms/rebanho";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export function Estoque() {
   const items = useStockItems();
@@ -116,7 +117,7 @@ function Movimentos() {
   const lots = useLots(false);
   const partners = usePartners();
   const [dias, setDias] = useState(90);
-  const q = useFarmQuery<StockMove[]>("stock_moves", (f) => supabase.from("stock_moves").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -dias)).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(3000), [dias]);
+  const q = useFarmQuery<StockMove[]>("stock_moves", (f) => buscarTudo("Movimentações de estoque", () => supabase.from("stock_moves").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -dias)).order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 3000 }), [dias]);
   const apagar = useFarmMutation(async (id: string) => { await run(supabase.from("stock_moves").delete().eq("id", id).select("id").single()); });
   const itemMap = byId(items.data);
   const lotMap = byId(lots.data);

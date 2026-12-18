@@ -10,6 +10,7 @@ import { DIETA_LABEL, custoKgDieta, type TipoDieta } from "@/lib/pecuaria";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, Panel, Table, Tabs, confirmar } from "@/components/ui";
 import { LotSelect, NumInput, StockItemSelect } from "@/components/selects";
 import { BotaoOutraFazenda, CopiarParaFazendaModal } from "@/forms/transferencia";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export function Nutricao() {
   const [aba, setAba] = useState<"dietas" | "trato">("trato");
@@ -124,7 +125,7 @@ export function ListaTrato({ onNovo }: { onNovo: () => void }) {
   const lots = useLots(false);
   const diets = useDiets();
   const custo = useCustoDietas();
-  const q = useFarmQuery<Feeding[]>("feedings", (f) => supabase.from("feedings").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -90)).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(3000));
+  const q = useFarmQuery<Feeding[]>("feedings", (f) => buscarTudo("Tratos", () => supabase.from("feedings").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -90)).order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 3000 }));
   const apagar = useFarmMutation(async (id: string) => { await run(supabase.from("feedings").delete().eq("id", id).select("id").single()); });
   const lotMap = byId(lots.data);
   const dietMap = byId(diets.data);

@@ -6,6 +6,7 @@ import { useFarm, usePode } from "@/farm/FarmProvider";
 import { FarmSelector } from "./FarmSelector";
 import { FullScreenLoader } from "./FullScreenLoader";
 import { Logo } from "./Logo";
+import { AvisoCorte } from "./AvisoCorte";
 import { NAV_GROUPS } from "./nav";
 import { useIsAdmin } from "@/admin/api";
 import { errorMessage } from "@/lib/errors";
@@ -101,13 +102,14 @@ export function AppLayout() {
           <FarmSelector />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-stone-500 sm:inline">{user?.email}</span>
-            <button onClick={signOut} className="btn-ghost px-2" title="Sair">
+            <button onClick={() => signOut()} className="btn-ghost px-2" title="Sair deste aparelho">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </header>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+          <AvisoCorte className="mb-4 print:hidden" />
           <Outlet />
         </main>
       </div>

@@ -9,6 +9,7 @@ import { vigorSource } from "@/mapa/vigor";
 import { useFarmArea, useScenes } from "@/mapa/vigor/useVigor";
 import type { Paddock as PaddockGeo } from "@/mapa/data/paddocks";
 import { regrasDaFazenda, type Calibracao, type Confianca, type MovModulo, type Regras, type TipoReta } from "./calculos";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export type StatusPlano = "pendente" | "aceito" | "ignorado" | "executado" | "cancelado";
 
@@ -77,32 +78,30 @@ export const useCalibracoes = () =>
 
 export const useMedicoes = () =>
   useFarmQuery<ForageSample[]>("forage_samples", (f) =>
-    supabase.from("forage_samples").select("*").eq("farm_id", f).order("data", { ascending: false }).limit(2000),
+    buscarTudo("Medições de forragem", () => supabase.from("forage_samples").select("*").eq("farm_id", f).order("data", { ascending: false }), { teto: 2000 }),
   );
 
 /** Planos em aberto e os decididos nos últimos 12 meses. */
 export const usePlanos = () =>
   useFarmQuery<RotationPlan[]>("rotation_plans", (f) =>
-    supabase
+    buscarTudo("Planos de rotação", () => supabase
       .from("rotation_plans")
       .select("*")
       .eq("farm_id", f)
       .or(`status.in.(pendente,aceito),created_at.gte.${addDays(hoje(), -365)}`)
-      .order("entrada_prevista", { ascending: false })
-      .limit(2000),
+      .order("entrada_prevista", { ascending: false }), { teto: 2000 }),
   );
 
 /** Trocas de Pasto dos últimos 2 anos (para o histórico de ocupação e o descanso). */
 export const useTrocasDeModulo = () =>
   useFarmQuery<MovModulo[]>("movements-modulo", (f) =>
-    supabase
+    buscarTudo("Trocas de Pasto", () => supabase
       .from("movements")
       .select("data, lot_id, paddock_origem_id, paddock_destino_id, created_at")
       .eq("farm_id", f)
       .eq("tipo", "troca_piquete")
       .gte("data", addDays(hoje(), -730))
-      .order("data")
-      .limit(10000),
+      .order("data"), { teto: 10_000 }),
   );
 
 // ---------------------------------------------------------------------------

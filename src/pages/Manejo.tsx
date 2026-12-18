@@ -10,6 +10,7 @@ import { METODO_CASTRACAO_LABEL, MOV_SEMEN_LABEL, REPRO_LABEL, SANIDADE_LABEL } 
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
 import { CastracaoModal, PesagemModal, ReproModal, SanidadeModal, SemenModal, SemenMovModal, TrocaLoteModal } from "@/forms/manejo";
 import { ListaTrato, TratoModal } from "@/pages/Nutricao";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 const ABAS = ["agenda", "pesagens", "sanidade", "nutricional", "castracao", "reproducao", "troca-lote", "semen"] as const;
 type Aba = (typeof ABAS)[number];
@@ -36,13 +37,13 @@ export function Manejo() {
   const q = useFarmQuery<{ w: Weighing[]; h: HealthEvent[]; r: ReproEvent[]; animais: AnimalMin[]; c: Castration[]; t: Movement[]; sm: SemenMove[] }>("manejo", async (f) => {
     const desde = addDays(hoje(), -365);
     const [w, h, r, a, c, t, sm] = await Promise.all([
-      supabase.from("weighings").select("*").eq("farm_id", f).gte("data", desde).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(2000),
-      supabase.from("health_events").select("*").eq("farm_id", f).or(`data.gte.${desde},proxima_dose.gte.${hoje()}`).order("data", { ascending: false }).limit(2000),
-      supabase.from("repro_events").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -730)).order("data", { ascending: false }).limit(5000),
-      supabase.from("animals").select("id, brinco").eq("farm_id", f).limit(20000),
-      supabase.from("castrations").select("*").eq("farm_id", f).order("data", { ascending: false }).limit(5000),
-      supabase.from("movements").select("*").eq("farm_id", f).eq("tipo", "troca_lote").gte("data", desde).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
-      supabase.from("semen_moves").select("*").eq("farm_id", f).gte("data", desde).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(2000),
+      buscarTudo("Pesagens", () => supabase.from("weighings").select("*").eq("farm_id", f).gte("data", desde).order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 2000 }),
+      buscarTudo("Sanidade", () => supabase.from("health_events").select("*").eq("farm_id", f).or(`data.gte.${desde},proxima_dose.gte.${hoje()}`).order("data", { ascending: false }), { teto: 2000 }),
+      buscarTudo("Reprodução", () => supabase.from("repro_events").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -730)).order("data", { ascending: false }), { teto: 5000 }),
+      buscarTudo("Animais", () => supabase.from("animals").select("id, brinco").eq("farm_id", f), { teto: 20_000 }),
+      buscarTudo("Castrações", () => supabase.from("castrations").select("*").eq("farm_id", f).order("data", { ascending: false }), { teto: 5000 }),
+      buscarTudo("Trocas de lote", () => supabase.from("movements").select("*").eq("farm_id", f).eq("tipo", "troca_lote").gte("data", desde).order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 5000 }),
+      buscarTudo("Movimentações de sêmen", () => supabase.from("semen_moves").select("*").eq("farm_id", f).gte("data", desde).order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 2000 }),
     ]);
     const error = w.error || h.error || r.error || a.error || c.error || t.error || sm.error;
     if (error) return { data: null, error };

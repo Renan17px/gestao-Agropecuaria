@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/auth/AuthProvider";
+import { depsFuncao } from "@/lib/db";
+import { invocarComSessao } from "@/lib/funcoes";
 
 export interface Usuario {
   id: string;
@@ -32,7 +34,7 @@ export function useIsAdmin() {
 
 /** Chama a função admin-usuarios no servidor e devolve a mensagem de erro dela, se houver. */
 export async function adminUsuarios<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke("admin-usuarios", { body });
+  const { data, error } = await invocarComSessao("admin-usuarios", body, depsFuncao);
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const msg = await error.context

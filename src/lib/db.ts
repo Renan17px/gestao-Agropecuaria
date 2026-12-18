@@ -1,6 +1,7 @@
 // Tipos das linhas do banco (parte 2) e ganchos de leitura/escrita por fazenda.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
+import { invocarComSessao, type DepsFuncao } from "./funcoes";
 import { useFarm } from "@/farm/FarmProvider";
 import type {
   Categoria,
@@ -21,6 +22,7 @@ import type {
   TipoSanidade,
   Unidade,
 } from "./pecuaria";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export interface FarmSettings {
   farm_id: string;
@@ -454,13 +456,12 @@ export const useActiveAnimals = () =>
   useFarmQuery<Pick<Animal, "id" | "brinco" | "nome" | "sexo" | "categoria" | "lot_id" | "raca" | "nascimento" | "castrado">[]>(
     "animals-ativos",
     (f) =>
-      supabase
+      buscarTudo("Animais", () => supabase
         .from("animals")
         .select("id, brinco, nome, sexo, categoria, lot_id, raca, nascimento, castrado")
         .eq("farm_id", f)
         .eq("status", "ativo")
-        .order("brinco")
-        .limit(5000),
+        .order("brinco"), { teto: 5000 }),
   );
 
 export interface Member {
@@ -539,23 +540,36 @@ export const useFiscalInvoices = (desde: string, ate: string, enabled = true) =>
   useFarmQuery<FiscalInvoice[]>(
     "fiscal_invoices",
     (f) =>
-      supabase
+      buscarTudo("Notas fiscais", () => supabase
         .from("fiscal_invoices")
         .select("id, owner_id, chave_acesso, direcao, numero, serie, natureza_operacao, emitente_cpf_cnpj, emitente_nome, valor, data_emissao, resumo, situacao")
         .eq("farm_id", f)
         .gte("data_emissao", desde)
         .lt("data_emissao", ate)
-        .order("data_emissao", { ascending: false })
-        .limit(2000),
+        .order("data_emissao", { ascending: false }), { teto: 2000 }),
     [desde, ate],
     enabled,
   );
 
-/** Chama uma Edge Function e devolve a mensagem de erro em português, se houver. */
+/** Dependências reais de invocarComSessao (Supabase + navegação para /entrar). */
+export const depsFuncao: DepsFuncao = {
+  invoke: (nome, body) => supabase.functions.invoke(nome, { body }),
+  refreshSession: () => supabase.auth.refreshSession(),
+  irParaEntrar: async () => {
+    // Sessão local apagada: o AuthProvider limpa o cache ao receber SIGNED_OUT.
+    await supabase.auth.signOut({ scope: "local" });
+    window.location.assign("/entrar");
+  },
+};
+
+/**
+ * Chama uma Edge Function e devolve a mensagem de erro em português, se houver.
+ * Sessão vencida: renova uma vez e repete; se não der, vai para /entrar.
+ */
 export async function callFunction<T = unknown>(name: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  const { data, error } = await invocarComSessao(name, body, depsFuncao);
   if (error) {
-    let msg = error.message;
+    let msg = (error as Error).message;
     const ctx = (error as { context?: Response }).context;
     if (ctx && typeof ctx.json === "function") {
       try {

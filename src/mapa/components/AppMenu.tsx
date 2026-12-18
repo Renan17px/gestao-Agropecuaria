@@ -55,7 +55,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose(): void }) {
         </nav>
         <div className="mt-auto border-t border-nevoa px-4 py-3">
           <p className="truncate text-[12px] text-tinta-suave">{user?.email}</p>
-          <button type="button" className="btn btn-leve -ml-3 mt-1" onClick={signOut}>
+          <button type="button" className="btn btn-leve -ml-3 mt-1" onClick={() => signOut()}>
             Sair
           </button>
         </div>

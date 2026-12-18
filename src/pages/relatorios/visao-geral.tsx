@@ -8,6 +8,7 @@ import { addDays, fmtData, fmtKg, fmtNum, fmtPct, hoje } from "@/lib/format";
 import { CATEGORIAS, CATEGORIA_LABEL, SISTEMA_LABEL, arrobas, lotacao, projecaoAbate, unidadesAnimais } from "@/lib/pecuaria";
 import { baixarCsv } from "@/lib/csv";
 import { Bars, Loading, Panel, Stat, Table } from "@/components/ui";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export function VisaoGeral() {
   const animais = useActiveAnimals();
@@ -22,8 +23,8 @@ export function VisaoGeral() {
   const ano = useFarmQuery<{ mov: Array<{ tipo: string; quantidade: number }>; repro: Array<{ tipo: string; resultado: string | null }> }>("indicadores", async (f) => {
     const desde = addDays(hoje(), -365);
     const [m, r] = await Promise.all([
-      supabase.from("movements").select("tipo, quantidade").eq("farm_id", f).gte("data", desde).in("tipo", ["compra", "nascimento", "venda", "morte", "perda"]).limit(50000),
-      supabase.from("repro_events").select("tipo, resultado").eq("farm_id", f).gte("data", desde).limit(50000),
+      buscarTudo<{ tipo: string; quantidade: number }>("Movimentações", () => supabase.from("movements").select("tipo, quantidade").eq("farm_id", f).gte("data", desde).in("tipo", ["compra", "nascimento", "venda", "morte", "perda"]), { teto: 50_000 }),
+      buscarTudo<{ tipo: string; resultado: string | null }>("Reprodução", () => supabase.from("repro_events").select("tipo, resultado").eq("farm_id", f).gte("data", desde), { teto: 50_000 }),
     ]);
     if (m.error || r.error) return { data: null, error: m.error || r.error };
     return { data: { mov: m.data ?? [], repro: r.data ?? [] }, error: null };
