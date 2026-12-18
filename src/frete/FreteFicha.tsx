@@ -65,7 +65,7 @@ export function FreteFicha() {
               <Link className="btn-secondary" to={`/transportes/fretes/${f.id}/editar`}><Pencil className="h-4 w-4" /> Editar frete</Link>
               <button className="btn-secondary" onClick={() => setModal("abast")}><Fuel className="h-4 w-4" /> Lançar abastecimento</button>
               <button className="btn-secondary" onClick={() => setModal("gasto")}><Plus className="h-4 w-4" /> Lançar gasto</button>
-              {proximo && <button className="btn-secondary" disabled={salvarFrete.isPending} onClick={() => salvarFrete.mutate({ id: f.id, status: proximo })}>{proximo === "finalizado" ? "Marcar como finalizado" : "Marcar como pago"}</button>}
+              {proximo && <button className="btn-secondary" disabled={salvarFrete.isPending} onClick={() => salvarFrete.mutate({ id: f.id, status: proximo, ...(proximo === "pago" && { saldo_recebido_em: hoje() }) })}>{proximo === "finalizado" ? "Marcar como finalizado" : "Marcar como pago"}</button>}
             </div>
           )}
         </div>

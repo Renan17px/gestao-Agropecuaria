@@ -8,12 +8,12 @@ import { fmtBRL, fmtData, hoje } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { Dinheiro, Inteiro } from "./campos";
 import {
-  useAbastecimentosPeriodo, useApagar, useCaminhoes, useFretes, useFretesSaldoAberto, useGastos,
-  useInserirLancamentos, useLancamentos, useLancamentosAbertos, useMotoristas, useSalvar,
+  useAbastecimentosAbertos, useAbastecimentosPeriodo, useApagar, useCaminhoes, useFretes, useFretesCaixa, useFretesPendentes,
+  useGastosAbertos, useGastosCaixa, useInserirLancamentos, useLancamentos, useLancamentosAbertos, useMotoristas, useSalvar,
 } from "./dados";
 import { Placa, SeletorMes, fmt2, limitesMes, useMes } from "./comuns";
 import {
-  movimentoAbastecimento, movimentoGasto, movimentoLancamento, movimentosDoFrete, porCategoria, totaisDoMes, vencimentosMensais,
+  confirmacao, movimentoAbastecimento, movimentoGasto, movimentoLancamento, movimentosDoFrete, porCategoria, totaisDoMes, vencimentosMensais,
   type Movimento,
 } from "./financeiro";
 import { CATEGORIAS_ENTRADA, CATEGORIAS_SAIDA, type Frete, type Lancamento, type TipoLancamento } from "./tipos";
@@ -29,45 +29,52 @@ export function Financeiro() {
   const [aba, setAba] = useState<"extrato" | "pagar" | "receber">("extrato");
   const [edit, setEdit] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [quitando, setQuitando] = useState<{ m: Movimento; data: string } | null>(null);
   const { de, ate } = limitesMes(mes);
   const hj = hoje();
 
   const caminhoes = useCaminhoes();
   const motoristas = useMotoristas();
-  const fretesQ = useFretes(de, ate);
+  const fretesQ = useFretesCaixa(de, ate);
   const abastQ = useAbastecimentosPeriodo(de, ate);
-  const gastosQ = useGastos(de, ate);
+  const gastosQ = useGastosCaixa(de, ate);
   const lancQ = useLancamentos(de, ate);
   const abertosQ = useLancamentosAbertos();
-  const saldoAbertoQ = useFretesSaldoAberto();
+  const fretesPendQ = useFretesPendentes();
+  const abastPendQ = useAbastecimentosAbertos();
+  const gastosPendQ = useGastosAbertos();
   const todosFretes = useFretes();
   const freteMap = byId(todosFretes.data);
   const camMap = byId(caminhoes.data);
+  const motMap = byId(motoristas.data);
+  const doFrete = (f: Frete) => movimentosDoFrete(f, f.motorista_id ? motMap.get(f.motorista_id)?.nome : undefined);
 
   const doCaminhao = (m: Movimento) => !cam || m.caminhao_id === cam;
 
   // Movimentos do mês (realizados e previstos para este mês)
   const movs = useMemo(() => {
     const m: Movimento[] = [
-      ...(fretesQ.data ?? []).flatMap(movimentosDoFrete),
+      ...(fretesQ.data ?? []).flatMap(doFrete),
       ...(abastQ.data ?? []).map((a) => movimentoAbastecimento(a, freteMap.get(a.frete_id))),
       ...(gastosQ.data ?? []).map((g) => movimentoGasto(g, g.frete_id ? freteMap.get(g.frete_id) : undefined)),
       ...(lancQ.data ?? []).map(movimentoLancamento),
     ];
-    return m.filter(doCaminhao).sort((a, b) => a.data.localeCompare(b.data) || (a.tipo === b.tipo ? 0 : a.tipo === "entrada" ? -1 : 1));
+    return m.filter((x) => doCaminhao(x) && x.data >= de && x.data <= ate).sort((a, b) => a.data.localeCompare(b.data) || (a.tipo === b.tipo ? 0 : a.tipo === "entrada" ? -1 : 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fretesQ.data, abastQ.data, gastosQ.data, lancQ.data, todosFretes.data, cam]);
+  }, [fretesQ.data, abastQ.data, gastosQ.data, lancQ.data, todosFretes.data, motoristas.data, cam, de, ate]);
   const t = totaisDoMes(movs, de, ate);
 
   // Contas abertas de qualquer mês
   const abertas = useMemo(() => {
     const m: Movimento[] = [
       ...(abertosQ.data ?? []).map(movimentoLancamento),
-      ...(saldoAbertoQ.data ?? []).flatMap(movimentosDoFrete).filter((x) => !x.pago),
+      ...(fretesPendQ.data ?? []).flatMap(doFrete),
+      ...(abastPendQ.data ?? []).map((a) => movimentoAbastecimento(a, freteMap.get(a.frete_id))),
+      ...(gastosPendQ.data ?? []).map((g) => movimentoGasto(g, g.frete_id ? freteMap.get(g.frete_id) : undefined)),
     ];
-    return m.filter(doCaminhao).sort((a, b) => a.data.localeCompare(b.data));
+    return m.filter((x) => !x.pago && doCaminhao(x)).sort((a, b) => a.data.localeCompare(b.data));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abertosQ.data, saldoAbertoQ.data, cam]);
+  }, [abertosQ.data, fretesPendQ.data, abastPendQ.data, gastosPendQ.data, todosFretes.data, motoristas.data, cam]);
   const aPagar = abertas.filter((m) => m.tipo === "saida");
   const aReceber = abertas.filter((m) => m.tipo === "entrada");
   const vencidoPagar = aPagar.filter((m) => m.data < hj).reduce((s, m) => s + m.valor, 0);
@@ -75,11 +82,16 @@ export function Financeiro() {
   const salvar = useSalvar<Partial<Lancamento> & { id?: string }>("frete_lancamentos", () => setEdit(null));
   const inserir = useInserirLancamentos(() => setEdit(null));
   const apagar = useApagar("frete_lancamentos", () => setEdit(null));
-  const salvarFrete = useSalvar<Partial<Frete> & { id: string }>("fretes");
-  const marcarPago = useSalvar<Partial<Lancamento> & { id: string }>("frete_lancamentos");
+  const confirmarFrete = useSalvar<Record<string, unknown> & { id: string }>("fretes");
+  const confirmarAbast = useSalvar<Record<string, unknown> & { id: string }>("frete_abastecimentos");
+  const confirmarGasto = useSalvar<Record<string, unknown> & { id: string }>("frete_gastos");
+  const confirmarLanc = useSalvar<Record<string, unknown> & { id: string }>("frete_lancamentos");
+  const porTabela = { fretes: confirmarFrete, frete_abastecimentos: confirmarAbast, frete_gastos: confirmarGasto, frete_lancamentos: confirmarLanc };
+  const confirmando = Object.values(porTabela).some((x) => x.isPending);
+  const erroConfirmar = Object.values(porTabela).map((x) => x.error).find(Boolean);
 
   const carregando = fretesQ.isLoading || abastQ.isLoading || gastosQ.isLoading || lancQ.isLoading;
-  const erroQ = fretesQ.error || abastQ.error || gastosQ.error || lancQ.error || abertosQ.error || saldoAbertoQ.error;
+  const erroQ = fretesQ.error || abastQ.error || gastosQ.error || lancQ.error || abertosQ.error || fretesPendQ.error || abastPendQ.error || gastosPendQ.error;
 
   const novo = (tipo: TipoLancamento): Rascunho => ({
     tipo, categoria: tipo === "saida" ? CATEGORIAS_SAIDA[0] : CATEGORIAS_ENTRADA[0], descricao: "", valor: 0,
@@ -107,9 +119,10 @@ export function Financeiro() {
     })));
   }
 
-  function quitar(m: Movimento) {
-    if (m.lancamento) marcarPago.mutate({ id: m.lancamento.id, pago_em: hj });
-    else if (m.frete && confirmar(`Marcar o frete ${m.frete.numero || "sem nº"} como pago? O saldo de ${fmtBRL(m.valor)} conta como recebido.`)) salvarFrete.mutate({ id: m.frete.id, status: "pago" });
+  /** Confirma (com a data) ou desfaz (null) o pagamento ou recebimento de um movimento. */
+  function quitar(m: Movimento, data: string | null) {
+    if (!data && !confirmar(`Voltar "${m.categoria}" de ${fmtBRL(m.valor)} para ${m.tipo === "saida" ? "contas a pagar" : "a receber"}?`)) return;
+    porTabela[m.alvo.tabela].mutate({ id: m.alvo.id, ...confirmacao(m, data) }, { onSuccess: () => setQuitando(null) });
   }
 
   const exportar = () =>
@@ -124,7 +137,7 @@ export function Financeiro() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Financeiro"
-        description="O dinheiro do transporte pela data em que entrou ou saiu. Fretes, diesel e gastos do caminhão entram sozinhos; lance aqui o resto, como parcelas, impostos e salários."
+        description="O dinheiro do transporte pela data em que entrou ou saiu. Fretes, diesel e gastos do caminhão chegam aqui como pendentes e só contam no saldo depois que você confirma o pagamento ou o recebimento."
         actions={edita && <>
           <button className="btn-secondary" onClick={() => { setErro(null); setEdit(novo("entrada")); }}><ArrowDownLeft className="h-4 w-4" /> Lançar entrada</button>
           <button className="btn-primary" onClick={() => { setErro(null); setEdit(novo("saida")); }}><ArrowUpRight className="h-4 w-4" /> Lançar gasto</button>
@@ -138,7 +151,7 @@ export function Financeiro() {
         </select>
         <button className="btn-secondary ml-auto" disabled={!movs.length} onClick={exportar}><Download className="h-4 w-4" /> Exportar CSV</button>
       </div>
-      <ErrorNote error={erroQ || marcarPago.error || salvarFrete.error} />
+      <ErrorNote error={erroQ || erroConfirmar} />
 
       {carregando ? <Loading /> : (
         <div className="space-y-5">
@@ -176,12 +189,12 @@ export function Financeiro() {
               <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <Panel flush>
                   <Table
-                    head={<tr><th>Data</th><th>Descrição</th><th className="hidden md:table-cell">Origem</th><th className="num">Entrada</th><th className="num">Saída</th></tr>}
-                    empty={!movs.length && <EmptyState icon={<Wallet className="h-8 w-8" />} title="Nada neste mês" text="Fretes, diesel e gastos do caminhão aparecem aqui sozinhos. Para parcelas, impostos ou salários, use Lançar gasto." />}
+                    head={<tr><th>Data</th><th>Descrição</th><th className="hidden md:table-cell">Origem</th><th className="num">Entrada</th><th className="num">Saída</th>{edita && <th><span className="sr-only">Confirmação</span></th>}</tr>}
+                    empty={!movs.length && <EmptyState icon={<Wallet className="h-8 w-8" />} title="Nada neste mês" text="Fretes, diesel e gastos do caminhão aparecem aqui como pendentes. Para parcelas, impostos ou salários, use Lançar gasto." />}
                   >
                     {movs.map((m) => (
                       <tr key={m.chave} className={m.lancamento && edita ? "clicavel" : ""} onClick={() => m.lancamento && edita && abrir(m.lancamento)}>
-                        <td className="whitespace-nowrap">{fmtData(m.data)}{!m.pago && <div className="text-xs text-palha-texto">previsto</div>}</td>
+                        <td className="whitespace-nowrap">{fmtData(m.data)}{!m.pago && <div className="text-xs font-medium text-palha-texto">pendente</div>}</td>
                         <td>
                           <div className="font-medium">{m.categoria}</div>
                           <div className="text-xs text-stone-500">
@@ -192,12 +205,23 @@ export function Financeiro() {
                         <td className="hidden md:table-cell text-stone-600">{ORIGEM[m.origem]}</td>
                         <td className={`num ${m.pago ? "text-capim-escuro" : "text-stone-400"}`}>{m.tipo === "entrada" ? fmt2(m.valor) : ""}</td>
                         <td className={`num ${m.pago ? "" : "text-stone-400"}`}>{m.tipo === "saida" ? fmt2(m.valor) : ""}</td>
+                        {edita && (
+                          <td className="w-0 whitespace-nowrap text-right">
+                            {m.pago ? (
+                              <button className="text-xs text-stone-500 underline hover:text-stone-800" disabled={confirmando} onClick={(e) => { e.stopPropagation(); quitar(m, null); }}>Desfazer</button>
+                            ) : (
+                              <button className="btn-secondary btn-sm" disabled={confirmando} onClick={(e) => { e.stopPropagation(); setQuitando({ m, data: hj }); }}>
+                                <Check className="h-3.5 w-3.5" /> {m.tipo === "saida" ? "Paguei" : "Recebi"}
+                              </button>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     ))}
                     {movs.length > 0 && (
                       <tr className="font-semibold">
                         <td colSpan={2}>Realizado no mês</td><td className="hidden md:table-cell" />
-                        <td className="num text-capim-escuro">{fmt2(t.entradas)}</td><td className="num">{fmt2(t.saidas)}</td>
+                        <td className="num text-capim-escuro">{fmt2(t.entradas)}</td><td className="num">{fmt2(t.saidas)}</td>{edita && <td />}
                       </tr>
                     )}
                   </Table>
@@ -215,13 +239,39 @@ export function Financeiro() {
                 edita={edita}
                 camMap={camMap}
                 onAbrir={abrir}
-                onQuitar={quitar}
-                ocupado={marcarPago.isPending || salvarFrete.isPending}
+                onQuitar={(m) => quitar(m, hj)}
+                onOutraData={(m) => setQuitando({ m, data: hj })}
+                ocupado={confirmando}
               />
             )}
           </div>
         </div>
       )}
+
+      <Modal
+        open={!!quitando}
+        onClose={() => setQuitando(null)}
+        title={quitando?.m.tipo === "entrada" ? "Confirmar recebimento" : "Confirmar pagamento"}
+        footer={<>
+          <button className="btn-secondary" onClick={() => setQuitando(null)}>Cancelar</button>
+          <button className="btn-primary" disabled={confirmando || !quitando?.data} onClick={() => quitando && quitar(quitando.m, quitando.data)}>
+            {quitando?.m.tipo === "entrada" ? "Confirmar recebimento" : "Confirmar pagamento"}
+          </button>
+        </>}
+      >
+        {quitando && (
+          <div className="space-y-3">
+            <ErrorNote error={erroConfirmar} />
+            <p className="text-sm">
+              <span className="font-semibold">{quitando.m.categoria}</span>, {quitando.m.descricao || ORIGEM[quitando.m.origem]}:{" "}
+              <span className="numero-sm font-semibold">{fmtBRL(quitando.m.valor)}</span>
+            </p>
+            <Field label={quitando.m.tipo === "entrada" ? "Recebido em" : "Pago em"} hint="O valor entra no saldo do mês desta data.">
+              <input className="input" type="date" value={quitando.data} onChange={(e) => setQuitando({ ...quitando, data: e.target.value })} />
+            </Field>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={!!edit}
@@ -309,16 +359,16 @@ function Linha({ rotulo, valor, fraco, forte, tom }: { rotulo: string; valor: st
   );
 }
 
-function Contas({ lista, tipo, hoje: hj, edita, camMap, onAbrir, onQuitar, ocupado }: {
+function Contas({ lista, tipo, hoje: hj, edita, camMap, onAbrir, onQuitar, onOutraData, ocupado }: {
   lista: Movimento[]; tipo: TipoLancamento; hoje: string; edita: boolean; camMap: Map<string, { placa: string }>;
-  onAbrir: (l: Lancamento) => void; onQuitar: (m: Movimento) => void; ocupado: boolean;
+  onAbrir: (l: Lancamento) => void; onQuitar: (m: Movimento) => void; onOutraData: (m: Movimento) => void; ocupado: boolean;
 }) {
   const total = lista.reduce((s, m) => s + m.valor, 0);
   return (
     <Panel flush>
       <Table
         head={<tr><th>Vencimento</th><th>Descrição</th><th className="num">Valor</th><th /></tr>}
-        empty={!lista.length && <EmptyState icon={<Check className="h-8 w-8" />} title={tipo === "saida" ? "Nenhuma conta a pagar" : "Nada a receber"} text={tipo === "saida" ? "Lance parcelas e contas com vencimento para ver aqui o que vem pela frente." : "Saldos de fretes ainda não pagos e entradas futuras aparecem aqui."} />}
+        empty={!lista.length && <EmptyState icon={<Check className="h-8 w-8" />} title={tipo === "saida" ? "Nenhuma conta a pagar" : "Nada a receber"} text={tipo === "saida" ? "Diesel, gastos do caminhão, comissões e contas lançadas ficam aqui até você confirmar o pagamento." : "Adiantamentos e saldos de fretes e entradas lançadas ficam aqui até você confirmar o recebimento."} />}
       >
         {lista.map((m) => {
           const vencida = m.data < hj;
@@ -338,9 +388,12 @@ function Contas({ lista, tipo, hoje: hj, edita, camMap, onAbrir, onQuitar, ocupa
               <td className={`num font-semibold ${vencida && tipo === "saida" ? "text-barro-texto" : ""}`}>{fmt2(m.valor)}</td>
               <td className="w-0 text-right">
                 {edita && (
-                  <button className="btn-secondary btn-sm whitespace-nowrap" disabled={ocupado} onClick={(e) => { e.stopPropagation(); onQuitar(m); }}>
-                    <Check className="h-3.5 w-3.5" /> {tipo === "saida" ? "Paguei hoje" : "Recebi hoje"}
-                  </button>
+                  <div className="flex items-center justify-end gap-2">
+                    <button className="whitespace-nowrap text-xs text-stone-500 underline hover:text-stone-800" disabled={ocupado} onClick={(e) => { e.stopPropagation(); onOutraData(m); }}>Outra data</button>
+                    <button className="btn-secondary btn-sm whitespace-nowrap" disabled={ocupado} onClick={(e) => { e.stopPropagation(); onQuitar(m); }}>
+                      <Check className="h-3.5 w-3.5" /> {tipo === "saida" ? "Paguei hoje" : "Recebi hoje"}
+                    </button>
+                  </div>
                 )}
               </td>
             </tr>

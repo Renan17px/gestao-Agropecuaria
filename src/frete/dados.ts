@@ -95,7 +95,7 @@ export const useGastos = (de?: string, ate?: string, freteIds?: string[]) =>
     return { data: rows.map(normGasto), error: null };
   }, [de, ate, freteIds?.join(",")]);
 
-type Tabela = "frete_caminhoes" | "frete_motoristas" | "fretes" | "frete_abastecimentos" | "frete_gastos" | "frete_lancamentos";
+export type Tabela = "frete_caminhoes" | "frete_motoristas" | "fretes" | "frete_abastecimentos" | "frete_gastos" | "frete_lancamentos";
 
 /** Grava (insere ou atualiza pelo id) e devolve a linha. */
 export function useSalvar<T extends { id?: string }>(tabela: Tabela, onDone?: (r: { id: string }) => void) {
@@ -120,14 +120,60 @@ export const useGastosDoFrete = (freteId: string | undefined) =>
 // Financeiro
 // ---------------------------------------------------------------------------
 
-/** Abastecimentos pela data em que foram pagos (regime de caixa). */
+/** Filtro do mês no regime de caixa: confirmado no mês, ou pendente com data prevista no mês. */
+const doMes = (campoData: string, campoPago: string, de: string, ate: string) =>
+  `and(${campoPago}.gte.${de},${campoPago}.lte.${ate}),and(${campoPago}.is.null,${campoData}.gte.${de},${campoData}.lte.${ate})`;
+
+/** Abastecimentos pagos no mês, ou ainda pendentes com data no mês. */
 export const useAbastecimentosPeriodo = (de: string, ate: string) =>
   useFarmQuery<Abastecimento[]>("frete_abastecimentos", async (f) => {
     const r = await buscarTudo<Abastecimento>("Abastecimentos", () =>
-      supabase.from("frete_abastecimentos").select("*").eq("farm_id", f).gte("data", de).lte("data", ate).order("data"), { teto: 50_000 });
+      supabase.from("frete_abastecimentos").select("*").eq("farm_id", f).or(doMes("data", "pago_em", de, ate)).order("data"), { teto: 50_000 });
     if (r.error || !r.data) return { data: null, error: r.error };
     return { data: r.data.map(normAbast), error: null };
   }, ["periodo", de, ate]);
+
+/** Gastos do caminhão pagos no mês, ou ainda pendentes com data no mês. */
+export const useGastosCaixa = (de: string, ate: string) =>
+  useFarmQuery<GastoCaminhao[]>("frete_gastos", async (f) => {
+    const r = await buscarTudo<GastoCaminhao>("Gastos do caminhão", () =>
+      supabase.from("frete_gastos").select("*").eq("farm_id", f).or(doMes("data", "pago_em", de, ate)).order("data"), { teto: 50_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normGasto), error: null };
+  }, ["caixa", de, ate]);
+
+/** Fretes com algum dinheiro (adiantamento, saldo ou comissão) confirmado no mês ou previsto para ele. */
+export const useFretesCaixa = (de: string, ate: string) =>
+  useFarmQuery<Frete[]>("fretes", async (f) => {
+    const r = await buscarTudo<Frete>("Fretes", () =>
+      supabase.from("fretes").select("*").eq("farm_id", f)
+        .or([
+          `and(data.gte.${de},data.lte.${ate})`,
+          `and(adiantamento_recebido_em.gte.${de},adiantamento_recebido_em.lte.${ate})`,
+          `and(saldo_recebido_em.gte.${de},saldo_recebido_em.lte.${ate})`,
+          `and(comissao_paga_em.gte.${de},comissao_paga_em.lte.${ate})`,
+        ].join(","))
+        .order("data"), { teto: 20_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normFrete), error: null };
+  }, ["caixa", de, ate]);
+
+/** Abastecimentos e gastos do caminhão ainda não confirmados como pagos, de qualquer mês. */
+export const useAbastecimentosAbertos = () =>
+  useFarmQuery<Abastecimento[]>("frete_abastecimentos", async (f) => {
+    const r = await buscarTudo<Abastecimento>("Diesel a pagar", () =>
+      supabase.from("frete_abastecimentos").select("*").eq("farm_id", f).is("pago_em", null).order("data"), { teto: 50_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normAbast), error: null };
+  }, ["abertos"]);
+
+export const useGastosAbertos = () =>
+  useFarmQuery<GastoCaminhao[]>("frete_gastos", async (f) => {
+    const r = await buscarTudo<GastoCaminhao>("Gastos a pagar", () =>
+      supabase.from("frete_gastos").select("*").eq("farm_id", f).is("pago_em", null).order("data"), { teto: 50_000 });
+    if (r.error || !r.data) return { data: null, error: r.error };
+    return { data: r.data.map(normGasto), error: null };
+  }, ["abertos"]);
 
 /** Lançamentos do mês: pagos no mês, ou ainda abertos com vencimento no mês. */
 export const useLancamentos = (de: string, ate: string) =>
@@ -149,14 +195,16 @@ export const useLancamentosAbertos = () =>
     return { data: r.data.map(normLanc), error: null };
   }, ["abertos"]);
 
-/** Fretes com saldo ainda não recebido. */
-export const useFretesSaldoAberto = () =>
+/** Fretes com adiantamento, saldo ou comissão ainda não confirmados. */
+export const useFretesPendentes = () =>
   useFarmQuery<Frete[]>("fretes", async (f) => {
-    const r = await buscarTudo<Frete>("Fretes a receber", () =>
-      supabase.from("fretes").select("*").eq("farm_id", f).neq("status", "pago").gt("saldo", 0).order("data"), { teto: 20_000 });
+    const r = await buscarTudo<Frete>("Fretes pendentes", () =>
+      supabase.from("fretes").select("*").eq("farm_id", f)
+        .or("and(adiantamento.gt.0,adiantamento_recebido_em.is.null),and(saldo.gt.0,saldo_recebido_em.is.null),comissao_paga_em.is.null")
+        .order("data"), { teto: 20_000 });
     if (r.error || !r.data) return { data: null, error: r.error };
     return { data: r.data.map(normFrete), error: null };
-  }, ["saldo-aberto"]);
+  }, ["pendentes"]);
 
 type NovoLancamento = Omit<Lancamento, "id" | "farm_id">;
 

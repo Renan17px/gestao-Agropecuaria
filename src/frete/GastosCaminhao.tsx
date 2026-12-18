@@ -36,7 +36,7 @@ export function GastosCaminhao() {
     return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value, tone: "carvao" as const }));
   }, [linhas]);
 
-  const novo = (): Rascunho => ({ caminhao_id: cam || null, frete_id: null, data: hoje(), categoria: "Manutenção", descricao: "", valor: 0 });
+  const novo = (): Rascunho => ({ caminhao_id: cam || null, frete_id: null, data: hoje(), categoria: "Manutenção", descricao: "", valor: 0, pago_em: null });
   function enviar() {
     if (!edit) return;
     if (!edit.caminhao_id) return setErro("Escolha o caminhão.");

@@ -16,6 +16,7 @@ const NOVO: Rascunho = {
   numero: "", data: hoje(), cliente: "", produto: "", origem: null, destino: null, distancia_km: null, caminhao_id: null, motorista_id: null,
   peso_t: 0, tarifa: 0, adiantamento: 0, saldo: 0, seguro: 0, pedagio: 0, comissao_pct: 12, km_inicial: null, km_final: null,
   status: "em_andamento", observacao: "",
+  adiantamento_recebido_em: null, saldo_recebido_em: null, comissao_paga_em: null,
 };
 
 export function FreteForm() {
@@ -78,7 +79,9 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
     if (!f.tarifa) er.tarifa = "Informe a tarifa por tonelada.";
     if (f.km_inicial != null && f.km_final != null && f.km_final < f.km_inicial) er.km = "O KM na chegada é menor que o KM na saída.";
     setErros(er);
-    if (!Object.keys(er).length) salvar.mutate(f);
+    // "Pago" na situação é o usuário confirmando o saldo; voltar atrás desfaz a confirmação.
+    const saldo_recebido_em = f.status === "pago" ? f.saldo_recebido_em ?? hoje() : null;
+    if (!Object.keys(er).length) salvar.mutate({ ...f, saldo_recebido_em });
   }
 
   const msgDist =
