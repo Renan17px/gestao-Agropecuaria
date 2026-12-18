@@ -38,3 +38,10 @@ describe("resumo do mês", () => {
     expect(r.total.resultado).toBe(2768.32);
   });
 });
+
+describe("saldo sugerido", () => {
+  it("desconta adiantamento, seguro e pedágio do bruto", () => {
+    expect(contaFrete({ ...frete, pedagio: 0 }).saldoPrevisto).toBe(5451.48);
+    expect(contaFrete({ ...frete, pedagio: 712.8 }).saldoPrevisto).toBe(4738.68);
+  });
+});

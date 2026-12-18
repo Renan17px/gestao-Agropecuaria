@@ -55,7 +55,7 @@ export function contaFrete(f: Valores, abast: Pick<Abastecimento, "litros" | "to
     outrosGastos,
     despesas,
     sobra: r2(liquido - despesas),
-    saldoPrevisto: r2(bruto - f.adiantamento - f.seguro),
+    saldoPrevisto: r2(bruto - f.adiantamento - f.seguro - f.pedagio),
     kmRodado,
     consumo: kmRodado && litros ? r2(kmRodado / litros) : null,
     custoPorKm: kmRodado ? r2(despesas / kmRodado) : null,

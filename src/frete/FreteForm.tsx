@@ -164,9 +164,9 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
                 <div>
                   <Field label="Saldo"><Dinheiro value={f.saldo} onChange={(n) => set("saldo", n ?? 0)} /></Field>
                   <p className="mt-1 text-xs text-stone-500">
-                    {conta.bruto && f.adiantamento ? <>Pelas contas, o saldo seria {fmtBRL(conta.saldoPrevisto)}.{" "}
+                    {conta.bruto && f.adiantamento ? <>Bruto menos adiantamento, seguro e pedágio: {fmtBRL(conta.saldoPrevisto)}.{" "}
                       {Math.abs(conta.saldoPrevisto - f.saldo) > 0.004 && conta.saldoPrevisto > 0 && <button type="button" className="font-medium text-capim-escuro underline" onClick={() => set("saldo", conta.saldoPrevisto)}>Usar este valor</button>}
-                    </> : "Valor bruto menos adiantamento e seguro."}
+                    </> : "Valor bruto menos adiantamento, seguro e pedágio."}
                   </p>
                 </div>
               </div>
