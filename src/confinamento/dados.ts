@@ -67,22 +67,37 @@ export const useBaias = () =>
 export const useDiasBaia = (desde: string, ate: string) =>
   useFarmQuery<DiaBaia[]>(
     "feedlot_days",
-    (f) => supabase.from("feedlot_days").select("*").eq("farm_id", f).gte("data", desde).lte("data", ate).limit(5000),
+    (f) => emPaginas<DiaBaia>((de, a) => supabase.from("feedlot_days").select("*").eq("farm_id", f).gte("data", desde).lte("data", ate).order("id").range(de, a)),
     [desde, ate],
   );
+
+/**
+ * A API devolve no máximo 1.000 linhas por pedido: busca em páginas, com
+ * desempate por id para não pular nem repetir linhas.
+ */
+async function emPaginas<T>(pagina: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: unknown }>, teto = 50_000) {
+  const out: T[] = [];
+  for (let de = 0; de < teto; de += 1000) {
+    const { data, error } = await pagina(de, de + 999);
+    if (error) return { data: null, error };
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return { data: out, error: null };
+}
 
 /** Tratos lançados nas baias desde uma data. */
 export const useTratosBaia = (desde: string) =>
   useFarmQuery<TratoBaia[]>(
     "feedings-baias",
-    (f) => supabase.from("feedings").select("*").eq("farm_id", f).not("pen_id", "is", null).gte("data", desde).order("data").limit(20000),
+    (f) => emPaginas<TratoBaia>((de, ate) => supabase.from("feedings").select("*").eq("farm_id", f).not("pen_id", "is", null).gte("data", desde).order("data").order("id").range(de, ate)),
     [desde],
   );
 
 export const useTarefasConf = (desde: string, ate: string) =>
   useFarmQuery<TarefaConf[]>(
     "tasks-confinamento",
-    (f) => supabase.from("tasks").select("*").eq("farm_id", f).not("origem", "is", null).gte("data_prevista", desde).lte("data_prevista", ate).limit(5000),
+    (f) => emPaginas<TarefaConf>((de, a) => supabase.from("tasks").select("*").eq("farm_id", f).not("origem", "is", null).gte("data_prevista", desde).lte("data_prevista", ate).order("id").range(de, a)),
     [desde, ate],
   );
 
@@ -100,7 +115,7 @@ export const useLotesResumo = () =>
 export const usePesagensDesde = (desde: string, enabled = true) =>
   useFarmQuery<Array<{ data: string; animal_id: string | null; lot_id: string | null; peso_kg: number; n_animais: number }>>(
     "weighings-conf",
-    (f) => supabase.from("weighings").select("data, animal_id, lot_id, peso_kg, n_animais").eq("farm_id", f).gte("data", desde).order("data").limit(30000),
+    (f) => emPaginas((de, ate) => supabase.from("weighings").select("id, data, animal_id, lot_id, peso_kg, n_animais").eq("farm_id", f).gte("data", desde).order("data").order("id").range(de, ate)),
     [desde],
     enabled,
   );
