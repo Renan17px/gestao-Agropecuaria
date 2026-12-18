@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet } from "react-router-dom";
-import { Building2, CalendarRange, IdCard, LogOut, Wallet, Menu, Route as Rota, Truck, Wrench, X, type LucideIcon } from "lucide-react";
+import { CalendarRange, IdCard, LogOut, Menu, Route as Rota, Truck, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFarm, usePode } from "@/farm/FarmProvider";
-import { FarmSelector } from "@/components/FarmSelector";
 import { FullScreenLoader } from "@/components/FullScreenLoader";
 import { Logo } from "@/components/Logo";
 import { AvisoCorte } from "@/components/AvisoCorte";
@@ -99,11 +98,11 @@ export function TransportesLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={`sticky top-0 z-20 flex items-center gap-3 border-b border-[#cbd1cb] bg-cal/95 px-4 py-2.5 backdrop-blur print:hidden ${farms.length > 1 ? "" : "md:hidden"}`}>
+        <header className={`sticky top-0 z-20 flex items-center gap-3 border-b border-[#cbd1cb] bg-cal/95 px-4 py-2.5 backdrop-blur print:hidden md:hidden`}>
           <button className="rounded p-1.5 hover:bg-stone-900/5 md:hidden" onClick={() => setMenuAberto(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5" />
           </button>
-          {farms.length > 1 ? <FarmSelector icone={Building2} titulo="Suas empresas" criar={false} /> : <span className="font-bold md:hidden">Transportes</span>}
+          <span className="font-bold">Transportes</span>
         </header>
         <main className="flex-1 px-4 py-6 md:px-10 md:py-9">
           <AvisoCorte className="mb-4 print:hidden" />

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronsUpDown, Plus, Tractor, type LucideIcon } from "lucide-react";
+import { Check, ChevronsUpDown, Plus, Tractor } from "lucide-react";
 import { useFarm } from "@/farm/FarmProvider";
 import { ROLE_LABEL } from "@/lib/types";
 
-/** No site de Transportes a mesma conta aparece como "empresa", sem o atalho de nova fazenda. */
-export function FarmSelector({ icone: Icone = Tractor, titulo = "Suas fazendas", criar = true }: { icone?: LucideIcon; titulo?: string; criar?: boolean } = {}) {
+export function FarmSelector() {
   const { farms, current, selectFarm } = useFarm();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -35,7 +34,7 @@ export function FarmSelector({ icone: Icone = Tractor, titulo = "Suas fazendas",
         aria-expanded={open}
         className="flex max-w-[16rem] items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-left text-sm shadow-sm hover:bg-stone-50"
       >
-        <Icone className="h-4 w-4 shrink-0 text-campo-700" />
+        <Tractor className="h-4 w-4 shrink-0 text-campo-700" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{current.name}</span>
           <span className="block truncate text-xs text-stone-500">{ROLE_LABEL[current.role]}</span>
@@ -45,7 +44,7 @@ export function FarmSelector({ icone: Icone = Tractor, titulo = "Suas fazendas",
 
       {open && (
         <div className="absolute left-0 z-30 mt-1 w-72 rounded-lg border border-stone-200 bg-white p-1 shadow-lg" role="listbox">
-          <p className="px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-stone-500">{titulo}</p>
+          <p className="px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-stone-500">Suas fazendas</p>
           {farms.map((f) => (
             <button
               key={f.id}
@@ -66,7 +65,6 @@ export function FarmSelector({ icone: Icone = Tractor, titulo = "Suas fazendas",
               </span>
             </button>
           ))}
-          {criar && <>
           <div className="my-1 border-t border-stone-100" />
           <button
             onClick={() => {
@@ -77,7 +75,6 @@ export function FarmSelector({ icone: Icone = Tractor, titulo = "Suas fazendas",
           >
             <Plus className="h-4 w-4" /> Nova fazenda
           </button>
-          </>}
         </div>
       )}
     </div>
