@@ -10,7 +10,7 @@ export type Origem = "frete" | "abastecimento" | "gasto" | "lancamento";
 export interface Alvo {
   tabela: "fretes" | "frete_abastecimentos" | "frete_gastos" | "frete_lancamentos";
   id: string;
-  campo: "adiantamento_recebido_em" | "saldo_recebido_em" | "comissao_paga_em" | "pago_em";
+  campo: "adiantamento_recebido_em" | "saldo_recebido_em" | "comissao_paga_em" | "comissao_saldo_paga_em" | "pago_em";
 }
 
 export interface Movimento {
@@ -49,7 +49,10 @@ export function movimentosDoFrete(f: Frete, motorista?: string): Movimento[] {
   const m: Movimento[] = [];
   if (f.adiantamento > 0) m.push(mov("adiant", "entrada", "Adiantamento de frete", desc, f.adiantamento, "adiantamento_recebido_em"));
   if (f.saldo > 0) m.push(mov("saldo", "entrada", "Saldo de frete", desc, f.saldo, "saldo_recebido_em"));
-  if (c.comissao > 0) m.push(mov("comissao", "saida", `Comissão ${motorista ? `de ${motorista}` : "sem motorista"} (${num(f).toLowerCase()})`, num(f), c.comissao, "comissao_paga_em"));
+  // A comissão sai em duas partes, cada uma paga e confirmada à parte.
+  const quem = motorista ?? "sem motorista";
+  if (c.comissaoAdiantamento > 0) m.push(mov("comissao", "saida", `Comissão do adiantamento, ${quem}`, num(f), c.comissaoAdiantamento, "comissao_paga_em"));
+  if (c.comissaoSaldo > 0) m.push(mov("comissao-saldo", "saida", `Comissão do saldo, ${quem}`, num(f), c.comissaoSaldo, "comissao_saldo_paga_em"));
   // A comissão fica separada por motorista, para saber quanto cada um recebe.
   return m;
 }

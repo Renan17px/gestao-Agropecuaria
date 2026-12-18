@@ -57,7 +57,10 @@ export interface Frete extends Autoria {
   /** Datas em que o usuário confirmou o dinheiro; null = pendente. */
   adiantamento_recebido_em: string | null;
   saldo_recebido_em: string | null;
+  /** Comissão sobre o adiantamento. */
   comissao_paga_em: string | null;
+  /** Comissão sobre o saldo. */
+  comissao_saldo_paga_em: string | null;
 }
 
 export interface Abastecimento extends Autoria {
