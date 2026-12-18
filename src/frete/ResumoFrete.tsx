@@ -8,11 +8,11 @@ import { fmtBRL } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { resumoPeriodo } from "./calculo";
 import { useAbastecimentos, useCaminhoes, useFretes, useGastos, useMotoristas } from "./dados";
-import { Placa, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { Placa, SeletorMes, fmt2, limitesMes, useMes, AvisoOutroMes } from "./comuns";
 
 export function ResumoFrete() {
   const pode = usePode();
-  const [mes, setMes] = useState(mesAtual);
+  const [mes, setMes] = useMes();
   const [cam, setCam] = useState("");
   const { de, ate } = limitesMes(mes);
   const caminhoes = useCaminhoes();
@@ -36,7 +36,7 @@ export function ResumoFrete() {
   };
 
   function exportar() {
-    baixarCsv(`frete-resumo-${mes}`, ["Caminhão", "Fretes", "Toneladas", "Receita líquida", "Diesel", "Comissão", "Pedágio e outros", "Gastos do caminhão", "Resultado"], [
+    baixarCsv(`frete-resumo-${mes}`, ["Caminhão", "Fretes", "Toneladas", "Receita líquida", "Diesel", "Comissão", "Outros gastos de viagem", "Gastos do caminhão", "Resultado"], [
       ...r.linhas.map((l) => [l.caminhao_id ? camMap.get(l.caminhao_id)?.placa : "Sem caminhão", l.fretes, l.toneladas, l.receita, l.diesel, l.comissao, l.pedagioOutros, l.gastosCaminhao, l.resultado]),
       ["Total", t.fretes, t.toneladas, t.receita, t.diesel, t.comissao, t.pedagioOutros, t.gastosCaminhao, t.resultado],
     ]);
@@ -63,7 +63,7 @@ export function ResumoFrete() {
           <EmptyState
             icon={<Truck className="h-8 w-8" />}
             title="Nada lançado neste mês"
-            text={caminhoes.data?.length ? "Lance um frete com data neste mês, ou volte para um mês anterior." : "Comece cadastrando os caminhões e os motoristas."}
+            text={caminhoes.data?.length ? <>O resumo mostra os fretes pela data do carregamento.<AvisoOutroMes mes={mes} onIr={setMes} /></> : "Comece cadastrando os caminhões e os motoristas."}
             action={pode.editar("frete") && (caminhoes.data?.length ? <Link className="btn-primary" to="/transportes/fretes/novo">Lançar frete</Link> : <Link className="btn-primary" to="/transportes/caminhoes">Cadastrar caminhão</Link>)}
           />
         </Panel>
@@ -82,7 +82,7 @@ export function ResumoFrete() {
                   ["Receita líquida dos fretes", t.receita],
                   ["Diesel", -t.diesel],
                   ["Comissão dos motoristas", -t.comissao],
-                  ["Pedágio e outros gastos de viagem", -t.pedagioOutros],
+                  ["Outros gastos de viagem", -t.pedagioOutros],
                   ["Gastos dos caminhões fora de viagem", -t.gastosCaminhao],
                 ].map(([l, v]) => (
                   <div key={l as string} className="flex justify-between gap-4 py-2"><dt className="text-stone-600">{l}</dt><dd className="numero-sm">{fmtBRL(v as number)}</dd></div>
@@ -93,7 +93,7 @@ export function ResumoFrete() {
           </div>
 
           <Panel title="Por caminhão" flush>
-            <Table head={<tr><th>Caminhão</th><th className="hidden md:table-cell">Motorista</th><th className="num">Fretes</th><th className="num">Toneladas</th><th className="num">Receita líquida</th><th className="num">Diesel</th><th className="num">Comissão</th><th className="num hidden lg:table-cell">Pedágio e outros</th><th className="num hidden lg:table-cell">Gastos do caminhão</th><th className="num">Resultado</th></tr>}>
+            <Table head={<tr><th>Caminhão</th><th className="hidden md:table-cell">Motorista</th><th className="num">Fretes</th><th className="num">Toneladas</th><th className="num">Receita líquida</th><th className="num">Diesel</th><th className="num">Comissão</th><th className="num hidden lg:table-cell">Outros de viagem</th><th className="num hidden lg:table-cell">Gastos do caminhão</th><th className="num">Resultado</th></tr>}>
               {r.linhas.map((l) => {
                 const c = l.caminhao_id ? camMap.get(l.caminhao_id) : undefined;
                 return (

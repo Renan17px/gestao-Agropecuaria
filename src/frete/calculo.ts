@@ -25,14 +25,15 @@ type Valores = Pick<Frete, "peso_t" | "tarifa" | "adiantamento" | "saldo" | "seg
 
 /**
  * Regras confirmadas com o dono (planilha do frete 514183):
- * frete líquido = adiantamento + saldo − seguro;
+ * quem contrata já desconta seguro e pedágio do saldo (saldo = bruto − adiantamento − seguro − pedágio),
+ * então eles não saem de novo: frete líquido = adiantamento + saldo;
  * comissão = % do adiantamento + % do saldo, cada parte arredondada em centavos;
- * sobra = líquido − (diesel + comissão + pedágio + outros gastos do frete).
+ * sobra = líquido − (diesel + comissão + outros gastos do frete).
  */
 export function contaFrete(f: Valores, abast: Pick<Abastecimento, "litros" | "total">[] = [], gastos: Pick<GastoCaminhao, "valor">[] = []): ContaFrete {
   const pc = (f.comissao_pct || 0) / 100;
   const bruto = r2(f.peso_t * f.tarifa);
-  const liquido = r2(f.adiantamento + f.saldo - f.seguro);
+  const liquido = r2(f.adiantamento + f.saldo);
   const comissaoAdiantamento = r2(f.adiantamento * pc);
   const comissaoSaldo = r2(f.saldo * pc);
   const comissao = r2(comissaoAdiantamento + comissaoSaldo);
@@ -40,7 +41,7 @@ export function contaFrete(f: Valores, abast: Pick<Abastecimento, "litros" | "to
   const litros = abast.reduce((s, a) => s + a.litros, 0);
   const outrosGastos = r2(gastos.reduce((s, g) => s + g.valor, 0));
   const pedagio = r2(f.pedagio || 0);
-  const despesas = r2(diesel + comissao + pedagio + outrosGastos);
+  const despesas = r2(diesel + comissao + outrosGastos);
   const kmRodado = f.km_inicial != null && f.km_final != null && f.km_final > f.km_inicial ? f.km_final - f.km_inicial : null;
   return {
     bruto,
@@ -55,7 +56,7 @@ export function contaFrete(f: Valores, abast: Pick<Abastecimento, "litros" | "to
     outrosGastos,
     despesas,
     sobra: r2(liquido - despesas),
-    saldoPrevisto: r2(bruto - f.adiantamento - f.seguro),
+    saldoPrevisto: r2(bruto - f.adiantamento - f.seguro - f.pedagio),
     kmRodado,
     consumo: kmRodado && litros ? r2(kmRodado / litros) : null,
     custoPorKm: kmRodado ? r2(despesas / kmRodado) : null,
@@ -97,7 +98,7 @@ export function resumoPeriodo(fretes: Frete[], abast: Abastecimento[], gastos: G
     l.receita += c.liquido;
     l.diesel += c.diesel;
     l.comissao += c.comissao;
-    l.pedagioOutros += c.pedagio + c.outrosGastos;
+    l.pedagioOutros += c.outrosGastos;
   }
   for (const g of gastos) {
     if (g.frete_id) continue;

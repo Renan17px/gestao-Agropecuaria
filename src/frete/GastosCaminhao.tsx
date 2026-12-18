@@ -8,14 +8,14 @@ import { fmtBRL, fmtData, hoje } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { Dinheiro } from "./campos";
 import { useApagar, useCaminhoes, useFretes, useGastos, useSalvar } from "./dados";
-import { SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { SeletorMes, fmt2, limitesMes, useMes } from "./comuns";
 import { CATEGORIAS_GASTO, type GastoCaminhao } from "./tipos";
 
 type Rascunho = Omit<GastoCaminhao, "id" | "farm_id"> & { id?: string };
 
 export function GastosCaminhao() {
   const edita = usePode().editar("frete");
-  const [mes, setMes] = useState(mesAtual);
+  const [mes, setMes] = useMes();
   const [cam, setCam] = useState("");
   const { de, ate } = limitesMes(mes);
   const q = useGastos(de, ate);

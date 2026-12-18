@@ -39,7 +39,7 @@ export function FreteFicha() {
   const partes = [
     { n: "Diesel", v: c.diesel, cor: "bg-carvao" },
     { n: "Comissão", v: c.comissao, cor: "bg-stone-500" },
-    { n: "Pedágio e outros", v: c.pedagio + c.outrosGastos, cor: "bg-palha-texto" },
+    { n: "Outros gastos", v: c.outrosGastos, cor: "bg-palha-texto" },
     { n: "Sobra", v: Math.max(c.sobra, 0), cor: "bg-campo-700" },
   ].filter((p) => p.v > 0);
   const base = Math.max(c.liquido, c.despesas, 1);
@@ -52,7 +52,7 @@ export function FreteFicha() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <Link to="/transportes/fretes" className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← Fretes</Link>
+          <Link to={`/transportes/fretes?mes=${f.data.slice(0, 7)}`} className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← Fretes</Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="titulo-app">Frete {f.numero || "sem número"}</h1>
             <EtiquetaStatus status={f.status} />
@@ -75,24 +75,34 @@ export function FreteFicha() {
 
       <section aria-labelledby="para-onde" className="space-y-2">
         <h2 id="para-onde" className="font-semibold">Para onde foi o frete líquido de {fmtBRL(c.liquido)}</h2>
-        <div className="flex min-h-14 overflow-hidden rounded-lg bg-stone-200">
+        {/* A barra só mostra a proporção; nomes e valores ficam na legenda, que nunca fica apertada. */}
+        <div aria-hidden className="flex h-5 overflow-hidden rounded-md bg-stone-200">
           {partes.map((p) => (
-            <div key={p.n} className={`${p.cor} min-w-0 overflow-hidden px-3 py-2 text-white`} style={{ width: `${(p.v / base) * 100}%` }} title={`${p.n}: ${fmtBRL(p.v)}`}>
-              <div className="truncate text-xs font-medium">{p.n}</div>
-              <div className="numero-sm truncate">{fmtBRL(p.v)}</div>
-            </div>
+            <div key={p.n} className={`${p.cor} min-w-[4px] border-r-2 border-cal last:border-r-0`} style={{ width: `${(p.v / base) * 100}%` }} title={`${p.n}: ${fmtBRL(p.v)}`} />
           ))}
         </div>
         <div aria-hidden className="h-1" style={{ background: "repeating-linear-gradient(90deg, var(--color-ouro) 0 28px, transparent 28px 48px)" }} />
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-3 pt-1 lg:grid-cols-4">
+          {partes.map((p) => (
+            <li key={p.n} className="flex items-start gap-2.5">
+              <span aria-hidden className={`${p.cor} mt-1 h-3 w-3 shrink-0 rounded-sm`} />
+              <span className="min-w-0">
+                <span className="block text-sm text-stone-600">{p.n} <span className="text-stone-400">{Math.round((p.v / base) * 100)}%</span></span>
+                <span className="numero-sm block text-base">{fmtBRL(p.v)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
         {falta && <p className="text-sm font-medium text-barro-texto">Os gastos passaram o frete líquido em {fmtBRL(-c.sobra)}.</p>}
       </section>
 
       <div className="grid gap-5 md:grid-cols-3">
         <Panel title="Carga">
-          <Linhas linhas={[["Peso", `${fmtNum(f.peso_t, 3)} t`], ["Tarifa", `${fmtBRL(f.tarifa)} por t`], ["Valor bruto", fmtBRL(c.bruto)], ...(f.distancia_km ? [["Distância", `${fmtInt(f.distancia_km)} km`] as [string, string]] : [])]} />
+          <Linhas linhas={[...(f.produto ? [["Produto", f.produto] as [string, string]] : []), ["Peso", `${fmtNum(f.peso_t, 3)} t`], ["Tarifa", `${fmtBRL(f.tarifa)} por t`], ["Valor bruto", fmtBRL(c.bruto)], ...(f.distancia_km ? [["Distância", `${fmtInt(f.distancia_km)} km`] as [string, string]] : [])]} />
         </Panel>
         <Panel title="Recebimentos">
-          <Linhas linhas={[["Adiantamento", fmtBRL(f.adiantamento)], ["Saldo", fmtBRL(f.saldo)], ["Seguro descontado", fmtBRL(-f.seguro)]]} total={["Frete líquido", fmtBRL(c.liquido)]} />
+          <Linhas linhas={[["Adiantamento", fmtBRL(f.adiantamento)], ["Saldo", fmtBRL(f.saldo)]]} total={["Frete líquido", fmtBRL(c.liquido)]} />
+          {(f.seguro > 0 || f.pedagio > 0) && <p className="mt-2 text-xs text-stone-500">O saldo já vem sem {[f.seguro > 0 && `seguro (${fmtBRL(f.seguro)})`, f.pedagio > 0 && `pedágio (${fmtBRL(f.pedagio)})`].filter(Boolean).join(" e ")}.</p>}
         </Panel>
         <Panel title={`Comissão de ${primeiro} (${pct}%)`}>
           <Linhas linhas={[["Sobre o adiantamento", fmtBRL(c.comissaoAdiantamento)], ["Sobre o saldo", fmtBRL(c.comissaoSaldo)]]} total={["Total", fmtBRL(c.comissao)]} />
@@ -118,7 +128,7 @@ export function FreteFicha() {
       </Panel>
 
       <Panel title="Outros gastos da viagem" flush actions={edita && <button className="btn-secondary btn-sm" onClick={() => setModal("gasto")}><Plus className="h-3.5 w-3.5" /> Lançar</button>}>
-        {gastos.length === 0 ? <p className="px-4 py-6 text-sm text-stone-500">Nenhum gasto extra.{f.pedagio ? ` O pedágio de ${fmtBRL(f.pedagio)} já está no frete.` : ""}</p> : (
+        {gastos.length === 0 ? <p className="px-4 py-6 text-sm text-stone-500">Nenhum gasto extra nesta viagem.</p> : (
           <Table head={<tr><th>Data</th><th>Categoria</th><th>Descrição</th><th className="num">Valor</th>{edita && <th><span className="sr-only">Ações</span></th>}</tr>}>
             {gastos.map((g) => (
               <tr key={g.id}>

@@ -37,6 +37,7 @@ export interface Frete extends Autoria {
   numero: string;
   data: string;
   cliente: string;
+  produto: string;
   origem: Cidade | null;
   destino: Cidade | null;
   distancia_km: number | null;
@@ -87,5 +88,45 @@ export const CATEGORIAS_GASTO = [
   "Documentação (IPVA, licenciamento, ANTT)",
   "Seguro do caminhão",
   "Parcela do financiamento",
+  "Outros",
+] as const;
+
+export type TipoLancamento = "entrada" | "saida";
+
+/** Lançamento manual do financeiro. Sem pago_em, é conta futura (a pagar ou a receber). */
+export interface Lancamento extends Autoria {
+  id: string;
+  farm_id: string;
+  tipo: TipoLancamento;
+  categoria: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  pago_em: string | null;
+  caminhao_id: string | null;
+  motorista_id: string | null;
+  grupo: string | null;
+  parcela: number | null;
+  parcelas: number | null;
+}
+
+export const CATEGORIAS_SAIDA = [
+  "Parcela do financiamento",
+  "Seguro do caminhão",
+  "Documentação (IPVA, licenciamento, ANTT)",
+  "Salários e encargos",
+  "Adiantamento ao motorista",
+  "Manutenção",
+  "Pneus",
+  "Impostos",
+  "Escritório e contas",
+  "Outros",
+] as const;
+
+export const CATEGORIAS_ENTRADA = [
+  "Frete avulso",
+  "Reembolso",
+  "Venda de bem",
+  "Dinheiro do dono",
   "Outros",
 ] as const;

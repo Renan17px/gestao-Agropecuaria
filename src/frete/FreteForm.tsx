@@ -7,12 +7,13 @@ import { distancia, type Distancia } from "./cidades";
 import { Decimal, Dinheiro, Inteiro } from "./campos";
 import { SeletorCidade } from "./SeletorCidade";
 import { useCaminhoes, useFrete, useFretes, useMotoristas, useSalvar } from "./dados";
+import { lembrarMes } from "./comuns";
 import type { Frete } from "./tipos";
 
 type Rascunho = Omit<Frete, "id" | "farm_id"> & { id?: string };
 
 const NOVO: Rascunho = {
-  numero: "", data: hoje(), cliente: "", origem: null, destino: null, distancia_km: null, caminhao_id: null, motorista_id: null,
+  numero: "", data: hoje(), cliente: "", produto: "", origem: null, destino: null, distancia_km: null, caminhao_id: null, motorista_id: null,
   peso_t: 0, tarifa: 0, adiantamento: 0, saldo: 0, seguro: 0, pedagio: 0, comissao_pct: 12, km_inicial: null, km_final: null,
   status: "em_andamento", observacao: "",
 };
@@ -35,7 +36,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
   const [dist, setDist] = useState<{ estado: "ocioso" | "calculando" | "ok" | "erro"; d?: Distancia }>({ estado: "ocioso" });
   const [erros, setErros] = useState<Record<string, string>>({});
   const primeira = useRef(true);
-  const salvar = useSalvar<Rascunho>("fretes", (r) => nav(`/transportes/fretes/${r.id}`));
+  const salvar = useSalvar<Rascunho>("fretes", (r) => { lembrarMes(f.data.slice(0, 7)); nav(`/transportes/fretes/${r.id}`); });
 
   const set = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -66,7 +67,8 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
 
   const conta = useMemo(() => contaFrete(f), [f]);
   const clientes = useMemo(() => [...new Set((todos.data ?? []).map((x) => x.cliente).filter(Boolean))].sort(), [todos.data]);
-  const antesDiesel = r2(conta.liquido - conta.comissao - f.pedagio);
+  const produtos = useMemo(() => [...new Set((todos.data ?? []).map((x) => x.produto).filter(Boolean))].sort(), [todos.data]);
+  const antesDiesel = r2(conta.liquido - conta.comissao);
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -102,10 +104,16 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
                 <Field label="Nº do frete"><input className="input tabular-nums" inputMode="numeric" placeholder="Ex: 514183" value={f.numero} onChange={(e) => set("numero", e.target.value.replace(/\D/g, "").slice(0, 12))} /></Field>
                 <Field label="Data do carregamento"><input className="input" type="date" value={f.data} onChange={(e) => set("data", e.target.value)} />{err("data")}</Field>
               </div>
-              <Field label="Cliente">
-                <input className="input" list="frete-clientes" placeholder="Ex: Rezende" value={f.cliente} onChange={(e) => set("cliente", e.target.value)} />
-                <datalist id="frete-clientes">{clientes.map((c) => <option key={c} value={c} />)}</datalist>
-              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Cliente">
+                  <input className="input" list="frete-clientes" placeholder="Ex: Rezende" value={f.cliente} onChange={(e) => set("cliente", e.target.value)} />
+                  <datalist id="frete-clientes">{clientes.map((c) => <option key={c} value={c} />)}</datalist>
+                </Field>
+                <Field label="Produto">
+                  <input className="input" list="frete-produtos" maxLength={120} placeholder="Ex: Soja em grão" value={f.produto} onChange={(e) => set("produto", e.target.value)} />
+                  <datalist id="frete-produtos">{produtos.map((p) => <option key={p} value={p} />)}</datalist>
+                </Field>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Peso"><Decimal casas={3} sufixo="t" placeholder="Ex: 48,92" value={f.peso_t || null} onChange={(n) => set("peso_t", n ?? 0)} />{err("peso")}</Field>
                 <Field label="Tarifa por tonelada"><Dinheiro value={f.tarifa} onChange={(n) => set("tarifa", n ?? 0)} />{err("tarifa")}</Field>
@@ -156,17 +164,17 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
                 <div>
                   <Field label="Saldo"><Dinheiro value={f.saldo} onChange={(n) => set("saldo", n ?? 0)} /></Field>
                   <p className="mt-1 text-xs text-stone-500">
-                    {conta.bruto && f.adiantamento ? <>Pelas contas, o saldo seria {fmtBRL(conta.saldoPrevisto)}.{" "}
+                    {conta.bruto && f.adiantamento ? <>Bruto menos adiantamento, seguro e pedágio: {fmtBRL(conta.saldoPrevisto)}.{" "}
                       {Math.abs(conta.saldoPrevisto - f.saldo) > 0.004 && conta.saldoPrevisto > 0 && <button type="button" className="font-medium text-capim-escuro underline" onClick={() => set("saldo", conta.saldoPrevisto)}>Usar este valor</button>}
-                    </> : "Valor bruto menos adiantamento e seguro."}
+                    </> : "Valor bruto menos adiantamento, seguro e pedágio."}
                   </p>
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Seguro" hint={seguroManual ? "Descontado do frete líquido." : "Preenchido com R$ 1,00 por tonelada. Pode mudar."}>
+                <Field label="Seguro" hint={seguroManual ? "Já vem descontado do saldo." : "R$ 1,00 por tonelada, já descontado do saldo. Pode mudar."}>
                   <Dinheiro value={f.seguro} onChange={(n) => { setSeguroManual(true); set("seguro", n ?? 0); }} />
                 </Field>
-                <Field label="Pedágio"><Dinheiro value={f.pedagio} onChange={(n) => set("pedagio", n ?? 0)} /></Field>
+                <Field label="Pedágio" hint="Já vem descontado do saldo."><Dinheiro value={f.pedagio} onChange={(n) => set("pedagio", n ?? 0)} /></Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Comissão do motorista" hint="Sobre o adiantamento e sobre o saldo."><Decimal casas={2} sufixo="%" value={f.comissao_pct} onChange={(n) => set("comissao_pct", Math.min(n ?? 0, 100))} /></Field>
@@ -193,11 +201,9 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
           <p className="mt-1 text-xs text-stone-500">Atualiza enquanto você digita. Diesel entra depois, a cada abastecimento.</p>
           <dl className="mt-3 divide-y divide-stone-100 text-sm">
             <div className="flex justify-between py-2"><dt>Valor bruto</dt><dd className="numero-sm">{fmtBRL(conta.bruto)}</dd></div>
-            <div className="flex justify-between py-2"><dt>Seguro</dt><dd className="numero-sm">{fmtBRL(-f.seguro)}</dd></div>
             <div className="flex justify-between py-2 font-semibold"><dt>Frete líquido</dt><dd className="numero-sm">{fmtBRL(conta.liquido)}</dd></div>
             <div className="flex justify-between py-2"><dt>Valor por tonelada</dt><dd className="numero-sm">{fmtBRL(conta.porTonelada)}</dd></div>
             <div className="flex justify-between py-2"><dt>Comissão</dt><dd className="numero-sm">{fmtBRL(-conta.comissao)}</dd></div>
-            <div className="flex justify-between py-2"><dt>Pedágio</dt><dd className="numero-sm">{fmtBRL(-f.pedagio)}</dd></div>
             {f.distancia_km ? <div className="flex justify-between py-2"><dt>Distância</dt><dd className="numero-sm">{fmtInt(f.distancia_km)} km</dd></div> : null}
             <div className="flex items-baseline justify-between gap-3 pt-3 font-semibold"><dt>Sobra antes do diesel</dt><dd className={`numero text-xl ${antesDiesel < 0 ? "text-barro-texto" : "text-capim-escuro"}`}>{fmtBRL(antesDiesel)}</dd></div>
           </dl>
