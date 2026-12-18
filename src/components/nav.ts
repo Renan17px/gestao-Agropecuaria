@@ -13,6 +13,7 @@ import {
   Settings,
   Stethoscope,
   UserCog,
+  Warehouse,
   Wallet,
   Wheat,
   type LucideIcon,
@@ -55,6 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Nutrição",
     items: [
+      { to: "/confinamento", label: "Confinamento", icon: Warehouse },
       { to: "/nutricao", label: "Dietas e trato", icon: Wheat },
       { to: "/estoque", label: "Estoque", icon: Package },
     ],

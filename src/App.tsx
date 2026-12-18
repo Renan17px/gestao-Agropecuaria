@@ -26,6 +26,7 @@ import { Financeiro } from "@/pages/Financeiro";
 import { Parceiros } from "@/pages/Parceiros";
 import { Relatorios } from "@/pages/Relatorios";
 import { NotasFiscais } from "@/pages/NotasFiscais";
+import { ConfinamentoPage } from "@/confinamento/ConfinamentoPage";
 
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
@@ -68,6 +69,7 @@ export default function App() {
                     <Route path="/manejo" element={<Manejo />} />
                     <Route path="/movimentacoes" element={<Movimentacoes />} />
                     <Route path="/nutricao" element={<Nutricao />} />
+                    <Route path="/confinamento" element={<ConfinamentoPage />} />
                     <Route path="/estoque" element={<Estoque />} />
                     <Route path="/tarefas" element={<Tarefas />} />
                     <Route path="/financeiro" element={<Financeiro />} />
