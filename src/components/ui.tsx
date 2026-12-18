@@ -71,7 +71,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`folha relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
+        className={`folha relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
       >
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5">
           <h2 id={titleId} className="text-base font-semibold">{title}</h2>
@@ -80,7 +80,7 @@ export function Modal({
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-stone-200 px-5 py-3">{footer}</div>}
+        {footer && <div className="rodape-janela flex justify-end gap-2 border-t border-stone-200 px-5 py-3">{footer}</div>}
       </div>
     </div>
   );
@@ -131,7 +131,7 @@ export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; ti
 // ---------------------------------------------------------------------------
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Array<{ id: T; label: string; count?: number }>; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-stone-300/70" role="tablist">
+    <div className="abas mb-5 flex gap-1 overflow-x-auto border-b border-stone-300/70" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -174,7 +174,7 @@ export function Stat({ label, value, sub, tone }: { label: ReactNode; value: Rea
   return (
     <div className="min-w-0">
       <div className="text-sm text-stone-500">{label}</div>
-      <p className={`numero mt-0.5 truncate text-2xl ${color}`}>{value}</p>
+      <p className={`numero mt-0.5 text-[1.1875rem] break-words sm:truncate sm:text-2xl ${color}`}>{value}</p>
       {sub && <p className="mt-0.5 truncate text-xs text-stone-500">{sub}</p>}
     </div>
   );

@@ -6,7 +6,7 @@ import { RequireAuth } from "@/auth/RequireAuth";
 import { FarmProvider } from "@/farm/FarmProvider";
 import { AppLayout } from "@/components/AppLayout";
 import { AreaGuard } from "@/components/AreaGuard";
-import { usePode } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { RouteErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthPage } from "@/pages/AuthPage";
 import { RedefinirSenha } from "@/pages/RedefinirSenha";
@@ -131,6 +131,9 @@ function FarmProviderOutlet() {
 /** O mapa fica fora do menu lateral: sem acesso a Pastos, volta ao Painel. */
 function MapaGuard({ children }: { children: ReactNode }) {
   const pode = usePode();
+  const { loading } = useFarm();
+  // Ao abrir /mapa direto (ou recarregar), espera as fazendas antes de decidir.
+  if (loading) return <div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />;
   if (!pode.ver("pastos")) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
