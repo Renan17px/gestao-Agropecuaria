@@ -11,6 +11,7 @@ import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Stat, Table, 
 import { CastracaoModal, PesagemModal, ReproModal, SanidadeModal, SemenModal, SemenMovModal, TrocaLoteModal } from "@/forms/manejo";
 import { ListaTrato, TratoModal } from "@/pages/Nutricao";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 const ABAS = ["agenda", "pesagens", "sanidade", "nutricional", "castracao", "reproducao", "troca-lote", "semen"] as const;
 type Aba = (typeof ABAS)[number];
@@ -206,7 +207,7 @@ export function Manejo() {
           <Table head={<tr><th>Data</th><th>Animal ou lote</th><th className="num">Peso</th><th className="num">Animais</th><th className="w-10" /></tr>} empty={q.data!.w.length === 0 && <EmptyState title="Nenhuma pesagem nos últimos 12 meses" />}>
             {q.data!.w.map((w) => (
               <tr key={w.id}>
-                <td>{fmtData(w.data)}</td>
+                <td>{fmtData(w.data)}<QuemFez row={w} /></td>
                 <td>{alvo(w)}</td>
                 <td className="num numero-sm">{fmtKg(Number(w.peso_kg))}{w.lot_id && <span className="text-xs text-stone-500"> média</span>}</td>
                 <td className="num">{w.n_animais}</td>
@@ -222,7 +223,7 @@ export function Manejo() {
               const car = h.carencia_dias ? addDays(h.data, h.carencia_dias) : null;
               return (
                 <tr key={h.id}>
-                  <td>{fmtData(h.data)}</td>
+                  <td>{fmtData(h.data)}<QuemFez row={h} /></td>
                   <td>{SANIDADE_LABEL[h.tipo]}</td>
                   <td>{h.produto}{h.dose && <span className="text-stone-500"> · {h.dose}</span>}</td>
                   <td>{alvo(h)}</td>
@@ -259,7 +260,7 @@ export function Manejo() {
             >
               {q.data!.c.map((c) => (
                 <tr key={c.id}>
-                  <td>{fmtData(c.data)}</td>
+                  <td>{fmtData(c.data)}<QuemFez row={c} /></td>
                   <td>{alvo({ animal_id: c.animal_id })}</td>
                   <td>{METODO_CASTRACAO_LABEL[c.metodo]}</td>
                   <td className="hidden sm:table-cell">{c.responsavel ?? "—"}</td>
@@ -278,7 +279,7 @@ export function Manejo() {
           >
             {q.data!.t.map((m) => (
               <tr key={m.id}>
-                <td>{fmtData(m.data)}</td>
+                <td>{fmtData(m.data)}<QuemFez row={m} /></td>
                 <td>{m.animal_id ? alvo({ animal_id: m.animal_id }) : `${m.quantidade} cab.`}</td>
                 <td className="text-stone-600">{m.lot_origem_id ? lotMap.get(m.lot_origem_id)?.nome ?? "?" : "sem lote"}</td>
                 <td>{m.lot_id ? lotMap.get(m.lot_id)?.nome ?? "?" : "sem lote"}</td>
@@ -328,7 +329,7 @@ export function Manejo() {
               <Table head={<tr><th>Data</th><th>Touro</th><th>Movimento</th><th className="num">Doses</th><th className="hidden md:table-cell">Detalhe</th><th className="w-10" /></tr>}>
                 {q.data!.sm.map((m) => (
                   <tr key={m.id}>
-                    <td>{fmtData(m.data)}</td>
+                    <td>{fmtData(m.data)}<QuemFez row={m} /></td>
                     <td>{semenMap.get(m.semen_id)?.touro ?? "—"}</td>
                     <td>{MOV_SEMEN_LABEL[m.tipo]}</td>
                     <td className="num">{m.tipo === "uso" || m.tipo === "descarte" ? `−${m.doses}` : `+${m.doses}`}</td>
@@ -354,7 +355,7 @@ export function Manejo() {
             <Table head={<tr><th>Data</th><th>Fêmea</th><th>Evento</th><th>Detalhe</th><th>Previsão de parto</th><th className="w-10" /></tr>} empty={q.data!.r.length === 0 && <EmptyState title="Nenhum evento reprodutivo" />}>
               {q.data!.r.map((r) => (
                 <tr key={r.id}>
-                  <td>{fmtData(r.data)}</td>
+                  <td>{fmtData(r.data)}<QuemFez row={r} /></td>
                   <td>{alvo({ animal_id: r.animal_id })}</td>
                   <td>{REPRO_LABEL[r.tipo]}</td>
                   <td>{r.resultado ? <Badge tone={r.resultado === "prenhe" ? "pasto" : "neutro"}>{r.resultado === "prenhe" ? "Prenhe" : "Vazia"}</Badge> : r.bezerro_id ? <>cria {alvo({ animal_id: r.bezerro_id })}</> : r.touro ?? "—"}</td>

@@ -6,6 +6,7 @@ import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useFarmQuery, useLots, useMembers, type Task } from "@/lib/db";
 import { addDays, diasEntre, fmtDataCurta, hoje } from "@/lib/format";
+import { useQuemFez } from "@/components/QuemFez";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, confirmar } from "@/components/ui";
 import { LotSelect } from "@/components/selects";
 
@@ -18,6 +19,7 @@ const COLUNAS: Array<{ id: Task["status"]; label: string }> = [
 export function Tarefas() {
   const { user } = useAuth();
   const members = useMembers();
+  const quem = useQuemFez();
   const lots = useLots(false);
   const [filtro, setFiltro] = useState<"todas" | "minhas">("todas");
   const [modal, setModal] = useState<Task | "nova" | null>(null);
@@ -84,6 +86,8 @@ export function Tarefas() {
                               {t.data_prevista && <span className={atraso !== null && atraso > 0 ? "font-medium text-red-700" : ""}>{atraso !== null && atraso > 0 ? `atrasada ${atraso}d` : fmtDataCurta(t.data_prevista)}</span>}
                               {t.responsavel_id && <span>{nomes.get(t.responsavel_id) ?? "membro"}</span>}
                               {t.lot_id && <span>lote {lotMap.get(t.lot_id)?.nome}</span>}
+                              {t.created_by && <span>criada por {quem.nome(t.created_by)}</span>}
+                              {t.status === "feita" && t.concluida_por && <span>feita por {quem.nome(t.concluida_por)}</span>}
                             </p>
                           </button>
                           {t.prioridade === "alta" && t.status !== "feita" && <Badge tone="perigo">alta</Badge>}

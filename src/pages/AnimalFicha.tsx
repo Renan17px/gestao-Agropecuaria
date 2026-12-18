@@ -25,6 +25,7 @@ import { Badge, EmptyState, ErrorNote, LineChart, Loading, PageHeader, Panel, St
 import { AnimalEditModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { CastracaoModal, PesagemModal, ReproModal, SanidadeModal } from "@/forms/manejo";
 import { BotaoOutraFazenda, TransferirAnimaisModal } from "@/forms/transferencia";
+import { QuemFez } from "@/components/QuemFez";
 
 interface Ficha {
   animal: Animal;
@@ -123,7 +124,7 @@ export function AnimalFicha() {
             {a.castrado && <Badge>Castrado</Badge>}
           </span>
         }
-        description={[CATEGORIA_LABEL[a.categoria], SEXO_LABEL[a.sexo], a.raca, a.pelagem].filter(Boolean).join(", ")}
+        description={<>{[CATEGORIA_LABEL[a.categoria], SEXO_LABEL[a.sexo], a.raca, a.pelagem].filter(Boolean).join(", ")}<QuemFez row={a} prefixo="Cadastrado" /></>}
         actions={
           ativo ? (
             <>
@@ -215,7 +216,7 @@ export function AnimalFicha() {
                 const per = periodos.find((p) => p.ate.data === w.data);
                 return (
                   <tr key={w.id}>
-                    <td>{fmtData(w.data)}</td>
+                    <td>{fmtData(w.data)}<QuemFez row={w} /></td>
                     <td className="num numero-sm">{fmtKg(Number(w.peso_kg))}</td>
                     <td className="num">{per ? `${per.ate.peso - per.de.peso >= 0 ? "+" : ""}${fmtKg(per.ate.peso - per.de.peso)} em ${per.dias} dias` : "—"}</td>
                     <td className={`num numero-sm ${per && per.gmd < 0 ? "text-red-700" : ""}`}>{per ? `${fmtNum(per.gmd, 3)} kg/dia` : "—"}</td>
@@ -242,7 +243,7 @@ export function AnimalFicha() {
           >
             {sanidade.map((h) => (
               <tr key={h.id}>
-                <td>{fmtData(h.data)}</td>
+                <td>{fmtData(h.data)}<QuemFez row={h} /></td>
                 <td>{SANIDADE_LABEL[h.tipo]}</td>
                 <td>{h.produto}</td>
                 <td className="hidden text-stone-600 sm:table-cell">{h.dose ?? "—"}</td>
@@ -260,7 +261,7 @@ export function AnimalFicha() {
             <Table head={<tr><th>Data</th><th>Evento</th><th>Detalhe</th><th>Previsão de parto</th></tr>} empty={repro.length === 0 && <EmptyState title="Nenhum evento reprodutivo" />}>
               {repro.map((r) => (
                 <tr key={r.id}>
-                  <td>{fmtData(r.data)}</td>
+                  <td>{fmtData(r.data)}<QuemFez row={r} /></td>
                   <td>{REPRO_LABEL[r.tipo]}</td>
                   <td>
                     {r.resultado ? <Badge tone={r.resultado === "prenhe" ? "pasto" : "neutro"}>{r.resultado === "prenhe" ? "Prenhe" : "Vazia"}</Badge> : r.touro ?? "—"}
@@ -292,7 +293,7 @@ export function AnimalFicha() {
           <Table head={<tr><th>Data</th><th>Movimentação</th><th>Detalhe</th><th className="num">Valor</th></tr>} empty={movs.length === 0 && <EmptyState title="Sem movimentações" />}>
             {movs.map((m) => (
               <tr key={m.id}>
-                <td>{fmtData(m.data)}</td>
+                <td>{fmtData(m.data)}<QuemFez row={m} /></td>
                 <td>{MOV_LABEL[m.tipo]}</td>
                 <td className="text-stone-600">
                   {m.tipo === "troca_lote"

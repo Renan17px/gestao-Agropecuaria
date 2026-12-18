@@ -12,6 +12,7 @@ import { LotSelect, NumInput, PartnerSelect } from "@/components/selects";
 import { Segment } from "@/forms/rebanho";
 import { BaixaModal, ContaSelect, Contas, useContaPadrao } from "@/pages/financeiro/contas";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 type Aba = "lancamentos" | "contas" | "resumo" | "lotes";
 
@@ -114,7 +115,7 @@ function Lancamentos({ onEdit, onNovo }: { onEdit: (t: Transaction) => void; onN
           >
             {rows.map((t) => (
               <tr key={t.id} className="clicavel" onClick={() => onEdit(t)}>
-                <td className="whitespace-nowrap">{fmtData(t.data)}</td>
+                <td className="whitespace-nowrap">{fmtData(t.data)}<QuemFez row={t} /></td>
                 <td>
                   {t.descricao}
                   {!t.pago && <span className="ml-2"><Badge tone="alerta">{t.tipo === "receita" ? "a receber" : "a pagar"}</Badge></span>}
@@ -165,6 +166,7 @@ function EmAberto({ titulo, vazio, rows, parMap, onBaixa, onEdit, loading, recei
                     <span className={`sm:hidden ${venceu ? "text-red-700" : ""}`}>{t.vencimento ? `${venceu ? "venceu" : "vence"} ${fmtData(t.vencimento)}` : "sem vencimento"}{t.partner_id && " · "}</span>
                     {t.partner_id && parMap.get(t.partner_id)?.nome}
                   </span>
+                  <QuemFez row={t} />
                 </button>
                 <span className="hidden shrink-0 sm:inline">
                   {t.vencimento

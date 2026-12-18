@@ -11,6 +11,7 @@ import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, 
 import { LotSelect, NumInput, PartnerSelect, StockItemSelect } from "@/components/selects";
 import { Segment } from "@/forms/rebanho";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 export function Estoque() {
   const items = useStockItems();
@@ -141,7 +142,7 @@ function Movimentos() {
               const auto = m.feeding_id || m.health_event_id || m.transfer_id;
               return (
                 <tr key={m.id}>
-                  <td>{fmtData(m.data)}</td>
+                  <td>{fmtData(m.data)}<QuemFez row={m} /></td>
                   <td>{it?.nome ?? "—"}</td>
                   <td><Badge tone={m.tipo === "entrada" ? "pasto" : m.tipo === "saida" ? "neutro" : "alerta"}>{m.tipo === "entrada" ? "Entrada" : m.tipo === "saida" ? "Saída" : "Ajuste"}</Badge></td>
                   <td className="num numero-sm">{m.tipo === "saida" ? "−" : m.tipo === "entrada" ? "+" : ""}{fmtNum(Number(m.quantidade), 2)} {it?.unidade}</td>

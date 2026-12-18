@@ -1,10 +1,11 @@
 // Leitura dos dados do confinamento (baias, dias, tratos, tarefas, pesagens).
 import { useMemo } from "react";
+import type { Autoria } from "@/lib/autoria";
 import { supabase } from "@/lib/supabase";
 import { useFarmQuery, type Feeding, type Task } from "@/lib/db";
 import { CONFIG_PADRAO, type ConfigConfinamento, type Fase, type NotaEscore } from "./calculos";
 
-export interface Baia {
+export interface Baia extends Autoria {
   id: string;
   farm_id: string;
   nome: string;
@@ -18,7 +19,7 @@ export interface Baia {
   observacao: string | null;
 }
 
-export interface DiaBaia {
+export interface DiaBaia extends Autoria {
   id: string;
   farm_id: string;
   pen_id: string;

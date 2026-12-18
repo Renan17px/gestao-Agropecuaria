@@ -11,6 +11,7 @@ import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, 
 import { LotSelect, NumInput, StockItemSelect } from "@/components/selects";
 import { BotaoOutraFazenda, CopiarParaFazendaModal } from "@/forms/transferencia";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 export function Nutricao() {
   const [aba, setAba] = useState<"dietas" | "trato">("trato");
@@ -166,7 +167,7 @@ export function ListaTrato({ onNovo }: { onNovo: () => void }) {
         >
           {q.data?.map((f) => (
             <tr key={f.id}>
-              <td>{fmtData(f.data)}</td>
+              <td>{fmtData(f.data)}<QuemFez row={f} /></td>
               <td><Link to={`/lotes/${f.lot_id}`} className="hover:underline">{lotMap.get(f.lot_id)?.nome ?? "—"}</Link></td>
               <td>{dietMap.get(f.diet_id)?.nome ?? "—"}</td>
               <td className="num numero-sm">{fmtKg(Number(f.quantidade_kg), 0)}</td>

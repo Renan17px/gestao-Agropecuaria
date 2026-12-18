@@ -7,6 +7,7 @@ import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useStockItems } from "@/lib/db";
 import { errorMessage } from "@/lib/errors";
 import { fmtData, fmtDataCurta, fmtInt, fmtKg, fmtNum, fmtPct, hoje, parseNum } from "@/lib/format";
+import { useQuemFez } from "@/components/QuemFez";
 import { Badge, EmptyState, ErrorNote } from "@/components/ui";
 import { NumInput } from "@/components/selects";
 import { dividirTratos, necessidadeIngredientes, sugestaoTrato, type MotivoSugestao } from "./calculos";
@@ -30,6 +31,7 @@ export function TratoDiario({ c, setRef }: { c: Confinamento; setRef: (d: string
   const stock = useStockItems();
   const nTratos = c.cfg.config.tratos_pct.length;
   const podeLancar = c.ref <= hoje() && editar;
+  const quem = useQuemFez();
   const [modal, setModal] = useState<{ baia: Baia; num: number; kg: number | null; diet: string | null; existente: TratoBaia | null } | null>(null);
   const [ajustes, setAjustes] = useState<Record<string, string>>({});
   const [dietasAm, setDietasAm] = useState<Record<string, string>>({});
@@ -267,7 +269,7 @@ export function TratoDiario({ c, setRef }: { c: Confinamento; setRef: (d: string
                         disabled={!podeLancar || lerEscore.isPending}
                         onChange={(e) => lerEscore.mutate({ pen: l.b.id, escore: e.target.value === "" ? null : Number(e.target.value) })}
                         aria-label={`Escore de cocho da ${l.b.nome}`}
-                        title={escala.map((n) => `${fmtNum(n.nota, 1)}: ${n.descricao} (${n.ajuste_pct > 0 ? "+" : ""}${fmtNum(n.ajuste_pct, 1)}%)`).join("\n")}
+                        title={(l.dHoje?.escore != null && quem.nome(l.dHoje.escore_por) ? `Lido por ${quem.nome(l.dHoje.escore_por)}\n\n` : "") + escala.map((n) => `${fmtNum(n.nota, 1)}: ${n.descricao} (${n.ajuste_pct > 0 ? "+" : ""}${fmtNum(n.ajuste_pct, 1)}%)`).join("\n")}
                       >
                         <option value="">—</option>
                         {escala.map((n) => <option key={n.nota} value={String(n.nota)}>{fmtNum(n.nota, 1)}</option>)}
@@ -288,7 +290,7 @@ export function TratoDiario({ c, setRef }: { c: Confinamento; setRef: (d: string
                               disabled={!podeLancar}
                               onClick={() => setModal({ baia: l.b, num, kg: kgParte, diet: l.dHoje?.diet_id ?? l.dietHoje, existente: feito })}
                               className={`whitespace-nowrap rounded-md px-2 py-1 text-xs ring-1 transition disabled:opacity-40 ${feito ? "bg-pasto/15 text-[#3f6a1f] ring-pasto/30" : "bg-white text-stone-600 ring-stone-300 hover:ring-stone-500"}`}
-                              title={feito ? `${num}º trato lançado: ${fmtKg(Number(feito.quantidade_kg), 0)}` : `Lançar ${num}º trato`}
+                              title={feito ? `${num}º trato lançado: ${fmtKg(Number(feito.quantidade_kg), 0)}${quem.nome(feito.created_by) ? ` por ${quem.nome(feito.created_by)}` : ""}` : `Lançar ${num}º trato`}
                             >
                               {feito ? <Check className="mr-0.5 inline h-3 w-3" /> : `${num}º `}
                               {feito ? fmtNum(Number(feito.quantidade_kg), 0) : kgParte ? fmtNum(kgParte, 0) : ""}

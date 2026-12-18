@@ -1,6 +1,7 @@
 // Leitura e escrita da rotação (rule_config, medições, calibrações, planos)
 // e o vigor mais recente de cada Pasto.
 import { useMemo } from "react";
+import type { Autoria } from "@/lib/autoria";
 import { useQueries } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useFarmQuery } from "@/lib/db";
@@ -13,7 +14,7 @@ import { buscarTudo } from "@/lib/buscarTudo";
 
 export type StatusPlano = "pendente" | "aceito" | "ignorado" | "executado" | "cancelado";
 
-export interface RotationPlan {
+export interface RotationPlan extends Autoria {
   id: string;
   farm_id: string;
   lot_id: string;
@@ -40,7 +41,7 @@ export interface RotationPlan {
   created_at: string;
 }
 
-export interface ForageSample {
+export interface ForageSample extends Autoria {
   id: string;
   farm_id: string;
   paddock_id: string;

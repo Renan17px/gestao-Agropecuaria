@@ -16,6 +16,7 @@ import { TratoModal } from "@/pages/Nutricao";
 import { AlternarPeso, useModoPeso } from "@/components/PesoLote";
 import { LoteModal } from "./Lotes";
 import { buscarTudo } from "@/lib/buscarTudo";
+import { QuemFez } from "@/components/QuemFez";
 
 export function LoteFicha() {
   const { id } = useParams<{ id: string }>();
@@ -76,7 +77,7 @@ export function LoteFicha() {
       <PageHeader
         back={<Link to="/lotes" className="mb-2 inline-flex items-center gap-1 text-sm text-stone-500 hover:text-stone-800"><ArrowLeft className="h-4 w-4" /> Lotes</Link>}
         title={<span className="flex flex-wrap items-center gap-3">{lot.nome}{!lot.ativo && <Badge>encerrado</Badge>}</span>}
-        description={[lot.categoria, SISTEMA_LABEL[lot.sistema], `formado em ${fmtData(lot.data_inicio)}`].filter(Boolean).join(" · ")}
+        description={<>{[lot.categoria, SISTEMA_LABEL[lot.sistema], `formado em ${fmtData(lot.data_inicio)}`].filter(Boolean).join(" · ")}<QuemFez row={lot} prefixo="Cadastrado" /></>}
         actions={
           lot.ativo && (
             <>
@@ -183,7 +184,7 @@ export function LoteFicha() {
         <Panel flush>
           <Table head={<tr><th>Data</th><th className="num">Peso médio</th><th className="num">Animais pesados</th></tr>} empty={pesagens.length === 0 && <EmptyState title="Nenhuma pesagem por amostra" text="Pesagens individuais dos animais do lote também entram no peso médio e no GMD." />}>
             {pesagens.map((w) => (
-              <tr key={w.id}><td>{fmtData(w.data)}</td><td className="num numero-sm">{fmtKg(Number(w.peso_kg))}</td><td className="num">{w.n_animais}</td></tr>
+              <tr key={w.id}><td>{fmtData(w.data)}<QuemFez row={w} /></td><td className="num numero-sm">{fmtKg(Number(w.peso_kg))}</td><td className="num">{w.n_animais}</td></tr>
             ))}
           </Table>
         </Panel>
@@ -194,7 +195,7 @@ export function LoteFicha() {
           <Table head={<tr><th>Data</th><th>Tipo</th><th>Produto</th><th className="num">Animais</th><th>Próxima dose</th><th className="w-10" /></tr>} empty={sanidade.length === 0 && <EmptyState title="Nenhum manejo sanitário no lote" />}>
             {sanidade.map((h) => (
               <tr key={h.id}>
-                <td>{fmtData(h.data)}</td><td>{SANIDADE_LABEL[h.tipo]}</td><td>{h.produto}</td><td className="num">{h.n_animais}</td>
+                <td>{fmtData(h.data)}<QuemFez row={h} /></td><td>{SANIDADE_LABEL[h.tipo]}</td><td>{h.produto}</td><td className="num">{h.n_animais}</td>
                 <td>{h.proxima_dose ? `${fmtData(h.proxima_dose)} (${relativo(h.proxima_dose)})` : "—"}</td>
                 <td className="w-10"><button className="text-stone-400 hover:text-stone-800" aria-label="Editar aplicação" onClick={() => setEditSan(h)}><Pencil className="h-4 w-4" /></button></td>
               </tr>
@@ -208,7 +209,7 @@ export function LoteFicha() {
           <Table head={<tr><th>Data</th><th>Dieta</th><th className="num">Fornecido</th><th className="num">Por cabeça</th></tr>} empty={trato.length === 0 && <EmptyState title="Nenhum trato registrado" text="Registre o que foi fornecido ao lote. O estoque dos ingredientes baixa sozinho." />}>
             {trato.map((t) => (
               <tr key={t.id}>
-                <td>{fmtData(t.data)}</td><td>{dietMap.get(t.diet_id)?.nome ?? "—"}</td>
+                <td>{fmtData(t.data)}<QuemFez row={t} /></td><td>{dietMap.get(t.diet_id)?.nome ?? "—"}</td>
                 <td className="num numero-sm">{fmtKg(Number(t.quantidade_kg), 0)}</td>
                 <td className="num">{t.n_animais ? fmtKg(Number(t.quantidade_kg) / t.n_animais, 2) : "—"}</td>
               </tr>

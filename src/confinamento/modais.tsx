@@ -7,6 +7,7 @@ import { fmtKg, fmtNum, hoje, parseNum } from "@/lib/format";
 import { ErrorNote, Field, Grid, Modal, confirmar } from "@/components/ui";
 import { DietSelect, LotSelect, NumInput } from "@/components/selects";
 import type { Baia, TratoBaia } from "./dados";
+import { QuemFez } from "@/components/QuemFez";
 
 const numStr = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
 
@@ -223,6 +224,7 @@ export function TratoBaiaModal({
     >
       <div className="space-y-3">
         <p className="text-sm text-stone-600">{loteNome} · {fmtNum(cabecas, 0)} cabeças</p>
+        {existente && <QuemFez row={existente} className="text-sm" />}
         <Grid>
           <Field label="Dieta"><DietSelect value={dieta} onChange={setDieta} vazio="Escolha a dieta" rapido={false} /></Field>
           <Field label="Fornecido" hint={kgSugerido ? `Programado para este trato: ${fmtKg(kgSugerido, 0)}` : undefined}><NumInput value={kg} onChange={setKg} suffix="kg" /></Field>
