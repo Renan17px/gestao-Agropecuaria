@@ -206,7 +206,7 @@ export function Inicio() {
             </Panel>
 
             <div className="space-y-6">
-              <CotacaoArrobaPanel farmId={current?.id} cidade={current?.city} uf={current?.state} />
+              <CotacaoArrobaPanel farmId={current?.id} uf={current?.state} precoPraca={cfg.preco_arroba !== null ? Number(cfg.preco_arroba) : null} gestor={gestor} />
               <Panel title="Machos e fêmeas" actions={<Link to="/animais" className="text-xs text-stone-500 hover:text-stone-800">animais</Link>}>
                 <MachosFemeas {...porSexo} />
               </Panel>
