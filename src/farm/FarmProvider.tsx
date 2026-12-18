@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/auth/AuthProvider";
 import type { FarmRole, MyFarm } from "@/lib/types";
 import { useLocalStorage } from "@/lib/useLocalStorage";
+import { pode, type Area, type Permissoes } from "@/lib/permissoes";
 
 interface FarmState {
   farms: MyFarm[];
@@ -21,12 +22,12 @@ async function fetchMyFarms(userId: string): Promise<MyFarm[]> {
   // pega só o MEU papel em cada uma.
   const { data, error } = await supabase
     .from("farm_members")
-    .select("role, farms!inner(id, name, city, state, created_at)")
+    .select("role, permissoes, farms!inner(id, name, city, state, created_at)")
     .eq("user_id", userId);
   if (error) throw error;
-  type Row = { role: FarmRole; farms: Omit<MyFarm, "role"> };
+  type Row = { role: FarmRole; permissoes: Permissoes | null; farms: Omit<MyFarm, "role" | "permissoes"> };
   return ((data ?? []) as unknown as Row[])
-    .map((r) => ({ ...r.farms, role: r.role }))
+    .map((r) => ({ ...r.farms, role: r.role, permissoes: r.permissoes ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
@@ -76,4 +77,15 @@ export function useFarm() {
   const ctx = useContext(FarmContext);
   if (!ctx) throw new Error("useFarm fora do FarmProvider");
   return ctx;
+}
+
+/** O que eu posso na fazenda atual: pode.ver("financeiro"), pode.editar("manejo"). */
+export function usePode() {
+  const { current } = useFarm();
+  const role = current?.role;
+  const perms = current?.permissoes;
+  return {
+    ver: (area: Area) => pode(role, perms, area, "ver"),
+    editar: (area: Area) => pode(role, perms, area, "editar"),
+  };
 }

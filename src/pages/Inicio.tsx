@@ -2,9 +2,8 @@ import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Beef, CalendarClock, CircleAlert, HeartPulse, ListChecks, Package, Scale, Wallet } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { useAuth } from "@/auth/AuthProvider";
-import { canManageMembers } from "@/lib/types";
 import { byId, useActiveAnimals, useFarmQuery, useLots, usePaddocks, useSettings, useStockBalance, useStockItems, DEFAULT_SETTINGS, type HealthEvent, type ReproEvent, type Task, type Transaction } from "@/lib/db";
 import { useLotStats } from "@/lib/lotes";
 import { addDays, diasEntre, fmtBRL, fmtData, fmtKg, fmtNum, hoje, relativo } from "@/lib/format";
@@ -25,7 +24,8 @@ interface Item {
 export function Inicio() {
   const { current } = useFarm();
   const { user } = useAuth();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = pode.ver("financeiro");
   const [unidadePeso, setUnidadePeso] = useLocalStorage<"kg" | "t">("painel-unidade-peso", "kg");
   const firstName = (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0];
   const animais = useActiveAnimals();

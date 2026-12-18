@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRightLeft, CircleOff, HeartPulse, LogOut, MapPinned, Pencil, RotateCcw, Scale, Scissors, Syringe, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useFarmQuery, useLots, usePaddocks, usePartners, useSettings, DEFAULT_SETTINGS, type Animal, type HealthEvent, type Movement, type ReproEvent, type Weighing } from "@/lib/db";
 import { fmtBRL, fmtData, fmtKg, fmtNum, idade, relativo } from "@/lib/format";
@@ -40,7 +40,8 @@ export function AnimalFicha() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.editar("rebanho");
   const lots = useLots(false);
   const paddocks = usePaddocks();
   const partners = usePartners();
@@ -91,7 +92,7 @@ export function AnimalFicha() {
 
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorNote error={q.error} />;
-  if (!q.data) return <EmptyState title="Animal não encontrado" action={<Link to="/animais" className="btn-secondary">Voltar para animais</Link>} />;
+  if (!q.data) return <EmptyState title="Animal não encontrado" action={<Link to="/animais" className="btn-secondary livre">Voltar para animais</Link>} />;
 
   const { animal: a, pesagens, sanidade, repro, movs, filhos, mae } = q.data;
   const lot = a.lot_id ? lots.data?.find((l) => l.id === a.lot_id) : null;
@@ -127,11 +128,11 @@ export function AnimalFicha() {
           ativo ? (
             <>
               <button className="btn-primary" onClick={() => setModal("pesar")}><Scale className="h-4 w-4" /> Pesar</button>
-              <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>
-              {a.sexo === "F" && <button className="btn-secondary" onClick={() => setModal("repro")}><HeartPulse className="h-4 w-4" /> Reprodução</button>}
+              {pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("sanidade")}><Syringe className="h-4 w-4" /> Sanidade</button>}
+              {a.sexo === "F" && pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("repro")}><HeartPulse className="h-4 w-4" /> Reprodução</button>}
               <button className="btn-secondary" onClick={() => setModal("mover")}><ArrowRightLeft className="h-4 w-4" /> Mudar de lote</button>
               <button className="btn-secondary" onClick={() => setModal("modulo")}><MapPinned className="h-4 w-4" /> Mudar de Pasto</button>
-              {a.sexo === "M" && !a.castrado && <button className="btn-secondary" onClick={() => setModal("castrar")}><Scissors className="h-4 w-4" /> Castrar</button>}
+              {a.sexo === "M" && !a.castrado && pode.editar("manejo") && <button className="btn-secondary" onClick={() => setModal("castrar")}><Scissors className="h-4 w-4" /> Castrar</button>}
               <button className="btn-secondary" onClick={() => setModal("saida")}><LogOut className="h-4 w-4" /> Venda</button>
               <button className="btn-secondary" onClick={() => setModal("baixa")}><CircleOff className="h-4 w-4" /> Dar baixa</button>
               <BotaoOutraFazenda onClick={() => setModal("fazenda")} />

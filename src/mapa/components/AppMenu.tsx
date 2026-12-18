@@ -4,16 +4,15 @@ import { X } from "lucide-react";
 import { NAV_ITEMS } from "@/components/nav";
 import { useAuth } from "@/auth/AuthProvider";
 import { APP_NAME } from "@/lib/config";
-import { useFarm } from "@/farm/FarmProvider";
-import { canManageMembers } from "@/lib/types";
+import { usePode } from "@/farm/FarmProvider";
 
 /** Menu do app aberto a partir do mapa (o mapa não usa o menu lateral fixo). */
 export function AppMenu({ open, onClose }: { open: boolean; onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { user, signOut } = useAuth();
-  const { current } = useFarm();
-  // Mesmo filtro do menu lateral: itens de gestor só para dono e gerente.
-  const items = NAV_ITEMS.filter((i) => !i.gestor || canManageMembers(current?.role));
+  const pode = usePode();
+  // Mesmo filtro do menu lateral: só as áreas que a pessoa pode ver.
+  const items = NAV_ITEMS.filter((i) => !i.area || pode.ver(i.area));
 
   useEffect(() => {
     const d = ref.current;

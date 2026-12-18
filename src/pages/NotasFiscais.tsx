@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Download, FileText, KeyRound, Lock, Plus, RefreshCw, Trash2, UserRound } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { useFarm } from "@/farm/FarmProvider";
+import { useFarm, usePode } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, callFunction, run, useFarmMutation, useFiscalInvoices, useFiscalOwnerKeys, useFiscalOwners, type FiscalInvoice, type FiscalOwner } from "@/lib/db";
 import { addDays, fmtBRL, fmtData, hoje } from "@/lib/format";
@@ -34,7 +34,8 @@ export function mascaraCpf(cpf: string): string {
 
 export function NotasFiscais() {
   const { current } = useFarm();
-  const gestor = canManageMembers(current?.role);
+  const pode = usePode();
+  const gestor = canManageMembers(current?.role) && pode.ver("notas_fiscais");
   const owners = useFiscalOwners(gestor);
   const chaves = useFiscalOwnerKeys(gestor);
   const sufixo = new Map((chaves.data ?? []).map((k) => [k.owner_id, k.sufixo]));

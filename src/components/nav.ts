@@ -18,13 +18,14 @@ import {
   Wheat,
   type LucideIcon,
 } from "lucide-react";
+import type { Area } from "@/lib/permissoes";
 
 export interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  /** Só aparece para dono e gerente. */
-  gestor?: boolean;
+  /** Só aparece para quem pode ao menos ver esta área. */
+  area?: Area;
   /** Só aparece para o administrador da plataforma. */
   admin?: boolean;
   breve?: boolean;
@@ -40,35 +41,35 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Rebanho",
     items: [
-      { to: "/animais", label: "Animais", icon: Beef },
-      { to: "/lotes", label: "Lotes", icon: Layers },
-      { to: "/manejo", label: "Manejo", icon: Stethoscope },
-      { to: "/movimentacoes", label: "Movimentações", icon: ArrowLeftRight },
-      { to: "/perdas-e-mortes", label: "Perdas e mortes", icon: CircleOff },
+      { to: "/animais", label: "Animais", icon: Beef, area: "rebanho" },
+      { to: "/lotes", label: "Lotes", icon: Layers, area: "rebanho" },
+      { to: "/manejo", label: "Manejo", icon: Stethoscope, area: "manejo" },
+      { to: "/movimentacoes", label: "Movimentações", icon: ArrowLeftRight, area: "rebanho" },
+      { to: "/perdas-e-mortes", label: "Perdas e mortes", icon: CircleOff, area: "rebanho" },
     ],
   },
   {
     label: "Pasto",
     items: [
-      { to: "/mapa", label: "Pastos", icon: Map },
-      { to: "/rotacao", label: "Rotação", icon: RefreshCw },
+      { to: "/mapa", label: "Pastos", icon: Map, area: "pastos" },
+      { to: "/rotacao", label: "Rotação", icon: RefreshCw, area: "pastos" },
     ],
   },
   {
     label: "Nutrição",
     items: [
-      { to: "/nutricao", label: "Dietas e trato", icon: Wheat },
-      { to: "/estoque", label: "Estoque", icon: Package },
+      { to: "/nutricao", label: "Dietas e trato", icon: Wheat, area: "nutricao" },
+      { to: "/estoque", label: "Estoque", icon: Package, area: "estoque" },
     ],
   },
   {
     label: "Gestão",
     items: [
-      { to: "/tarefas", label: "Tarefas", icon: ListChecks },
-      { to: "/financeiro", label: "Financeiro", icon: Wallet, gestor: true },
-      { to: "/notas-fiscais", label: "Notas fiscais", icon: FileText, gestor: true },
-      { to: "/parceiros", label: "Parceiros", icon: Handshake },
-      { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
+      { to: "/tarefas", label: "Tarefas", icon: ListChecks, area: "tarefas" },
+      { to: "/financeiro", label: "Financeiro", icon: Wallet, area: "financeiro" },
+      { to: "/notas-fiscais", label: "Notas fiscais", icon: FileText, area: "notas_fiscais" },
+      { to: "/parceiros", label: "Parceiros", icon: Handshake, area: "parceiros" },
+      { to: "/relatorios", label: "Relatórios", icon: FileBarChart, area: "relatorios" },
     ],
   },
   {

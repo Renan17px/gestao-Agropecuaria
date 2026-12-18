@@ -144,7 +144,7 @@ export function Animais() {
         description="Cada animal com brinco, do nascimento ou da compra até a saída."
         actions={
           <>
-            <button className="btn-secondary" onClick={exportar} disabled={rows.length === 0}><Download className="h-4 w-4" /> Exportar</button>
+            <button className="btn-secondary livre" onClick={exportar} disabled={rows.length === 0}><Download className="h-4 w-4" /> Exportar</button>
             <button className="btn-secondary" onClick={() => setModal("pesagem")}><Scale className="h-4 w-4" /> Pesagem</button>
             <button className="btn-primary" onClick={() => setModal("entrada")}><Plus className="h-4 w-4" /> Entrada de animais</button>
           </>
