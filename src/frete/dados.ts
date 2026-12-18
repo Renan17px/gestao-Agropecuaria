@@ -12,6 +12,7 @@ const normCaminhao = (r: Caminhao): Caminhao => ({ ...r, capacidade_t: n(r.capac
 const normMotorista = (r: Motorista): Motorista => ({ ...r, comissao_pct: n0(r.comissao_pct) });
 const normFrete = (r: Frete): Frete => ({
   ...r,
+  produto: r.produto ?? "",
   distancia_km: n(r.distancia_km),
   peso_t: n0(r.peso_t),
   tarifa: n0(r.tarifa),

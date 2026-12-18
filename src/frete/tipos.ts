@@ -37,6 +37,7 @@ export interface Frete extends Autoria {
   numero: string;
   data: string;
   cliente: string;
+  produto: string;
   origem: Cidade | null;
   destino: Cidade | null;
   distancia_km: number | null;
