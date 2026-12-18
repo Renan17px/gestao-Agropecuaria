@@ -11,6 +11,7 @@ import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Panel, Table } from 
 import { BotaoOutraFazenda, TransferirAnimaisModal } from "@/forms/transferencia";
 import { EntradaAnimaisModal, MoverAnimaisModal, MoverPastoModal, SaidaModal } from "@/forms/rebanho";
 import { PesagemModal } from "@/forms/manejo";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 type Row = Animal & { ultimo_peso: number | null; ultima_pesagem: string | null };
 
@@ -51,7 +52,7 @@ export function Animais() {
   const [modal, setModal] = useState<null | "entrada" | "mover" | "modulo" | "saida" | "pesagem" | "fazenda">(null);
 
   const q = useFarmQuery<Row[]>("animals", async (f) => {
-    const { data, error } = await supabase.from("animals").select("*").eq("farm_id", f).eq("status", status).order("brinco").limit(5000);
+    const { data, error } = await buscarTudo<Animal>("Animais", () => supabase.from("animals").select("*").eq("farm_id", f).eq("status", status).order("brinco"), { teto: 5000 });
     if (error) return { data: null, error };
     const ids = (data ?? []).map((a) => a.id);
     const pesos = new Map<string, { peso_kg: number; data: string }>();

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useFarmQuery, type Animal, type HealthEvent, type Movement, type ReproEvent, type Transaction, type Weighing } from "@/lib/db";
 import { diasEntre, hoje, parseDate } from "@/lib/format";
 import { gmdRecente, normalizarPesagens, type PontoPeso } from "@/lib/pecuaria";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export interface RelBase {
   animais: Animal[];
@@ -17,11 +18,11 @@ export interface RelBase {
 export function useRelBase() {
   return useFarmQuery<RelBase>("rel-base", async (f) => {
     const [a, w, m, r, h] = await Promise.all([
-      supabase.from("animals").select("*").eq("farm_id", f).limit(50000),
-      supabase.from("weighings").select("*").eq("farm_id", f).order("data").limit(100000),
-      supabase.from("movements").select("*").eq("farm_id", f).order("data").limit(100000),
-      supabase.from("repro_events").select("*").eq("farm_id", f).order("data").limit(50000),
-      supabase.from("health_events").select("*").eq("farm_id", f).order("data").limit(50000),
+      buscarTudo("Animais", () => supabase.from("animals").select("*").eq("farm_id", f), { teto: 50_000 }),
+      buscarTudo("Pesagens", () => supabase.from("weighings").select("*").eq("farm_id", f).order("data"), { teto: 100_000 }),
+      buscarTudo("Movimentações", () => supabase.from("movements").select("*").eq("farm_id", f).order("data"), { teto: 100_000 }),
+      buscarTudo("Reprodução", () => supabase.from("repro_events").select("*").eq("farm_id", f).order("data"), { teto: 50_000 }),
+      buscarTudo("Sanidade", () => supabase.from("health_events").select("*").eq("farm_id", f).order("data"), { teto: 50_000 }),
     ]);
     const error = a.error || w.error || m.error || r.error || h.error;
     if (error) return { data: null, error };
@@ -39,7 +40,7 @@ export function useRelBase() {
 }
 
 export function useLancamentos(enabled: boolean) {
-  return useFarmQuery<Transaction[]>("rel-lanc", (f) => supabase.from("transactions").select("*").eq("farm_id", f).order("data").limit(100000), [], enabled);
+  return useFarmQuery<Transaction[]>("rel-lanc", (f) => buscarTudo("Lançamentos financeiros", () => supabase.from("transactions").select("*").eq("farm_id", f).order("data"), { teto: 100_000 }), [], enabled);
 }
 
 /** Série de peso de cada animal: peso de entrada + pesagens individuais. */

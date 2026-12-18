@@ -11,6 +11,7 @@ import { Badge, Bars, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHe
 import { LotSelect, NumInput, PartnerSelect } from "@/components/selects";
 import { Segment } from "@/forms/rebanho";
 import { BaixaModal, ContaSelect, Contas, useContaPadrao } from "@/pages/financeiro/contas";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 type Aba = "lancamentos" | "contas" | "resumo" | "lotes";
 
@@ -189,7 +190,7 @@ function EmAberto({ titulo, vazio, rows, parMap, onBaixa, onEdit, loading, recei
 function Resumo() {
   const desde = somaMeses(inicioMes(hoje()), -11);
   const q = useFarmQuery<Pick<Transaction, "data" | "tipo" | "categoria" | "valor">[]>("transactions-ano", (f) =>
-    supabase.from("transactions").select("data, tipo, categoria, valor").eq("farm_id", f).gte("data", desde).limit(50000),
+    buscarTudo("Lançamentos financeiros", () => supabase.from("transactions").select("data, tipo, categoria, valor").eq("farm_id", f).gte("data", desde), { teto: 50_000 }),
   );
   const meses = useMemo(() => {
     const m: Array<{ mes: string; rec: number; desp: number }> = [];

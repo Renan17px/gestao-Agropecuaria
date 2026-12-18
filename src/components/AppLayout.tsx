@@ -6,6 +6,7 @@ import { useFarm, usePode } from "@/farm/FarmProvider";
 import { FarmSelector } from "./FarmSelector";
 import { FullScreenLoader } from "./FullScreenLoader";
 import { Logo } from "./Logo";
+import { AvisoCorte } from "./AvisoCorte";
 import { NAV_GROUPS } from "./nav";
 import { useIsAdmin } from "@/admin/api";
 import { errorMessage } from "@/lib/errors";
@@ -108,6 +109,7 @@ export function AppLayout() {
           </div>
         </header>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
+          <AvisoCorte className="mb-4 print:hidden" />
           <Outlet />
         </main>
       </div>

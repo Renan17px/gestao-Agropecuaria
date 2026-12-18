@@ -6,6 +6,7 @@ import { pode } from "./permissoes";
 import { useDietItems, useFarmQuery, useHeadcounts, useLots, useStockBalance, type Feeding, type Lot, type Transaction } from "./db";
 import { custoKgDieta, gmdRecente, serieDoLote, type PontoPeso } from "./pecuaria";
 import { addDays, hoje } from "./format";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export interface LotStats {
   cabecas: number;
@@ -28,8 +29,8 @@ export function useLotStats() {
   const base = useFarmQuery<{ w: WRow[]; a: ARow[] }>("lot-stats", async (f) => {
     const desde = addDays(hoje(), -365 * 3);
     const [w, a] = await Promise.all([
-      supabase.from("weighings").select("data, animal_id, lot_id, peso_kg, n_animais").eq("farm_id", f).gte("data", desde).order("data").limit(50000),
-      supabase.from("animals").select("id, lot_id, peso_entrada_kg, data_entrada").eq("farm_id", f).eq("status", "ativo").limit(20000),
+      buscarTudo("Pesagens", () => supabase.from("weighings").select("data, animal_id, lot_id, peso_kg, n_animais").eq("farm_id", f).gte("data", desde).order("data"), { teto: 50_000 }),
+      buscarTudo("Animais", () => supabase.from("animals").select("id, lot_id, peso_entrada_kg, data_entrada").eq("farm_id", f).eq("status", "ativo"), { teto: 20_000 }),
     ]);
     if (w.error || a.error) return { data: null, error: w.error || a.error };
     return { data: { w: (w.data ?? []) as WRow[], a: (a.data ?? []) as ARow[] }, error: null };
@@ -116,12 +117,12 @@ export function useLotFinance() {
   const balance = useStockBalance();
   const tx = useFarmQuery<Pick<Transaction, "lot_id" | "tipo" | "valor">[]>(
     "tx-lotes",
-    (f) => supabase.from("transactions").select("lot_id, tipo, valor").eq("farm_id", f).not("lot_id", "is", null).limit(50000),
+    (f) => buscarTudo("Lançamentos financeiros", () => supabase.from("transactions").select("lot_id, tipo, valor").eq("farm_id", f).not("lot_id", "is", null), { teto: 50_000 }),
     [],
     gestor,
   );
   const feeds = useFarmQuery<Pick<Feeding, "lot_id" | "diet_id" | "quantidade_kg">[]>("feedings-lotes", (f) =>
-    supabase.from("feedings").select("lot_id, diet_id, quantidade_kg").eq("farm_id", f).limit(50000),
+    buscarTudo("Tratos", () => supabase.from("feedings").select("lot_id, diet_id, quantidade_kg").eq("farm_id", f), { teto: 50_000 }),
   );
 
   const custoDieta = useMemo(() => {

@@ -22,6 +22,7 @@ import type {
   TipoSanidade,
   Unidade,
 } from "./pecuaria";
+import { buscarTudo } from "@/lib/buscarTudo";
 
 export interface FarmSettings {
   farm_id: string;
@@ -455,13 +456,12 @@ export const useActiveAnimals = () =>
   useFarmQuery<Pick<Animal, "id" | "brinco" | "nome" | "sexo" | "categoria" | "lot_id" | "raca" | "nascimento" | "castrado">[]>(
     "animals-ativos",
     (f) =>
-      supabase
+      buscarTudo("Animais", () => supabase
         .from("animals")
         .select("id, brinco, nome, sexo, categoria, lot_id, raca, nascimento, castrado")
         .eq("farm_id", f)
         .eq("status", "ativo")
-        .order("brinco")
-        .limit(5000),
+        .order("brinco"), { teto: 5000 }),
   );
 
 export interface Member {
@@ -540,14 +540,13 @@ export const useFiscalInvoices = (desde: string, ate: string, enabled = true) =>
   useFarmQuery<FiscalInvoice[]>(
     "fiscal_invoices",
     (f) =>
-      supabase
+      buscarTudo("Notas fiscais", () => supabase
         .from("fiscal_invoices")
         .select("id, owner_id, chave_acesso, direcao, numero, serie, natureza_operacao, emitente_cpf_cnpj, emitente_nome, valor, data_emissao, resumo, situacao")
         .eq("farm_id", f)
         .gte("data_emissao", desde)
         .lt("data_emissao", ate)
-        .order("data_emissao", { ascending: false })
-        .limit(2000),
+        .order("data_emissao", { ascending: false }), { teto: 2000 }),
     [desde, ate],
     enabled,
   );
