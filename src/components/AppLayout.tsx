@@ -101,7 +101,7 @@ export function AppLayout() {
           <FarmSelector />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-stone-500 sm:inline">{user?.email}</span>
-            <button onClick={signOut} className="btn-ghost px-2" title="Sair">
+            <button onClick={() => signOut()} className="btn-ghost px-2" title="Sair deste aparelho">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sair</span>
             </button>

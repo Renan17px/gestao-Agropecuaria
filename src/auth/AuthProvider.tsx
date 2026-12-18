@@ -1,12 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { deveLimparCache, sair, type EscopoSaida, type ResultadoSaida } from "./sair";
 
 interface AuthState {
   session: Session | null;
   user: User | null;
   loading: boolean;
-  signOut: () => Promise<void>;
+  /** Sai da conta. Sem argumento, sai só deste aparelho. */
+  signOut: (escopo?: EscopoSaida) => Promise<ResultadoSaida>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -14,10 +17,13 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
 
   useEffect(() => {
     // Assina antes de ler a sessão para não perder eventos.
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      // Saída vinda de outro aparelho ou token vencido: não deixa dados na tela.
+      if (deveLimparCache(event)) qc.clear();
       setSession(s);
       setLoading(false);
     });
@@ -26,15 +32,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [qc]);
 
   const value: AuthState = {
     session,
     user: session?.user ?? null,
     loading,
-    signOut: async () => {
-      await supabase.auth.signOut();
-    },
+    signOut: (escopo = "local") => sair(escopo, { auth: supabase.auth, limparCache: () => qc.clear() }),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

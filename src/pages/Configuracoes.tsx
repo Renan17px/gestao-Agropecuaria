@@ -12,6 +12,7 @@ import { parseNum } from "@/lib/format";
 import { NumInput } from "@/components/selects";
 import { PermissoesEditor, resumoPermissoes } from "@/components/PermissoesEditor";
 import { permissoesEfetivas, type Area, type Nivel } from "@/lib/permissoes";
+import { confirmar } from "@/components/ui";
 
 export function Configuracoes() {
   const { current } = useFarm();
@@ -22,7 +23,44 @@ export function Configuracoes() {
       <DadosFazenda key={current.id} />
       <Parametros key={`p-${current.id}`} />
       <Membros key={`m-${current.id}`} />
+      <SuaConta />
     </div>
+  );
+}
+
+const TEXTO_CONFIRMA_SAIR_TODOS =
+  "Sair de todos os aparelhos? Você e quem estiver usando esta conta em outro celular ou computador vão precisar entrar de novo.";
+
+/** Sair de todos os aparelhos fica aqui, longe do "Sair" do dia a dia. */
+function SuaConta() {
+  const { user, signOut } = useAuth();
+  const [saindo, setSaindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function sairDeTodos() {
+    if (!confirmar(TEXTO_CONFIRMA_SAIR_TODOS)) return;
+    setErro(null);
+    setSaindo(true);
+    const r = await signOut("global");
+    // Deu certo: a sessão acaba e o app volta para a tela de entrar.
+    if (!r.ok) {
+      setSaindo(false);
+      setErro(`Não foi possível sair dos outros aparelhos. Confira a internet e tente de novo. (${errorMessage(r.erro)})`);
+    }
+  }
+
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-semibold">Sua conta</h2>
+      <p className="text-sm text-stone-600">
+        Entrou como <span className="font-medium">{user?.email}</span>. O botão "Sair" do menu desconecta só este aparelho.
+        Se perdeu um celular ou entrou num computador de outra pessoa, use o botão abaixo.
+      </p>
+      {erro && <p className="text-sm text-red-700">{erro}</p>}
+      <button type="button" className="btn-secondary" onClick={sairDeTodos} disabled={saindo}>
+        {saindo ? "Saindo..." : "Sair de todos os aparelhos"}
+      </button>
+    </section>
   );
 }
 
