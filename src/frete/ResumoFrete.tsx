@@ -8,7 +8,7 @@ import { fmtBRL } from "@/lib/format";
 import { baixarCsv } from "@/lib/csv";
 import { resumoPeriodo } from "./calculo";
 import { useAbastecimentos, useCaminhoes, useFretes, useGastos, useMotoristas } from "./dados";
-import { AbasFrete, Placa, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
+import { Placa, SeletorMes, fmt2, limitesMes, mesAtual } from "./comuns";
 
 export function ResumoFrete() {
   const pode = usePode();
@@ -45,11 +45,10 @@ export function ResumoFrete() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title="Frete"
+        title="Resumo do mês"
         description="Quanto sobrou de cada caminhão e da frota no mês, depois de diesel, comissão, pedágio e gastos."
-        actions={pode.editar("frete") && <Link className="btn-primary" to="/frete/novo"><Plus className="h-4 w-4" /> Lançar frete</Link>}
+        actions={pode.editar("frete") && <Link className="btn-primary" to="/transportes/fretes/novo"><Plus className="h-4 w-4" /> Lançar frete</Link>}
       />
-      <AbasFrete />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <SeletorMes mes={mes} onChange={setMes} />
         <select className="input w-auto" value={cam} onChange={(e) => setCam(e.target.value)} aria-label="Caminhão">
@@ -65,7 +64,7 @@ export function ResumoFrete() {
             icon={<Truck className="h-8 w-8" />}
             title="Nada lançado neste mês"
             text={caminhoes.data?.length ? "Lance um frete com data neste mês, ou volte para um mês anterior." : "Comece cadastrando os caminhões e os motoristas."}
-            action={pode.editar("frete") && (caminhoes.data?.length ? <Link className="btn-primary" to="/frete/novo">Lançar frete</Link> : <Link className="btn-primary" to="/frete/caminhoes">Cadastrar caminhão</Link>)}
+            action={pode.editar("frete") && (caminhoes.data?.length ? <Link className="btn-primary" to="/transportes/fretes/novo">Lançar frete</Link> : <Link className="btn-primary" to="/transportes/caminhoes">Cadastrar caminhão</Link>)}
           />
         </Panel>
       ) : (

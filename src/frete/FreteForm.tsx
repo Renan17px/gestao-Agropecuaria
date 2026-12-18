@@ -21,7 +21,7 @@ export function FreteForm() {
   const { id } = useParams();
   const existente = useFrete(id);
   if (id && existente.isLoading) return <Loading />;
-  if (id && !existente.data) return <div className="mx-auto max-w-3xl"><PageHeader title="Frete não encontrado" /><Link className="btn-secondary" to="/frete/fretes">Voltar para os fretes</Link></div>;
+  if (id && !existente.data) return <div className="mx-auto max-w-3xl"><PageHeader title="Frete não encontrado" /><Link className="btn-secondary" to="/transportes/fretes">Voltar para os fretes</Link></div>;
   return <Formulario inicial={existente.data ?? null} />;
 }
 
@@ -35,7 +35,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
   const [dist, setDist] = useState<{ estado: "ocioso" | "calculando" | "ok" | "erro"; d?: Distancia }>({ estado: "ocioso" });
   const [erros, setErros] = useState<Record<string, string>>({});
   const primeira = useRef(true);
-  const salvar = useSalvar<Rascunho>("fretes", (r) => nav(`/frete/${r.id}`));
+  const salvar = useSalvar<Rascunho>("fretes", (r) => nav(`/transportes/fretes/${r.id}`));
 
   const set = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -90,7 +90,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        back={<Link to={inicial ? `/frete/${inicial.id}` : "/frete/fretes"} className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← {inicial ? `Frete ${inicial.numero}` : "Fretes"}</Link>}
+        back={<Link to={inicial ? `/transportes/fretes/${inicial.id}` : "/transportes/fretes"} className="mb-1 inline-block text-sm text-stone-500 hover:text-stone-800">← {inicial ? `Frete ${inicial.numero}` : "Fretes"}</Link>}
         title={inicial ? `Editar frete ${inicial.numero}` : "Lançar frete"}
       />
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -126,13 +126,13 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
           <Panel title="Caminhão e motorista">
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Caminhão" hint={!caminhoes.data?.length && <Link className="underline" to="/frete/caminhoes">Cadastrar caminhão</Link>}>
+                <Field label="Caminhão" hint={!caminhoes.data?.length && <Link className="underline" to="/transportes/caminhoes">Cadastrar caminhão</Link>}>
                   <select className="input" value={f.caminhao_id ?? ""} onChange={(e) => set("caminhao_id", e.target.value || null)}>
                     <option value="">Escolher caminhão</option>
                     {caminhoes.data?.filter((c) => c.ativo || c.id === f.caminhao_id).map((c) => <option key={c.id} value={c.id}>{c.placa}{c.modelo ? ` (${c.modelo})` : ""}</option>)}
                   </select>
                 </Field>
-                <Field label="Motorista" hint={!motoristas.data?.length && <Link className="underline" to="/frete/motoristas">Cadastrar motorista</Link>}>
+                <Field label="Motorista" hint={!motoristas.data?.length && <Link className="underline" to="/transportes/motoristas">Cadastrar motorista</Link>}>
                   <select className="input" value={f.motorista_id ?? ""} onChange={(e) => {
                     const m = motoristas.data?.find((x) => x.id === e.target.value);
                     setF((x) => ({ ...x, motorista_id: e.target.value || null, comissao_pct: m ? m.comissao_pct : x.comissao_pct }));
@@ -184,7 +184,7 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
 
           <div className="flex gap-2">
             <button className="btn-primary" disabled={salvar.isPending}>{salvar.isPending ? "Salvando…" : "Salvar frete"}</button>
-            <Link className="btn-secondary" to={inicial ? `/frete/${inicial.id}` : "/frete/fretes"}>Cancelar</Link>
+            <Link className="btn-secondary" to={inicial ? `/transportes/fretes/${inicial.id}` : "/transportes/fretes"}>Cancelar</Link>
           </div>
         </form>
 

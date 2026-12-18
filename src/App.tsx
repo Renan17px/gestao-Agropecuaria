@@ -37,6 +37,7 @@ import { FreteFicha } from "@/frete/FreteFicha";
 import { Caminhoes } from "@/frete/Caminhoes";
 import { Motoristas } from "@/frete/Motoristas";
 import { GastosCaminhao } from "@/frete/GastosCaminhao";
+import { TransportesLayout } from "@/transportes/TransportesLayout";
 
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
@@ -71,6 +72,18 @@ export default function App() {
                       </MapaGuard>
                     }
                   />
+                  {/* Site de Transportes: mesma conta e banco, menu e visual próprios */}
+                  <Route path="/transportes" element={<TransportesLayout />}>
+                    <Route index element={<ResumoFrete />} />
+                    <Route path="fretes" element={<FretesLista />} />
+                    <Route path="fretes/novo" element={<FreteForm />} />
+                    <Route path="fretes/:id" element={<FreteFicha />} />
+                    <Route path="fretes/:id/editar" element={<FreteForm />} />
+                    <Route path="caminhoes" element={<Caminhoes />} />
+                    <Route path="motoristas" element={<Motoristas />} />
+                    <Route path="gastos" element={<GastosCaminhao />} />
+                  </Route>
+                  <Route path="/frete/*" element={<Navigate to="/transportes" replace />} />
                   <Route element={<AppLayout />}>
                     <Route index element={<Inicio />} />
                     <Route path="/rotacao" element={<AreaGuard area="pastos"><Suspense fallback={<Loading />}><RotacaoPage /></Suspense></AreaGuard>} />
@@ -90,14 +103,6 @@ export default function App() {
                     <Route path="/notas-fiscais" element={<AreaGuard area="notas_fiscais"><NotasFiscais /></AreaGuard>} />
                     <Route path="/relatorios" element={<AreaGuard area="relatorios"><Relatorios /></AreaGuard>} />
                     <Route path="/relatorios/:slug" element={<AreaGuard area="relatorios"><Relatorios /></AreaGuard>} />
-                    <Route path="/frete" element={<AreaGuard area="frete"><ResumoFrete /></AreaGuard>} />
-                    <Route path="/frete/fretes" element={<AreaGuard area="frete"><FretesLista /></AreaGuard>} />
-                    <Route path="/frete/novo" element={<AreaGuard area="frete"><FreteForm /></AreaGuard>} />
-                    <Route path="/frete/caminhoes" element={<AreaGuard area="frete"><Caminhoes /></AreaGuard>} />
-                    <Route path="/frete/motoristas" element={<AreaGuard area="frete"><Motoristas /></AreaGuard>} />
-                    <Route path="/frete/gastos" element={<AreaGuard area="frete"><GastosCaminhao /></AreaGuard>} />
-                    <Route path="/frete/:id" element={<AreaGuard area="frete"><FreteFicha /></AreaGuard>} />
-                    <Route path="/frete/:id/editar" element={<AreaGuard area="frete"><FreteForm /></AreaGuard>} />
                     <Route path="/configuracoes" element={<Configuracoes />} />
                     <Route path="/usuarios" element={<Usuarios />} />
                   </Route>

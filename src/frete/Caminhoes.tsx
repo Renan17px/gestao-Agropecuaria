@@ -5,7 +5,6 @@ import { usePode } from "@/farm/FarmProvider";
 import { fmtInt, fmtNum } from "@/lib/format";
 import { Decimal, Inteiro } from "./campos";
 import { useApagar, useCaminhoes, useFretes, useSalvar } from "./dados";
-import { AbasFrete } from "./comuns";
 import type { Caminhao } from "./tipos";
 
 type Rascunho = Omit<Caminhao, "id" | "farm_id"> & { id?: string };
@@ -34,8 +33,7 @@ export function Caminhoes() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Frete" description="Os caminhões da frota." actions={edita && <button className="btn-primary" onClick={() => { setErro(null); setEdit({ ...VAZIO }); }}><Plus className="h-4 w-4" /> Cadastrar caminhão</button>} />
-      <AbasFrete />
+      <PageHeader title="Caminhões" description="Os caminhões da frota." actions={edita && <button className="btn-primary" onClick={() => { setErro(null); setEdit({ ...VAZIO }); }}><Plus className="h-4 w-4" /> Cadastrar caminhão</button>} />
       <ErrorNote error={q.error || apagar.error} />
       <Panel flush>
         {q.isLoading ? <Loading /> : (

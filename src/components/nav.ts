@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Settings,
   Stethoscope,
-  Truck,
   UserCog,
   Warehouse,
   Wallet,
@@ -74,10 +73,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/parceiros", label: "Parceiros", icon: Handshake, area: "parceiros" },
       { to: "/relatorios", label: "Relatórios", icon: FileBarChart, area: "relatorios" },
     ],
-  },
-  {
-    label: "Transporte",
-    items: [{ to: "/frete", label: "Frete", icon: Truck, area: "frete" }],
   },
   {
     items: [

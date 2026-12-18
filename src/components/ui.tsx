@@ -39,23 +39,28 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // onClose costuma vir como função nova a cada render; guardar numa ref evita
+  // que o efeito rode de novo a cada tecla e devolva o foco ao primeiro campo.
+  const fechar = useRef(onClose);
+  useEffect(() => { fechar.current = onClose; });
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && fechar.current();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // Foco no primeiro campo
-    setTimeout(() => {
+    const t = setTimeout(() => {
       const el = ref.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea, button[data-autofocus]");
       el?.focus();
     }, 30);
     return () => {
+      clearTimeout(t);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (

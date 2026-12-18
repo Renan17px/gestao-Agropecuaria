@@ -6,7 +6,7 @@ import { fmtBRL, fmtData, fmtNum, hoje } from "@/lib/format";
 import { contaFrete } from "./calculo";
 import { Decimal, Mascara, fmtCpf, fmtTel } from "./campos";
 import { useApagar, useFretes, useMotoristas, useSalvar } from "./dados";
-import { AbasFrete, limitesMes, mesAtual } from "./comuns";
+import { limitesMes, mesAtual } from "./comuns";
 import type { Motorista } from "./tipos";
 
 type Rascunho = Omit<Motorista, "id" | "farm_id"> & { id?: string };
@@ -41,8 +41,7 @@ export function Motoristas() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Frete" description="Os motoristas e a comissão de cada um." actions={edita && <button className="btn-primary" onClick={() => { setErro(null); setEdit({ ...VAZIO }); }}><Plus className="h-4 w-4" /> Cadastrar motorista</button>} />
-      <AbasFrete />
+      <PageHeader title="Motoristas" description="Os motoristas e a comissão de cada um." actions={edita && <button className="btn-primary" onClick={() => { setErro(null); setEdit({ ...VAZIO }); }}><Plus className="h-4 w-4" /> Cadastrar motorista</button>} />
       <ErrorNote error={q.error || apagar.error} />
       <Panel flush>
         {q.isLoading ? <Loading /> : (
