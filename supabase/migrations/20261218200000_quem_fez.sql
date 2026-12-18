@@ -12,8 +12,10 @@
 --               consegue lançar algo "em nome" de outra pessoa.
 --               Exceções: sem usuário logado (Edge Function com service role,
 --               cron) mantém o valor enviado; e as funções de transferência
---               entre fazendas, que copiam o histórico com o autor original
---               (elas rodam com kn3.manter_autor = on).
+--               entre fazendas (transfer_animals, transfer_lot), que copiam o
+--               histórico com o autor original. O trigger reconhece essas
+--               funções pela pilha de chamadas (PG_CONTEXT); pela API ninguém
+--               consegue criar função, então não dá para fingir.
 --       UPDATE  created_by nunca muda. Se a pessoa logada mudou alguma coisa
 --               de fato, grava editado_por = ela e editado_em = agora.
 --               Mudanças em cascata feitas por outros triggers (ex.: castração
@@ -27,10 +29,13 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
+  v_uid   uuid := auth.uid();
+  v_pilha text;
 begin
   if tg_op = 'INSERT' then
-    if v_uid is not null and coalesce(current_setting('kn3.manter_autor', true), '') <> 'on' then
+    get diagnostics v_pilha = pg_context;
+    if v_uid is not null
+       and v_pilha !~ 'function (public\.)?transfer_(animals|lot)\(' then
       new.created_by := v_uid;
     elsif new.created_by is null then
       new.created_by := v_uid;
@@ -73,8 +78,3 @@ begin
   end loop;
 end;
 $$;
-
--- As transferências copiam pesagens, sanidade e reprodução para a fazenda de
--- destino guardando quem lançou cada uma na origem.
-alter function public.transfer_animals(uuid[], uuid, uuid, date) set kn3.manter_autor = 'on';
-alter function public.transfer_lot(uuid, uuid, uuid, date) set kn3.manter_autor = 'on';

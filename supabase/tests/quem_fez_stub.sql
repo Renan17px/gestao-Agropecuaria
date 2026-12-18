@@ -2,7 +2,7 @@
 create schema auth;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-create role authenticated;
+do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 do $$ declare t text; begin
@@ -14,7 +14,7 @@ end loop; end $$;
 -- cascata: atualizar weighings atualiza animals
 create function public.cascata() returns trigger language plpgsql as $$ begin update public.animals set x = new.x where id = new.ref; return new; end $$;
 create trigger cascata after update on public.weighings for each row execute function public.cascata();
-create function public.transfer_animals(p uuid[], a uuid, b uuid, d date) returns int language plpgsql as $$
+create function public.transfer_animals(p uuid[], a uuid, b uuid, d date) returns int language plpgsql set search_path = '' as $$
 begin insert into public.weighings (x, created_by) values (99, a); return 1; end $$;
 create function public.transfer_lot(p uuid, a uuid, b uuid, d date) returns uuid language sql as $$ select null::uuid $$;
 grant execute on all functions in schema public to authenticated;
