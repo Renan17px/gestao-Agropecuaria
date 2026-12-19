@@ -133,7 +133,7 @@ export function Estoque() {
                         <button className="btn-ghost btn-sm" onClick={() => setMov({ tipo: "entrada", item: i.id })} title="Entrada"><ArrowDownToLine className="h-3.5 w-3.5" /></button>
                         {lado === "pastos" && i.ativo && saldo > 0 && <button className="btn-ghost btn-sm" onClick={() => setUsoPasto({ item: i.id })} title="Usar no Pasto"><Sprout className="h-3.5 w-3.5" /></button>}
                         {destinos.length > 0 && saldo > 0 && <button className="btn-ghost btn-sm" onClick={() => setLevar(i)} title="Levar para outra fazenda"><Truck className="h-3.5 w-3.5" /></button>}
-                        <button className="btn-ghost btn-sm" onClick={() => setItemModal(i)} title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm" onClick={() => setItemModal(i)} title="Editar produto"><Pencil className="h-3.5 w-3.5" /> Editar</button>
                       </td>
                     </tr>
                   );
@@ -165,6 +165,7 @@ function Movimentos({ lado }: { lado: DestinoEstoque }) {
   const lots = useLots(false);
   const partners = usePartners();
   const [dias, setDias] = useState(90);
+  const [editar, setEditar] = useState<StockMove | null>(null);
   const q = useFarmQuery<StockMove[]>("stock_moves", (f) => buscarTudo("Movimentações de estoque", () => supabase.from("stock_moves").select("*").eq("farm_id", f).gte("data", addDays(hoje(), -dias)).order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 3000 }), [dias]);
   const apagar = useFarmMutation(async (id: string) => { await run(supabase.from("stock_moves").delete().eq("id", id).select("id").single()); });
   const itemMap = byId(items.data);
@@ -184,7 +185,7 @@ function Movimentos({ lado }: { lado: DestinoEstoque }) {
       <ErrorNote error={q.error || apagar.error} />
       <Panel flush>
         {q.isLoading ? <Loading /> : (
-          <Table head={<tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num hidden sm:table-cell">Valor</th><th className="hidden md:table-cell">Origem</th><th className="w-10" /></tr>} empty={!linhas.length && <EmptyState title="Nenhuma movimentação no período" />}>
+          <Table head={<tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num hidden sm:table-cell">Valor</th><th className="hidden md:table-cell">Origem</th><th className="w-20" /></tr>} empty={!linhas.length && <EmptyState title="Nenhuma movimentação no período" />}>
             {linhas.map((m) => {
               const it = itemMap.get(m.item_id);
               const auto = m.feeding_id || m.health_event_id || m.paddock_application_id || m.transfer_id;
@@ -196,13 +197,17 @@ function Movimentos({ lado }: { lado: DestinoEstoque }) {
                   <td className="num numero-sm">{m.tipo === "saida" ? "−" : m.tipo === "entrada" ? "+" : ""}{fmtNum(Number(m.quantidade), 2)} {it?.unidade}</td>
                   <td className="num hidden sm:table-cell">{fmtBRL(m.valor_total)}</td>
                   <td className="hidden text-stone-600 md:table-cell">{[m.observacao, m.lot_id && `lote ${lotMap.get(m.lot_id)?.nome ?? ""}`, m.partner_id && parMap.get(m.partner_id)?.nome].filter(Boolean).join(" · ") || "—"}</td>
-                  <td>{gestor && !auto && <button className="text-stone-400 hover:text-red-700" aria-label="Apagar" onClick={() => confirmar("Apagar esta movimentação de estoque?") && apagar.mutate(m.id)}><Trash2 className="h-4 w-4" /></button>}</td>
+                  <td className="whitespace-nowrap text-right">
+                    {!auto && <button className="btn-ghost btn-sm" title="Editar" aria-label="Editar" onClick={() => setEditar(m)}><Pencil className="h-3.5 w-3.5" /></button>}
+                    {gestor && !auto && <button className="text-stone-400 hover:text-red-700" aria-label="Apagar" onClick={() => confirmar("Apagar esta movimentação de estoque?") && apagar.mutate(m.id)}><Trash2 className="h-4 w-4" /></button>}
+                  </td>
                 </tr>
               );
             })}
           </Table>
         )}
       </Panel>
+      <MovModal open={editar !== null} onClose={() => setEditar(null)} tipo={editar?.tipo ?? "entrada"} itemId={editar?.item_id} lado={lado} mov={editar} />
       <p className="mt-2 text-xs text-stone-500">{lado === "pastos"
         ? "Baixas feitas pelo uso nos Pastos só mudam editando ou apagando o uso, na aba Uso nos Pastos."
         : "Baixas feitas pelo trato ou pela sanidade só mudam editando ou apagando o trato ou o registro de sanidade."}</p>
@@ -280,7 +285,7 @@ function ItemModal({ open, onClose, item, lado }: { open: boolean; onClose: () =
   );
 }
 
-function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado }: { open: boolean; onClose: () => void; tipo: "entrada" | "saida" | "ajuste"; itemId?: string; lado: DestinoEstoque }) {
+function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado, mov }: { open: boolean; onClose: () => void; tipo: "entrada" | "saida" | "ajuste"; itemId?: string; lado: DestinoEstoque; /** Preenchido: edita esta movimentação. */ mov?: StockMove | null }) {
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const items = useStockItems();
@@ -295,9 +300,31 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado }: { open: bo
   const [obs, setObs] = useState("");
   const [lancar, setLancar] = useState(gestor);
   const [err, setErr] = useState<unknown>(null);
-  useEffect(() => { if (open) { setErr(null); setTipo(tipoInicial); setItem(itemId ?? ""); setQtd(""); setValor(""); setObs(""); } }, [open, tipoInicial, itemId]);
+  const editando = !!mov;
+  // Na edição, já existe uma despesa ligada a esta compra no financeiro?
+  const [despesa, setDespesa] = useState<{ id: string } | null>(null);
+  const br = (n: number | null | undefined) => (n == null ? "" : String(Number(n)).replace(".", ","));
+  useEffect(() => {
+    if (!open) return;
+    setErr(null);
+    if (mov) {
+      setTipo(mov.tipo); setItem(mov.item_id); setData(mov.data); setQtd(br(mov.quantidade)); setValor(br(mov.valor_total));
+      setLotId(mov.lot_id ?? ""); setPartnerId(mov.partner_id ?? ""); setObs(mov.observacao ?? "");
+    } else {
+      setTipo(tipoInicial); setItem(itemId ?? ""); setData(hoje()); setQtd(""); setValor(""); setLotId(""); setPartnerId(""); setObs(""); setLancar(gestor);
+    }
+  }, [open, tipoInicial, itemId, mov, gestor]);
+  useEffect(() => {
+    setDespesa(null);
+    if (!open || !mov || mov.tipo !== "entrada" || !gestor) return;
+    let vivo = true;
+    supabase.from("transactions").select("id").eq("stock_move_id", mov.id).maybeSingle().then(({ data: d }) => { if (vivo) { setDespesa(d as { id: string } | null); setLancar(!!d); } });
+    return () => { vivo = false; };
+  }, [open, mov, gestor]);
   const it = useMemo(() => items.data?.find((i) => i.id === item), [items.data, item]);
-  const saldo = Number(saldos.data?.find((b) => b.item_id === item)?.saldo ?? 0);
+  // Na edição, o que esta movimentação já tirou ou somou volta para o saldo antes da conta.
+  const efeitoAntigo = mov && mov.item_id === item ? (mov.tipo === "saida" ? -Number(mov.quantidade) : Number(mov.quantidade)) : 0;
+  const saldo = Number(saldos.data?.find((b) => b.item_id === item)?.saldo ?? 0) - efeitoAntigo;
   const tira = tipo === "saida" ? parseNum(qtd) ?? 0 : tipo === "ajuste" ? -(parseNum(qtd) ?? 0) : 0;
   const falta = !!item && tira > 0 && tira > Math.max(0, saldo) + 1e-9;
 
@@ -307,6 +334,23 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado }: { open: bo
     if (!q || (tipo !== "ajuste" && q <= 0)) throw new Error(tipo === "ajuste" ? "Informe a diferença (use negativo para tirar)." : "Informe a quantidade.");
     if (falta) throw new Error(`O estoque tem só ${fmtNum(Math.max(0, saldo), 2)} ${it?.unidade ?? ""}. O saldo não pode ficar negativo.`);
     const v = tipo === "entrada" ? parseNum(valor) : null;
+    if (mov) {
+      // Entrada que diminui deixaria o saldo negativo? O banco também barra.
+      if (tipo === "entrada" && saldo + q < -1e-9) throw new Error(`Parte desta entrada já foi usada. O mínimo agora é ${fmtNum(-saldo, 2)} ${it?.unidade ?? ""}.`);
+      await run(supabase.from("stock_moves").update({ data, quantidade: q, valor_total: v, lot_id: tipo === "saida" && lado === "animais" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).eq("id", mov.id).select("id").single());
+      if (tipo === "entrada" && gestor) {
+        const descricao = `Compra: ${it?.nome ?? "item"} (${fmtNum(q, 2)} ${it?.unidade ?? ""})`;
+        if (despesa && lancar && v && v > 0) {
+          await run(supabase.from("transactions").update({ valor: v, data, descricao, partner_id: partnerId || null }).eq("id", despesa.id).select("id").single());
+        } else if (despesa && (!lancar || !v)) {
+          await run(supabase.from("transactions").delete().eq("id", despesa.id).select("id").single());
+        } else if (!despesa && lancar && v && v > 0) {
+          const cat = it?.categoria === "sanidade" ? "sanidade" : it?.categoria === "nutricao" ? "nutricao" : it?.categoria === "combustivel" ? "combustiveis_lubrificantes" : "outros";
+          await run(supabase.from("transactions").insert({ farm_id: farmId, tipo: "despesa", categoria: cat, descricao, valor: v, data, partner_id: partnerId || null, stock_move_id: mov.id }));
+        }
+      }
+      return;
+    }
     const m = (await run(
       supabase.from("stock_moves").insert({ farm_id: farmId, item_id: item, data, tipo, quantidade: q, valor_total: v, lot_id: tipo === "saida" && lado === "animais" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).select("id").single(),
     )) as { id: string };
@@ -317,11 +361,13 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado }: { open: bo
   }, onClose);
 
   return (
-    <Modal open={open} onClose={onClose} title="Movimentar estoque"
+    <Modal open={open} onClose={onClose} title={editando ? `Editar ${mov!.tipo === "entrada" ? "entrada" : mov!.tipo === "saida" ? "saída" : "ajuste"}` : "Movimentar estoque"}
       footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar</button></>}>
       <div className="space-y-3">
-        <Segment value={tipo} onChange={setTipo} options={[["entrada", "Entrada"], ["saida", "Saída"], ["ajuste", "Ajuste de inventário"]]} />
-        <Field label="Item" hint={item ? `Em estoque: ${fmtNum(saldo, 2)} ${it?.unidade ?? ""}` : undefined}><StockItemSelect value={item} onChange={setItem} filtro={(i) => (i.destino ?? "animais") === lado} /></Field>
+        {!editando && <Segment value={tipo} onChange={setTipo} options={[["entrada", "Entrada"], ["saida", "Saída"], ["ajuste", "Ajuste de inventário"]]} />}
+        <Field label="Item" hint={item ? `Em estoque agora: ${fmtNum(saldo + efeitoAntigo, 2)} ${it?.unidade ?? ""}` : undefined}>
+          {editando ? <input className="input" value={it ? `${it.nome} (${it.unidade})` : ""} disabled /> : <StockItemSelect value={item} onChange={setItem} filtro={(i) => (i.destino ?? "animais") === lado} />}
+        </Field>
         <Grid>
           <Field label={tipo === "ajuste" ? "Diferença" : "Quantidade"} hint={tipo === "ajuste" ? "Positivo soma, negativo tira. Use depois de contar o estoque." : undefined}><NumInput value={qtd} onChange={setQtd} suffix={it?.unidade} aria-invalid={falta} /></Field>
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
@@ -332,7 +378,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado }: { open: bo
               <Field label="Valor total pago" hint={parseNum(valor) && parseNum(qtd) ? `${fmtBRL(parseNum(valor)! / parseNum(qtd)!)} por ${it?.unidade ?? "unidade"}` : undefined}><NumInput value={valor} onChange={setValor} suffix="R$" /></Field>
               <Field label="Fornecedor"><PartnerSelect value={partnerId} onChange={setPartnerId} tipoNovo="fornecedor" /></Field>
             </Grid>
-            {gestor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lancar} onChange={(e) => setLancar(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> Lançar a compra como despesa no financeiro</label>}
+            {gestor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lancar} onChange={(e) => setLancar(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> {editando && despesa ? "Manter a despesa no financeiro (desmarcar apaga a despesa)" : "Lançar a compra como despesa no financeiro"}</label>}
           </>
         )}
         {falta && <p className="text-xs text-red-700">Passa do que tem no estoque ({fmtNum(Math.max(0, saldo), 2)} {it?.unidade}). O saldo não pode ficar negativo.</p>}
