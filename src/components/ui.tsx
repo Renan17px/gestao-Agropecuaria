@@ -14,7 +14,7 @@ export function PageHeader({ title, description, actions, back }: { title: React
         <h1 className="titulo-app">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-stone-600">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="acoes-topo flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
@@ -162,8 +162,8 @@ const TONES: Record<Tone, string> = {
   perigo: "bg-red-100 text-red-800",
   escuro: "bg-carvao text-cal",
 };
-export function Badge({ children, tone = "neutro" }: { children: ReactNode; tone?: Tone }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
+export function Badge({ children, tone = "neutro", className = "" }: { children: ReactNode; tone?: Tone; className?: string }) {
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]} ${className}`}>{children}</span>;
 }
 
 // ---------------------------------------------------------------------------

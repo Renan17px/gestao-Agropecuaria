@@ -2,6 +2,9 @@
 // Este gancho observa a área de conteúdo e marca cada tabela ".tabela":
 //   - cada célula ganha data-rotulo com o título da coluna (o CSS mostra o
 //     rótulo em cima do valor);
+//   - no cartão, a primeira célula com texto é o título e a última coluna de
+//     número (classe "num") com valor vai para o lado dele, em destaque;
+//     texto comprido ganha data-largo e usa a largura toda;
 //   - a tabela ganha data-cartoes quando tem mais de 3 colunas ou quando não
 //     cabe na largura da tela. Tabelas pequenas continuam como tabela.
 // Assim todas as telas mudam juntas, sem reescrever cada tabela.
@@ -41,22 +44,29 @@ export function marcarTabela(t: HTMLTableElement) {
   for (const tr of linhas) {
     let col = 0;
     let titulo = false;
-    for (const c of Array.from(tr.cells)) {
-      const td = c as HTMLElement;
+    const celulas = Array.from(tr.cells) as HTMLElement[];
+    // Valor em destaque: a última coluna de número que tem algo escrito.
+    const valor = [...celulas].reverse().find(
+      (td) => td.classList.contains("num") && !td.classList.contains("hidden") && (td.textContent ?? "").trim() !== "",
+    );
+    for (const td of celulas) {
+      const c = td as HTMLTableCellElement;
       const r = c.colSpan > 1 ? "" : (rotulos[col] ?? "");
       if (td.getAttribute("data-rotulo") !== r) td.setAttribute("data-rotulo", r);
       let papel = "";
       if (c.colSpan >= colunas && colunas > 1) papel = "inteira";
       else if (td.querySelector('input[type="checkbox"]') && soTemControles(td)) papel = "marcar";
       else if (soTemControles(td)) papel = "acoes";
-      else if (!titulo) {
+      else if (!titulo && td !== valor) {
         papel = "titulo";
         titulo = true;
-      }
+      } else if (td === valor && titulo) papel = "valor";
       if ((td.getAttribute("data-cel") ?? "") !== papel) {
         if (papel) td.setAttribute("data-cel", papel);
         else td.removeAttribute("data-cel");
       }
+      const largo = !papel && (td.textContent ?? "").trim().length > 22;
+      if (largo !== td.hasAttribute("data-largo")) td.toggleAttribute("data-largo", largo);
       col += c.colSpan;
     }
   }
