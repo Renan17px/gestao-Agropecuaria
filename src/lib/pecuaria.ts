@@ -143,13 +143,45 @@ export const DIETA_LABEL: Record<TipoDieta, string> = {
   outro: "Outro",
 };
 
-export type CategoriaEstoque = "nutricao" | "sanidade" | "combustivel" | "manutencao" | "outros";
+export type CategoriaEstoque =
+  | "nutricao" | "sanidade" | "combustivel" | "manutencao" | "outros"
+  | "adubo" | "corretivo" | "defensivo" | "semente";
 export const ESTOQUE_CAT_LABEL: Record<CategoriaEstoque, string> = {
   nutricao: "Nutrição",
   sanidade: "Sanidade",
   combustivel: "Combustível",
   manutencao: "Manutenção",
   outros: "Outros",
+  adubo: "Adubo",
+  corretivo: "Calcário e corretivos",
+  defensivo: "Herbicida e defensivos",
+  semente: "Sementes",
+};
+
+/** Produto do estoque é para os animais ou para os Pastos. */
+export type DestinoEstoque = "animais" | "pastos";
+export const DESTINO_LABEL: Record<DestinoEstoque, string> = { animais: "Para animais", pastos: "Para Pastos" };
+/** Categorias que aparecem em cada lado do estoque. */
+export const CATEGORIAS_POR_DESTINO: Record<DestinoEstoque, CategoriaEstoque[]> = {
+  animais: ["nutricao", "sanidade", "combustivel", "manutencao", "outros"],
+  pastos: ["adubo", "corretivo", "defensivo", "semente", "outros"],
+};
+
+export type TipoUsoPasto = "adubacao" | "calagem" | "herbicida" | "inseticida" | "semeadura" | "outro";
+export const USO_PASTO_LABEL: Record<TipoUsoPasto, string> = {
+  adubacao: "Adubação",
+  calagem: "Calagem",
+  herbicida: "Herbicida",
+  inseticida: "Inseticida",
+  semeadura: "Semeadura",
+  outro: "Outro",
+};
+/** Sugere o tipo de uso pela categoria do produto. */
+export const USO_PELA_CATEGORIA: Partial<Record<CategoriaEstoque, TipoUsoPasto>> = {
+  adubo: "adubacao",
+  corretivo: "calagem",
+  defensivo: "herbicida",
+  semente: "semeadura",
 };
 export const UNIDADES = ["kg", "g", "t", "sc", "L", "mL", "dose", "un"] as const;
 export type Unidade = (typeof UNIDADES)[number];

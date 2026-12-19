@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Package, PawPrint, Pencil, Plus, Sprout, Trash2, Truck } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { TransferirEstoqueModal, useDestinos } from "@/forms/transferencia";
 import { supabase } from "@/lib/supabase";
 import { useFarm } from "@/farm/FarmProvider";
 import { canManageMembers } from "@/lib/types";
 import { byId, run, useFarmMutation, useFarmQuery, useLots, usePartners, useStockBalance, useStockItems, type StockItem, type StockMove } from "@/lib/db";
 import { addDays, fmtBRL, fmtData, fmtNum, hoje, parseNum } from "@/lib/format";
-import { ESTOQUE_CAT_LABEL, UNIDADES, type CategoriaEstoque, type Unidade } from "@/lib/pecuaria";
+import { CATEGORIAS_POR_DESTINO, DESTINO_LABEL, ESTOQUE_CAT_LABEL, UNIDADES, type CategoriaEstoque, type DestinoEstoque, type Unidade } from "@/lib/pecuaria";
+import { UsoNosPastos, UsoPastoModal, type UsoAlvo } from "@/pages/EstoquePastos";
 import { Badge, EmptyState, ErrorNote, Field, Grid, Loading, Modal, PageHeader, Panel, Stat, Table, Tabs, confirmar } from "@/components/ui";
 import { LotSelect, NumInput, PartnerSelect, StockItemSelect } from "@/components/selects";
 import { Segment } from "@/forms/rebanho";
@@ -14,14 +16,27 @@ import { buscarTudo } from "@/lib/buscarTudo";
 import { QuemFez } from "@/components/QuemFez";
 
 export function Estoque() {
-  const items = useStockItems();
   const bal = useStockBalance();
-  const [aba, setAba] = useState<"itens" | "movs">("itens");
+  // "Para animais" ou "Para Pastos" fica no endereço (?lado=pastos), para voltar no mesmo lugar.
+  const [params, setParams] = useSearchParams();
+  const lado: DestinoEstoque = params.get("lado") === "pastos" ? "pastos" : "animais";
+  const abaUrl = params.get("aba");
+  const aba: "itens" | "uso" | "movs" = abaUrl === "movs" ? "movs" : abaUrl === "uso" && lado === "pastos" ? "uso" : "itens";
+  const ir = (l: DestinoEstoque, a: "itens" | "uso" | "movs") => {
+    const p: Record<string, string> = {};
+    if (l === "pastos") p.lado = "pastos";
+    if (a !== "itens") p.aba = a;
+    setParams(p, { replace: true });
+  };
   const [cat, setCat] = useState<"" | CategoriaEstoque>("");
+  useEffect(() => setCat(""), [lado]);
   const [itemModal, setItemModal] = useState<StockItem | "novo" | null>(null);
   const [mov, setMov] = useState<{ tipo: "entrada" | "saida" | "ajuste"; item?: string } | null>(null);
   const [levar, setLevar] = useState<StockItem | null>(null);
+  const [usoPasto, setUsoPasto] = useState<UsoAlvo>(null);
   const destinos = useDestinos();
+  const todos = useStockItems();
+  const items = { ...todos, data: todos.data?.filter((i) => (i.destino ?? "animais") === lado) };
 
   const balMap = new Map((bal.data ?? []).map((b) => [b.item_id, b]));
   const rows = (items.data ?? []).filter((i) => !cat || i.categoria === cat);
@@ -35,15 +50,37 @@ export function Estoque() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Estoque"
-        description="Insumos da fazenda: sal, ração, medicamentos, combustível. Trato e sanidade baixam sozinhos o que usam."
+        description={lado === "animais"
+          ? "Insumos dos animais: sal, ração, medicamentos, combustível. Trato e sanidade baixam sozinhos o que usam."
+          : "Insumos dos Pastos: adubo, calcário, herbicida, sementes. O uso em cada Pasto baixa sozinho do estoque."}
         actions={
           <>
             <button className="btn-secondary" onClick={() => setItemModal("novo")}><Plus className="h-4 w-4" /> Novo item</button>
-            <button className="btn-secondary" onClick={() => setMov({ tipo: "saida" })}><ArrowUpFromLine className="h-4 w-4" /> Saída</button>
+            {lado === "pastos" ? (
+              <button className="btn-secondary" onClick={() => setUsoPasto({})}><Sprout className="h-4 w-4" /> Usar no Pasto</button>
+            ) : (
+              <button className="btn-secondary" onClick={() => setMov({ tipo: "saida" })}><ArrowUpFromLine className="h-4 w-4" /> Saída</button>
+            )}
             <button className="btn-primary" onClick={() => setMov({ tipo: "entrada" })}><ArrowDownToLine className="h-4 w-4" /> Entrada (compra)</button>
           </>
         }
       />
+
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:inline-grid sm:w-auto" role="radiogroup" aria-label="Produtos">
+        {(["animais", "pastos"] as const).map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={lado === l}
+            onClick={() => ir(l, "itens")}
+            className={`livre flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition ${lado === l ? "bg-carvao text-cal shadow-sm" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400"}`}
+          >
+            {l === "animais" ? <PawPrint className="h-4 w-4" /> : <Sprout className="h-4 w-4" />}
+            {DESTINO_LABEL[l]}
+          </button>
+        ))}
+      </div>
 
       <Panel className="mb-5">
         <div className="grid grid-cols-2 gap-5 sm:grid-cols-3">
@@ -53,12 +90,20 @@ export function Estoque() {
         </div>
       </Panel>
 
-      <Tabs value={aba} onChange={setAba} tabs={[{ id: "itens", label: "Itens e saldos" }, { id: "movs", label: "Movimentações" }]} />
+      <Tabs
+        value={aba}
+        onChange={(a) => ir(lado, a)}
+        tabs={lado === "pastos"
+          ? [{ id: "itens", label: "Itens e saldos" }, { id: "uso", label: "Uso nos Pastos" }, { id: "movs", label: "Movimentações" }]
+          : [{ id: "itens", label: "Itens e saldos" }, { id: "movs", label: "Movimentações" }]}
+      />
 
-      {aba === "itens" ? (
+      {aba === "uso" ? (
+        <UsoNosPastos onUsar={setUsoPasto} />
+      ) : aba === "itens" ? (
         <>
           <div className="mb-3 flex flex-wrap gap-1.5">
-            {(["", "nutricao", "sanidade", "combustivel", "manutencao", "outros"] as const).map((c) => (
+            {(["", ...CATEGORIAS_POR_DESTINO[lado]] as const).map((c) => (
               <button key={c} onClick={() => setCat(c)} className={`rounded-full px-3 py-1 text-sm ${cat === c ? "bg-carvao text-cal" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400"}`}>
                 {c ? ESTOQUE_CAT_LABEL[c] : "Todos"}
               </button>
@@ -70,7 +115,7 @@ export function Estoque() {
             ) : (
               <Table
                 head={<tr><th>Item</th><th className="hidden sm:table-cell">Categoria</th><th className="num">Saldo</th><th className="num hidden md:table-cell">Mínimo</th><th className="num hidden sm:table-cell">Custo médio</th><th className="hidden md:table-cell">Última mov.</th><th className="w-24" /></tr>}
-                empty={rows.length === 0 && <EmptyState icon={<Package className="h-8 w-8" />} title="Nenhum item" text="Cadastre os insumos que você compra. Para usar numa dieta, o item precisa estar em kg." action={<button className="btn-primary" onClick={() => setItemModal("novo")}>Novo item</button>} />}
+                empty={rows.length === 0 && <EmptyState icon={<Package className="h-8 w-8" />} title={lado === "pastos" ? "Nenhum produto para Pastos" : "Nenhum item"} text={lado === "pastos" ? "Cadastre o adubo, calcário, herbicida ou semente que você compra. Depois de lançar a entrada, use em cada Pasto." : "Cadastre os insumos que você compra. Para usar numa dieta, o item precisa estar em kg."} action={<button className="btn-primary" onClick={() => setItemModal("novo")}>Novo item</button>} />}
               >
                 {rows.map((i) => {
                   const b = balMap.get(i.id);
@@ -86,6 +131,7 @@ export function Estoque() {
                       <td className="hidden text-stone-500 md:table-cell">{fmtData(b?.ultima_movimentacao)}</td>
                       <td className="text-right whitespace-nowrap">
                         <button className="btn-ghost btn-sm" onClick={() => setMov({ tipo: "entrada", item: i.id })} title="Entrada"><ArrowDownToLine className="h-3.5 w-3.5" /></button>
+                        {lado === "pastos" && i.ativo && saldo > 0 && <button className="btn-ghost btn-sm" onClick={() => setUsoPasto({ item: i.id })} title="Usar no Pasto"><Sprout className="h-3.5 w-3.5" /></button>}
                         {destinos.length > 0 && saldo > 0 && <button className="btn-ghost btn-sm" onClick={() => setLevar(i)} title="Levar para outra fazenda"><Truck className="h-3.5 w-3.5" /></button>}
                         <button className="btn-ghost btn-sm" onClick={() => setItemModal(i)} title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
                       </td>
@@ -97,11 +143,12 @@ export function Estoque() {
           </Panel>
         </>
       ) : (
-        <Movimentos />
+        <Movimentos lado={lado} />
       )}
 
-      <ItemModal open={itemModal !== null} onClose={() => setItemModal(null)} item={itemModal === "novo" ? null : itemModal} />
-      <MovModal open={mov !== null} onClose={() => setMov(null)} tipo={mov?.tipo ?? "entrada"} itemId={mov?.item} />
+      <ItemModal open={itemModal !== null} onClose={() => setItemModal(null)} item={itemModal === "novo" ? null : itemModal} lado={lado} />
+      <MovModal open={mov !== null} onClose={() => setMov(null)} tipo={mov?.tipo ?? "entrada"} itemId={mov?.item} lado={lado} />
+      <UsoPastoModal alvo={usoPasto} onClose={() => setUsoPasto(null)} />
       {levar && (
         <TransferirEstoqueModal open onClose={() => setLevar(null)} item={levar}
           saldo={Math.max(0, Number(balMap.get(levar.id)?.saldo ?? 0))}
@@ -111,7 +158,7 @@ export function Estoque() {
   );
 }
 
-function Movimentos() {
+function Movimentos({ lado }: { lado: DestinoEstoque }) {
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const items = useStockItems();
@@ -122,6 +169,7 @@ function Movimentos() {
   const apagar = useFarmMutation(async (id: string) => { await run(supabase.from("stock_moves").delete().eq("id", id).select("id").single()); });
   const itemMap = byId(items.data);
   const lotMap = byId(lots.data);
+  const linhas = (q.data ?? []).filter((m) => (itemMap.get(m.item_id)?.destino ?? "animais") === lado);
   const parMap = byId(partners.data);
 
   return (
@@ -136,10 +184,10 @@ function Movimentos() {
       <ErrorNote error={q.error || apagar.error} />
       <Panel flush>
         {q.isLoading ? <Loading /> : (
-          <Table head={<tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num hidden sm:table-cell">Valor</th><th className="hidden md:table-cell">Origem</th><th className="w-10" /></tr>} empty={!q.data?.length && <EmptyState title="Nenhuma movimentação no período" />}>
-            {q.data?.map((m) => {
+          <Table head={<tr><th>Data</th><th>Item</th><th>Tipo</th><th className="num">Quantidade</th><th className="num hidden sm:table-cell">Valor</th><th className="hidden md:table-cell">Origem</th><th className="w-10" /></tr>} empty={!linhas.length && <EmptyState title="Nenhuma movimentação no período" />}>
+            {linhas.map((m) => {
               const it = itemMap.get(m.item_id);
-              const auto = m.feeding_id || m.health_event_id || m.transfer_id;
+              const auto = m.feeding_id || m.health_event_id || m.paddock_application_id || m.transfer_id;
               return (
                 <tr key={m.id}>
                   <td>{fmtData(m.data)}<QuemFez row={m} /></td>
@@ -155,15 +203,18 @@ function Movimentos() {
           </Table>
         )}
       </Panel>
-      <p className="mt-2 text-xs text-stone-500">Baixas feitas pelo trato ou pela sanidade só mudam editando ou apagando o trato ou o registro de sanidade.</p>
+      <p className="mt-2 text-xs text-stone-500">{lado === "pastos"
+        ? "Baixas feitas pelo uso nos Pastos só mudam editando ou apagando o uso, na aba Uso nos Pastos."
+        : "Baixas feitas pelo trato ou pela sanidade só mudam editando ou apagando o trato ou o registro de sanidade."}</p>
     </>
   );
 }
 
-function ItemModal({ open, onClose, item }: { open: boolean; onClose: () => void; item: StockItem | null }) {
+function ItemModal({ open, onClose, item, lado }: { open: boolean; onClose: () => void; item: StockItem | null; lado: DestinoEstoque }) {
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const [nome, setNome] = useState("");
+  const [destino, setDestino] = useState<DestinoEstoque>(lado);
   const [categoria, setCategoria] = useState<CategoriaEstoque>("nutricao");
   const [unidade, setUnidade] = useState<Unidade>("kg");
   const [minimo, setMinimo] = useState("");
@@ -174,37 +225,44 @@ function ItemModal({ open, onClose, item }: { open: boolean; onClose: () => void
     if (!open) return;
     setErr(null);
     setNome(item?.nome ?? "");
-    setCategoria(item?.categoria ?? "nutricao");
+    const d = item?.destino ?? lado;
+    setDestino(d);
+    setCategoria(item?.categoria ?? CATEGORIAS_POR_DESTINO[d][0]);
     setUnidade(item?.unidade ?? "kg");
     setMinimo(item?.estoque_minimo ? String(item.estoque_minimo).replace(".", ",") : "");
     setAtivo(item?.ativo ?? true);
     setObs(item?.observacao ?? "");
-  }, [open, item]);
+  }, [open, item, lado]);
+  const mudarDestino = (d: DestinoEstoque) => {
+    setDestino(d);
+    if (!CATEGORIAS_POR_DESTINO[d].includes(categoria)) setCategoria(CATEGORIAS_POR_DESTINO[d][0]);
+  };
 
   const salvar = useFarmMutation(async (_: void, farmId) => {
     if (!nome.trim()) throw new Error("Dê um nome ao item.");
-    const campos = { nome: nome.trim(), categoria, unidade, estoque_minimo: parseNum(minimo) ?? 0, ativo, observacao: obs.trim() || null };
+    const campos = { nome: nome.trim(), categoria, destino, unidade, estoque_minimo: parseNum(minimo) ?? 0, ativo, observacao: obs.trim() || null };
     const { error } = item ? await supabase.from("stock_items").update(campos).eq("id", item.id) : await supabase.from("stock_items").insert({ ...campos, farm_id: farmId });
     if (error) throw /stock_items_nome_unico/.test(error.message) ? new Error("Já existe um item com esse nome.") : /diet_items_check_unit|ingrediente/.test(error.message) ? new Error("Esse item está numa dieta e precisa continuar em kg.") : error;
   }, onClose);
   const excluir = useFarmMutation(async () => {
     const { error } = await supabase.from("stock_items").delete().eq("id", item!.id).select("id").single();
-    if (error) throw /diet_items/.test(error.message) ? new Error("Esse item está numa dieta. Tire da dieta ou marque como inativo.") : error;
+    if (error) throw /diet_items/.test(error.message) ? new Error("Esse item está numa dieta. Tire da dieta ou marque como inativo.") : /paddock_applications/.test(error.message) ? new Error("Esse produto já foi usado nos Pastos. Marque como inativo em vez de apagar.") : error;
   }, onClose);
 
   return (
-    <Modal open={open} onClose={onClose} title={item ? `Editar ${item.nome}` : "Novo item de estoque"}
+    <Modal open={open} onClose={onClose} title={item ? `Editar ${item.nome}` : destino === "pastos" ? "Novo produto para Pastos" : "Novo item de estoque"}
       footer={<>
         {item && gestor && <button className="btn-danger mr-auto" onClick={() => confirmar("Apagar o item e todas as movimentações dele?") && excluir.mutate(undefined, { onError: setErr })}>Apagar</button>}
         <button className="btn-ghost" onClick={onClose}>Cancelar</button>
         <button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar item</button>
       </>}>
       <div className="space-y-3">
-        <Field label="Nome"><input className="input" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Sal mineral 80" /></Field>
+        <Field label="Usado em"><Segment value={destino} onChange={mudarDestino} options={[["animais", DESTINO_LABEL.animais], ["pastos", DESTINO_LABEL.pastos]]} /></Field>
+        <Field label="Nome"><input className="input" value={nome} onChange={(e) => setNome(e.target.value)} placeholder={destino === "pastos" ? "Ureia 45%" : "Sal mineral 80"} /></Field>
         <Grid cols={3}>
           <Field label="Categoria">
             <select className="input" value={categoria} onChange={(e) => setCategoria(e.target.value as CategoriaEstoque)}>
-              {Object.entries(ESTOQUE_CAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {CATEGORIAS_POR_DESTINO[destino].map((k) => <option key={k} value={k}>{ESTOQUE_CAT_LABEL[k]}</option>)}
             </select>
           </Field>
           <Field label="Unidade">
@@ -222,7 +280,7 @@ function ItemModal({ open, onClose, item }: { open: boolean; onClose: () => void
   );
 }
 
-function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean; onClose: () => void; tipo: "entrada" | "saida" | "ajuste"; itemId?: string }) {
+function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado }: { open: boolean; onClose: () => void; tipo: "entrada" | "saida" | "ajuste"; itemId?: string; lado: DestinoEstoque }) {
   const { current } = useFarm();
   const gestor = canManageMembers(current?.role);
   const items = useStockItems();
@@ -250,7 +308,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
     if (falta) throw new Error(`O estoque tem só ${fmtNum(Math.max(0, saldo), 2)} ${it?.unidade ?? ""}. O saldo não pode ficar negativo.`);
     const v = tipo === "entrada" ? parseNum(valor) : null;
     const m = (await run(
-      supabase.from("stock_moves").insert({ farm_id: farmId, item_id: item, data, tipo, quantidade: q, valor_total: v, lot_id: tipo === "saida" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).select("id").single(),
+      supabase.from("stock_moves").insert({ farm_id: farmId, item_id: item, data, tipo, quantidade: q, valor_total: v, lot_id: tipo === "saida" && lado === "animais" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).select("id").single(),
     )) as { id: string };
     if (tipo === "entrada" && lancar && gestor && v && v > 0) {
       const cat = it?.categoria === "sanidade" ? "sanidade" : it?.categoria === "nutricao" ? "nutricao" : it?.categoria === "combustivel" ? "combustiveis_lubrificantes" : "outros";
@@ -263,7 +321,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
       footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" disabled={salvar.isPending} onClick={() => salvar.mutate(undefined, { onError: setErr })}>Salvar</button></>}>
       <div className="space-y-3">
         <Segment value={tipo} onChange={setTipo} options={[["entrada", "Entrada"], ["saida", "Saída"], ["ajuste", "Ajuste de inventário"]]} />
-        <Field label="Item" hint={item ? `Em estoque: ${fmtNum(saldo, 2)} ${it?.unidade ?? ""}` : undefined}><StockItemSelect value={item} onChange={setItem} /></Field>
+        <Field label="Item" hint={item ? `Em estoque: ${fmtNum(saldo, 2)} ${it?.unidade ?? ""}` : undefined}><StockItemSelect value={item} onChange={setItem} filtro={(i) => (i.destino ?? "animais") === lado} /></Field>
         <Grid>
           <Field label={tipo === "ajuste" ? "Diferença" : "Quantidade"} hint={tipo === "ajuste" ? "Positivo soma, negativo tira. Use depois de contar o estoque." : undefined}><NumInput value={qtd} onChange={setQtd} suffix={it?.unidade} aria-invalid={falta} /></Field>
           <Field label="Data"><input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} /></Field>
@@ -278,7 +336,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId }: { open: boolean;
           </>
         )}
         {falta && <p className="text-xs text-red-700">Passa do que tem no estoque ({fmtNum(Math.max(0, saldo), 2)} {it?.unidade}). O saldo não pode ficar negativo.</p>}
-        {tipo === "saida" && <Field label="Usado no lote (opcional)"><LotSelect value={lotId} onChange={setLotId} vazio="Nenhum" /></Field>}
+        {tipo === "saida" && lado === "animais" && <Field label="Usado no lote (opcional)"><LotSelect value={lotId} onChange={setLotId} vazio="Nenhum" /></Field>}
         <Field label="Observações"><input className="input" value={obs} onChange={(e) => setObs(e.target.value)} /></Field>
         <ErrorNote error={err} />
       </div>

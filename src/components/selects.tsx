@@ -181,7 +181,7 @@ export function DietSelect({ value, onChange, vazio = "Nenhuma", rapido = true, 
   );
 }
 
-export function StockItemSelect({ value, onChange, vazio = "Escolha um item", filtro, ...rest }: Props & { filtro?: (i: { categoria: string; unidade: string }) => boolean }) {
+export function StockItemSelect({ value, onChange, vazio = "Escolha um item", filtro, ...rest }: Props & { filtro?: (i: { categoria: string; unidade: string; destino?: string }) => boolean }) {
   const p = useStockItems();
   const rows = (p.data ?? []).filter((x) => (x.ativo || x.id === value) && (!filtro || filtro(x)));
   return (
