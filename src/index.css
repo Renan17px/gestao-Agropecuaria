@@ -417,3 +417,15 @@ html { scroll-behavior: smooth; }
   /* Linha sem nada a mostrar (células vazias) some. */
   table.tabela[data-cartoes] td:empty { display: none; }
 }
+
+/* Manutenção de Pastos: rótulo sobre o satélite (nome + situação). */
+.manut-rotulo {
+  pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+  padding: 3px 8px; border-radius: 7px; white-space: nowrap; text-align: center;
+  background: rgb(20 26 22 / 0.72); color: #fff; font-size: 12px; line-height: 1.25;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.manut-rotulo[data-selecionado="true"] { background: #fff; color: #1b1d18; box-shadow: 0 0 0 2px #1b1d18, 0 2px 6px rgb(0 0 0 / 0.4); }
+.manut-rotulo-nome { font-weight: 600; }
+.manut-rotulo-sub { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; opacity: 0.92; }
+.manut-rotulo-sub i { display: inline-block; width: 7px; height: 7px; border-radius: 99px; }

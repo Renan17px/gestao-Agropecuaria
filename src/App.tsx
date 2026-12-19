@@ -43,6 +43,7 @@ import { Financeiro as FinanceiroTransporte } from "@/frete/Financeiro";
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
 const RotacaoPage = lazy(() => import("@/rotacao/RotacaoPage"));
+const ManutencaoPage = lazy(() => import("@/manutencao/ManutencaoPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
@@ -89,6 +90,7 @@ export default function App() {
                   <Route element={<AppLayout />}>
                     <Route index element={<Inicio />} />
                     <Route path="/rotacao" element={<AreaGuard area="pastos"><Suspense fallback={<Loading />}><RotacaoPage /></Suspense></AreaGuard>} />
+                    <Route path="/manutencao-pastos" element={<AreaGuard area="pastos"><Suspense fallback={<Loading />}><ManutencaoPage /></Suspense></AreaGuard>} />
                     <Route path="/lotes" element={<AreaGuard area="rebanho"><Lotes /></AreaGuard>} />
                     <Route path="/lotes/:id" element={<AreaGuard area="rebanho"><LoteFicha /></AreaGuard>} />
                     <Route path="/animais" element={<AreaGuard area="rebanho"><Animais /></AreaGuard>} />

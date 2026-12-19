@@ -17,6 +17,7 @@ import {
   Warehouse,
   Wallet,
   Wheat,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { Area } from "@/lib/permissoes";
@@ -54,6 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/mapa", label: "Pastos", icon: Map, area: "pastos" },
       { to: "/rotacao", label: "Rotação", icon: RefreshCw, area: "pastos" },
+      { to: "/manutencao-pastos", label: "Manutenção de Pastos", icon: Wrench, area: "pastos" },
     ],
   },
   {
