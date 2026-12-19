@@ -258,7 +258,7 @@ function DietaModal({ open, onClose, diet }: { open: boolean; onClose: () => voi
           <ul className="space-y-2">
             {ing.map((l, i) => (
               <li key={i} className="grid grid-cols-[1fr_7rem_auto] gap-2">
-                <StockItemSelect value={l.item_id} onChange={(v) => setIng((x) => x.map((y, j) => (j === i ? { ...y, item_id: v } : y)))} filtro={(it) => it.unidade === "kg"} />
+                <StockItemSelect value={l.item_id} onChange={(v) => setIng((x) => x.map((y, j) => (j === i ? { ...y, item_id: v } : y)))} filtro={(it) => it.unidade === "kg" && it.destino !== "pastos"} />
                 <NumInput value={l.pct} onChange={(v) => setIng((x) => x.map((y, j) => (j === i ? { ...y, pct: v } : y)))} suffix="partes" aria-label="Proporção" />
                 <button className="btn-ghost px-2" onClick={() => setIng((x) => x.filter((_, j) => j !== i))} aria-label="Remover ingrediente"><Trash2 className="h-4 w-4" /></button>
               </li>

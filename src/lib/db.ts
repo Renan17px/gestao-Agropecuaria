@@ -9,6 +9,8 @@ import type {
   MetodoCastracao,
   TipoMovSemen,
   CategoriaEstoque,
+  DestinoEstoque,
+  TipoUsoPasto,
   CategoriaLanc,
   Sexo,
   Sistema,
@@ -227,6 +229,7 @@ export interface StockItem extends Autoria {
   farm_id: string;
   nome: string;
   categoria: CategoriaEstoque;
+  destino: DestinoEstoque;
   unidade: Unidade;
   estoque_minimo: number;
   observacao: string | null;
@@ -252,7 +255,25 @@ export interface StockMove extends Autoria {
   partner_id: string | null;
   feeding_id: string | null;
   health_event_id: string | null;
+  paddock_application_id?: string | null;
   transfer_id?: string | null;
+  observacao: string | null;
+  created_at: string;
+}
+
+/** Uso de um produto do estoque num Pasto (adubo, calcário, herbicida...). */
+export interface PaddockApplication extends Autoria {
+  id: string;
+  farm_id: string;
+  paddock_id: string | null;
+  pasto_nome: string;
+  item_id: string;
+  produto: string;
+  data: string;
+  tipo: TipoUsoPasto;
+  quantidade: number;
+  area_ha: number | null;
+  responsavel: string | null;
   observacao: string | null;
   created_at: string;
 }
@@ -670,3 +691,12 @@ export function baixarBase64(nome: string, base64: string, tipo: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Usos de produtos nos Pastos (mais recentes primeiro). */
+export const usePaddockApplications = (dias = 365) =>
+  useFarmQuery<PaddockApplication[]>("paddock_applications", (f) => {
+    const desde = new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
+    return buscarTudo("Usos nos Pastos", () =>
+      supabase.from("paddock_applications").select("*").eq("farm_id", f).gte("data", desde)
+        .order("data", { ascending: false }).order("created_at", { ascending: false }), { teto: 5000 });
+  }, [dias]);
