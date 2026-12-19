@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet } from "react-router-dom";
-import { CalendarRange, IdCard, LogOut, Menu, Route as Rota, Truck, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
+import { CalendarRange, IdCard, LogOut, Route as Rota, Truck, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useFarm, usePode } from "@/farm/FarmProvider";
 import { FullScreenLoader } from "@/components/FullScreenLoader";
@@ -9,6 +9,7 @@ import { AvisoCorte } from "@/components/AvisoCorte";
 import { AutoresProvider } from "@/components/QuemFez";
 import { errorMessage } from "@/lib/errors";
 import { useTabelasEmCartao } from "@/components/tabelaCelular";
+import { BarraTransportes } from "./BarraTransportes";
 
 const ITENS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: "/transportes", label: "Resumo do mês", icon: CalendarRange, end: true },
@@ -27,7 +28,8 @@ export function TransportesLayout() {
   const { user, signOut } = useAuth();
   const { farms, loading, error } = useFarm();
   const pode = usePode();
-  const [menuAberto, setMenuAberto] = useState(false);
+  const [menuAberto, setMenuAberto0] = useState(false);
+  const setMenuAberto = useCallback((v: boolean) => setMenuAberto0(v), []);
   const [conteudo, setConteudo] = useState<HTMLElement | null>(null);
   useTabelasEmCartao(conteudo);
 
@@ -84,36 +86,25 @@ export function TransportesLayout() {
         {rodape}
       </aside>
 
-      {menuAberto && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMenuAberto(false)} />
-          <aside className="menu-transportes absolute inset-y-0 left-0 flex w-72 flex-col px-3 pt-4">
-            <div className="mb-6 flex items-center justify-between">
-              <Logo site="transportes" alternar className="mr-2 flex-1 px-1" />
-              <button onClick={() => setMenuAberto(false)} aria-label="Fechar menu" className="rounded p-1 text-[#aeb8b3] hover:bg-white/10">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {menu}
-            {rodape}
-          </aside>
-        </div>
-      )}
-
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={`sticky top-0 z-20 flex items-center gap-3 border-b border-[#cbd1cb] bg-cal/95 px-4 py-2.5 backdrop-blur print:hidden md:hidden`}>
-          <button className="rounded p-1.5 hover:bg-stone-900/5 md:hidden" onClick={() => setMenuAberto(true)} aria-label="Abrir menu">
-            <Menu className="h-5 w-5" />
-          </button>
-          <span className="font-bold">Transportes</span>
+        <header className="topo-app topo-transportes sticky top-0 z-20 flex items-center gap-3 px-4 py-2.5 print:hidden md:hidden">
+          <Logo site="transportes" alternar className="flex-1" />
         </header>
-        <main ref={setConteudo} className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-9">
+        <main ref={setConteudo} className="conteudo-app min-w-0 flex-1 px-4 pt-5 md:px-10 md:py-9">
           <AvisoCorte className="mb-4 print:hidden" />
           <AutoresProvider>
             <Outlet />
           </AutoresProvider>
         </main>
       </div>
+      <BarraTransportes
+        itens={ITENS}
+        podeLancar={pode.editar("frete")}
+        menuAberto={menuAberto}
+        setMenuAberto={setMenuAberto}
+        email={user?.email}
+        sair={() => signOut()}
+      />
     </div>
   );
 }

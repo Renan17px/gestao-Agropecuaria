@@ -65,7 +65,7 @@ export function Lotes() {
                       <p className="truncate font-semibold">{l.nome}</p>
                       <p className="truncate text-sm text-stone-500">{[l.categoria, SISTEMA_LABEL[l.sistema]].filter(Boolean).join(" · ")}</p>
                     </div>
-                    {l.diet_id && <Badge tone="ouro">{dietMap.get(l.diet_id)?.nome ?? "dieta"}</Badge>}
+                    {l.diet_id && <Badge tone="ouro" className="!block max-w-[50%] shrink-0 truncate">{dietMap.get(l.diet_id)?.nome ?? "dieta"}</Badge>}
                   </div>
                   <p className="mt-5 flex items-baseline gap-2">
                     <span className="numero text-4xl">{(s?.cabecas ?? 0).toLocaleString("pt-BR")}</span>

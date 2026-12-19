@@ -193,7 +193,13 @@ function Formulario({ inicial }: { inicial: Frete | null }) {
             </div>
           </Panel>
 
-          <div className="flex gap-2">
+          {/* No celular esta faixa gruda acima da barra de baixo: dá para salvar
+              de qualquer ponto do formulário, vendo quanto sobra. */}
+          <div className="barra-salvar flex items-center gap-2">
+            <p className="mr-auto min-w-0 leading-tight md:hidden">
+              <span className="block text-xs text-stone-500">Sobra antes do diesel</span>
+              <span className={`numero text-lg ${antesDiesel < 0 ? "text-barro-texto" : "text-capim-escuro"}`}>{fmtBRL(antesDiesel)}</span>
+            </p>
             <button className="btn-primary" disabled={salvar.isPending}>{salvar.isPending ? "Salvando…" : "Salvar frete"}</button>
             <Link className="btn-secondary" to={inicial ? `/transportes/fretes/${inicial.id}` : "/transportes/fretes"}>Cancelar</Link>
           </div>

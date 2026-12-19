@@ -123,7 +123,7 @@ export function MapaBaias({ c, peso, editar, onNova, onEditar }: { c: Confinamen
       ) : (
         <section className="painel p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-lg bg-stone-100 p-0.5" role="group" aria-label="Colorir baias por">
+            <div className="inline-flex max-w-full flex-wrap rounded-lg bg-stone-100 p-0.5" role="group" aria-label="Colorir baias por">
               {MODOS.map((m) => (
                 <button
                   key={m.id}
