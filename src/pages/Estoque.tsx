@@ -302,23 +302,30 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado, mov }: { ope
   const [err, setErr] = useState<unknown>(null);
   const editando = !!mov;
   // Na edição, já existe uma despesa ligada a esta compra no financeiro?
-  const [despesa, setDespesa] = useState<{ id: string } | null>(null);
+  const [despesa, setDespesa] = useState<{ id: string; pago: boolean; vencimento: string | null } | null>(null);
+  // A compra entra no financeiro como "a pagar"; só conta como paga quando for marcada como paga lá.
+  const [vencimento, setVencimento] = useState(hoje());
   const br = (n: number | null | undefined) => (n == null ? "" : String(Number(n)).replace(".", ","));
   useEffect(() => {
     if (!open) return;
     setErr(null);
     if (mov) {
-      setTipo(mov.tipo); setItem(mov.item_id); setData(mov.data); setQtd(br(mov.quantidade)); setValor(br(mov.valor_total));
+      setTipo(mov.tipo); setItem(mov.item_id); setData(mov.data); setVencimento(mov.data); setQtd(br(mov.quantidade)); setValor(br(mov.valor_total));
       setLotId(mov.lot_id ?? ""); setPartnerId(mov.partner_id ?? ""); setObs(mov.observacao ?? "");
     } else {
-      setTipo(tipoInicial); setItem(itemId ?? ""); setData(hoje()); setQtd(""); setValor(""); setLotId(""); setPartnerId(""); setObs(""); setLancar(gestor);
+      setTipo(tipoInicial); setItem(itemId ?? ""); setData(hoje()); setQtd(""); setValor(""); setLotId(""); setPartnerId(""); setObs(""); setLancar(gestor); setVencimento(hoje());
     }
   }, [open, tipoInicial, itemId, mov, gestor]);
   useEffect(() => {
     setDespesa(null);
     if (!open || !mov || mov.tipo !== "entrada" || !gestor) return;
     let vivo = true;
-    supabase.from("transactions").select("id").eq("stock_move_id", mov.id).maybeSingle().then(({ data: d }) => { if (vivo) { setDespesa(d as { id: string } | null); setLancar(!!d); } });
+    supabase.from("transactions").select("id, pago, vencimento").eq("stock_move_id", mov.id).maybeSingle().then(({ data: d }) => {
+      if (!vivo) return;
+      const t = d as { id: string; pago: boolean; vencimento: string | null } | null;
+      setDespesa(t); setLancar(!!t);
+      if (t?.vencimento) setVencimento(t.vencimento);
+    });
     return () => { vivo = false; };
   }, [open, mov, gestor]);
   const it = useMemo(() => items.data?.find((i) => i.id === item), [items.data, item]);
@@ -341,12 +348,11 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado, mov }: { ope
       if (tipo === "entrada" && gestor) {
         const descricao = `Compra: ${it?.nome ?? "item"} (${fmtNum(q, 2)} ${it?.unidade ?? ""})`;
         if (despesa && lancar && v && v > 0) {
-          await run(supabase.from("transactions").update({ valor: v, data, descricao, partner_id: partnerId || null }).eq("id", despesa.id).select("id").single());
+          await run(supabase.from("transactions").update({ valor: v, data, descricao, partner_id: partnerId || null, ...(despesa.pago ? {} : { vencimento: vencimento || data }) }).eq("id", despesa.id).select("id").single());
         } else if (despesa && (!lancar || !v)) {
           await run(supabase.from("transactions").delete().eq("id", despesa.id).select("id").single());
         } else if (!despesa && lancar && v && v > 0) {
-          const cat = it?.categoria === "sanidade" ? "sanidade" : it?.categoria === "nutricao" ? "nutricao" : it?.categoria === "combustivel" ? "combustiveis_lubrificantes" : "outros";
-          await run(supabase.from("transactions").insert({ farm_id: farmId, tipo: "despesa", categoria: cat, descricao, valor: v, data, partner_id: partnerId || null, stock_move_id: mov.id }));
+          await run(supabase.from("transactions").insert({ farm_id: farmId, tipo: "despesa", categoria: categoriaDaCompra(it), descricao, valor: v, data, partner_id: partnerId || null, stock_move_id: mov.id, pago: false, vencimento: vencimento || data }));
         }
       }
       return;
@@ -355,8 +361,7 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado, mov }: { ope
       supabase.from("stock_moves").insert({ farm_id: farmId, item_id: item, data, tipo, quantidade: q, valor_total: v, lot_id: tipo === "saida" && lado === "animais" ? lotId || null : null, partner_id: tipo === "entrada" ? partnerId || null : null, observacao: obs.trim() || null }).select("id").single(),
     )) as { id: string };
     if (tipo === "entrada" && lancar && gestor && v && v > 0) {
-      const cat = it?.categoria === "sanidade" ? "sanidade" : it?.categoria === "nutricao" ? "nutricao" : it?.categoria === "combustivel" ? "combustiveis_lubrificantes" : "outros";
-      await run(supabase.from("transactions").insert({ farm_id: farmId, tipo: "despesa", categoria: cat, descricao: `Compra: ${it?.nome ?? "item"} (${fmtNum(q, 2)} ${it?.unidade ?? ""})`, valor: v, data, partner_id: partnerId || null, stock_move_id: m.id }));
+      await run(supabase.from("transactions").insert({ farm_id: farmId, tipo: "despesa", categoria: categoriaDaCompra(it), descricao: `Compra: ${it?.nome ?? "item"} (${fmtNum(q, 2)} ${it?.unidade ?? ""})`, valor: v, data, partner_id: partnerId || null, stock_move_id: m.id, pago: false, vencimento: vencimento || data }));
     }
   }, onClose);
 
@@ -375,10 +380,16 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado, mov }: { ope
         {tipo === "entrada" && (
           <>
             <Grid>
-              <Field label="Valor total pago" hint={parseNum(valor) && parseNum(qtd) ? `${fmtBRL(parseNum(valor)! / parseNum(qtd)!)} por ${it?.unidade ?? "unidade"}` : undefined}><NumInput value={valor} onChange={setValor} suffix="R$" /></Field>
+              <Field label="Valor total da compra" hint={parseNum(valor) && parseNum(qtd) ? `${fmtBRL(parseNum(valor)! / parseNum(qtd)!)} por ${it?.unidade ?? "unidade"}` : undefined}><NumInput value={valor} onChange={setValor} suffix="R$" /></Field>
               <Field label="Fornecedor"><PartnerSelect value={partnerId} onChange={setPartnerId} tipoNovo="fornecedor" /></Field>
             </Grid>
-            {gestor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lancar} onChange={(e) => setLancar(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> {editando && despesa ? "Manter a despesa no financeiro (desmarcar apaga a despesa)" : "Lançar a compra como despesa no financeiro"}</label>}
+            {gestor && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={lancar} onChange={(e) => setLancar(e.target.checked)} className="h-4 w-4 accent-[#1d2b15]" /> {editando && despesa ? "Manter a despesa no financeiro (desmarcar apaga a despesa)" : "Lançar a compra no financeiro como conta a pagar"}</label>}
+            {gestor && lancar && (!despesa || !despesa.pago) && (
+              <Field label="Vencimento" hint="Entra em Financeiro como A PAGAR. Só conta como paga depois de marcar como paga lá.">
+                <input type="date" className="input" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
+              </Field>
+            )}
+            {gestor && despesa?.pago && <p className="text-xs text-stone-500">Esta compra já está marcada como paga no Financeiro.</p>}
           </>
         )}
         {falta && <p className="text-xs text-red-700">Passa do que tem no estoque ({fmtNum(Math.max(0, saldo), 2)} {it?.unidade}). O saldo não pode ficar negativo.</p>}
@@ -388,4 +399,11 @@ function MovModal({ open, onClose, tipo: tipoInicial, itemId, lado, mov }: { ope
       </div>
     </Modal>
   );
+}
+
+/** Categoria da despesa no financeiro pela categoria do item comprado. */
+function categoriaDaCompra(it: StockItem | undefined): string {
+  if (!it) return "outros";
+  if (it.destino === "pastos") return "pastagem";
+  return it.categoria === "sanidade" ? "sanidade" : it.categoria === "nutricao" ? "nutricao" : it.categoria === "combustivel" ? "combustiveis_lubrificantes" : "outros";
 }
