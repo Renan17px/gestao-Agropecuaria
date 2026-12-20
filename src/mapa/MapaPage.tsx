@@ -7,6 +7,9 @@ import { MapView, RELIEF_OFF, reliefInUse, type Basemap, type MapViewHandle, typ
 import { ReliefControl } from "./components/ReliefControl";
 import { useRelief } from "./relevo/useRelief";
 import { NO_PUBLIC_LAYERS, type PublicLayers } from "./camadas/publicas";
+import { MAPBIOMAS_ANO, mapbiomasTiles, officialInfo, ufAt, type OfficialSource } from "./camadas/oficiais";
+import { OfficialInfo } from "./components/OfficialInfo";
+import { useQuery } from "@tanstack/react-query";
 import { ListSkeleton, PaddockList } from "./components/PaddockList";
 import { PaddockDetail } from "./components/PaddockDetail";
 import { PaddockForm, type FormValues } from "./components/PaddockForm";
@@ -81,6 +84,35 @@ export default function MapaPage() {
   const [bearing, setBearing] = useState(0);
   const [publicLayers, setPublicLayers] = useState<PublicLayers>(NO_PUBLIC_LAYERS);
   const reliefQ = useRelief(paddocks, reliefInUse(reliefOpts));
+
+  // ---- camadas oficiais (CAR, IBAMA, MapBiomas)
+  const farmCenter = useMemo(() => {
+    const b = boundsOf(paddocks.map((p) => p.geometria));
+    return b ? ([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] as Position) : null;
+  }, [paddocks]);
+  const ufQ = useQuery({
+    queryKey: ["uf-do-ponto", farmCenter?.map((v) => v.toFixed(2)).join(",")],
+    queryFn: () => ufAt(farmCenter![0], farmCenter![1]),
+    enabled: publicLayers.car && !!farmCenter,
+    staleTime: Infinity,
+  });
+  const uf = ufQ.data ?? current?.state?.toLowerCase() ?? null;
+  const mapbiomasQ = useQuery({
+    queryKey: ["mapbiomas-tiles", MAPBIOMAS_ANO],
+    queryFn: ({ signal }) => mapbiomasTiles(MAPBIOMAS_ANO, signal),
+    enabled: publicLayers.mapbiomas,
+    staleTime: 2 * 3600_000,
+    retry: 1,
+  });
+  const officialOn: OfficialSource[] = [...(publicLayers.car ? (["car"] as const) : []), ...(publicLayers.embargo ? (["embargo"] as const) : [])];
+  const [infoAt, setInfoAt] = useState<Position | null>(null);
+  const infoQ = useQuery({
+    queryKey: ["camadas-oficiais-ponto", infoAt?.join(","), officialOn.join(","), uf],
+    queryFn: ({ signal }) => officialInfo(officialOn, infoAt![0], infoAt![1], uf, signal),
+    enabled: !!infoAt && officialOn.length > 0,
+    staleTime: 10 * 60_000,
+  });
+  const layersNotice = publicLayers.mapbiomas && mapbiomasQ.isError ? "O MapBiomas não respondeu agora. Tente ligar a camada de novo em instantes." : null;
   const setBasemap = (b: Basemap) => {
     setSatNotice(null);
     setBasemapState(b);
@@ -547,6 +579,9 @@ export default function MapaPage() {
       tapShowsValue={!desktop}
       relief={reliefOpts}
       publicLayers={publicLayers}
+      uf={uf}
+      mapbiomasUrl={mapbiomasQ.data ?? null}
+      onMapClick={(lon, lat) => (officialOn.length && !drawingActive ? setInfoAt([lon, lat]) : undefined)}
       reliefData={reliefQ.relief}
       onBearing={(b) => setBearing(b)}
     />
@@ -560,12 +595,23 @@ export default function MapaPage() {
       onLayers={setPublicLayers}
       relief={reliefQ.relief}
       loading={reliefQ.loading}
-      error={reliefQ.error ? "Não deu para carregar o relevo agora. Tente de novo em instantes." : null}
+      error={reliefQ.error ? "Não deu para carregar o relevo agora. Tente de novo em instantes." : layersNotice}
       bearing={bearing}
       onResetNorth={() => mapRef.current?.resetNorth()}
       onOpenModel={() => navigate("/maquete")}
       compact={!desktop}
       className={desktop ? "absolute top-4 left-[352px] z-20" : "absolute top-2 left-[60px] z-20"}
+    />
+  );
+
+  const officialCard = infoAt && officialOn.length > 0 && !drawingActive && (
+    <OfficialInfo
+      loading={infoQ.isLoading}
+      features={infoQ.data?.features ?? []}
+      failed={infoQ.data?.failed ?? []}
+      asked={officialOn}
+      onClose={() => setInfoAt(null)}
+      className={desktop ? "absolute top-[76px] left-[352px] z-20" : "absolute top-[60px] left-2 z-30"}
     />
   );
 
@@ -624,6 +670,7 @@ export default function MapaPage() {
               <Menu className="h-5 w-5" aria-hidden />
             </button>
             {reliefControl}
+            {officialCard}
             <div className="absolute top-2 right-2 z-30">
               <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact notice={satNotice} status={layerStatus} />
             </div>
@@ -676,6 +723,7 @@ export default function MapaPage() {
       </aside>
 
       {reliefControl}
+      {officialCard}
       <div className="absolute top-4 right-4 z-30">
         <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact={false} notice={satNotice} status={layerStatus} />
       </div>

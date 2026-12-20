@@ -4,6 +4,7 @@ import type { ReliefOptions, TerrainPaint } from "./MapView";
 import type { Relief } from "../relevo/useRelief";
 import { SLOPE_CLASSES } from "../relevo/dem";
 import { PUBLIC_LAYER_INFO, type PublicLayers } from "../camadas/publicas";
+import { MAPBIOMAS_LEGENDA } from "../camadas/oficiais";
 
 interface Props {
   value: ReliefOptions;
@@ -80,7 +81,7 @@ export function ReliefControl({ value, onChange, layers, onLayers, relief, loadi
       </div>
 
       {open && (
-        <div className={`painel w-[min(320px,calc(100vw-24px))] p-3 text-[14px] ${compact ? "absolute top-[52px] left-0" : ""}`} role="dialog" aria-label="Terreno e camadas">
+        <div className={`painel max-h-[calc(100dvh-90px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto p-3 text-[14px] ${compact ? "absolute top-[52px] left-0" : ""}`} role="dialog" aria-label="Terreno e camadas">
           <label className="flex items-center justify-between gap-2">
             <span className="font-semibold">Ver em 3D</span>
             <input type="checkbox" className="h-4 w-4 accent-[#3E7B4F]" checked={value.tresD} onChange={(e) => set({ tresD: e.target.checked })} />
@@ -153,20 +154,39 @@ export function ReliefControl({ value, onChange, layers, onLayers, relief, loadi
             </ul>
           )}
 
-          <fieldset className="mt-3 border-t border-nevoa pt-3">
-            <legend className="sr-only">Camadas públicas</legend>
-            <p className="text-[12px] text-tinta-suave" aria-hidden>Camadas públicas</p>
-            {PUBLIC_LAYER_INFO.map((l) => (
-              <label key={l.id} className="mt-1.5 flex items-start gap-2" title={l.hint}>
-                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#3E7B4F]" checked={layers[l.id]} onChange={(e) => onLayers({ ...layers, [l.id]: e.target.checked })} />
-                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: l.color }} aria-hidden />
-                <span className="flex-1 leading-snug">
-                  <span className="block">{l.label}</span>
-                  {layers[l.id] && <span className="block text-[12px] text-tinta-suave">{l.hint}</span>}
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          {(
+            [
+              ["oficial", "Órgãos oficiais"],
+              ["osm", "Mapa colaborativo (OpenStreetMap)"],
+            ] as const
+          ).map(([group, title]) => (
+            <fieldset key={group} className="mt-3 border-t border-nevoa pt-3">
+              <legend className="sr-only">{title}</legend>
+              <p className="text-[12px] text-tinta-suave" aria-hidden>
+                {title}
+              </p>
+              {PUBLIC_LAYER_INFO.filter((l) => l.group === group).map((l) => (
+                <label key={l.id} className="mt-1.5 flex items-start gap-2" title={l.hint}>
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#3E7B4F]" checked={layers[l.id]} onChange={(e) => onLayers({ ...layers, [l.id]: e.target.checked })} />
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: l.color }} aria-hidden />
+                  <span className="flex-1 leading-snug">
+                    <span className="block">{l.label}</span>
+                    {layers[l.id] && <span className="block text-[12px] text-tinta-suave">{l.hint}</span>}
+                  </span>
+                </label>
+              ))}
+              {group === "oficial" && layers.mapbiomas && (
+                <ul className="mt-1.5 ml-6 grid grid-cols-2 gap-x-2 gap-y-0.5" aria-label="Legenda do MapBiomas">
+                  {MAPBIOMAS_LEGENDA.map(([nome, cor]) => (
+                    <li key={nome} className="flex items-center gap-1.5 text-[12px]">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/10" style={{ background: cor }} aria-hidden />
+                      {nome}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </fieldset>
+          ))}
 
           {onOpenModel && (
             <button type="button" onClick={onOpenModel} className="btn btn-leve mt-3 w-full justify-center border-t border-nevoa">
