@@ -6,6 +6,7 @@ import type { HistoryPoint, Trend } from "../vigor/useVigor";
 import { formatIndex, indexColor, type IndexDef } from "../indices";
 import { CLEAN_PCT, NDVI_SEM_DADO, MESES_CURTOS, daysBetween, estimateMass, formatHa, formatNdvi, formatSceneDate, formatThousands, ndviClass, ndviColor } from "../ndvi";
 import { TrendIcon, lotText } from "./PaddockList";
+import { SLOPE_CLASSES, slopeClass, type ReliefStats } from "../relevo/dem";
 
 interface Props {
   paddock: Paddock;
@@ -20,6 +21,8 @@ interface Props {
   index?: { def: IndexDef; value: number | null | undefined; loading: boolean } | null;
   trend: Trend;
   lot: PaddockLot | undefined;
+  /** Relevo do Pasto (só quando o relevo/3D foi ligado no mapa). */
+  relief?: ReliefStats | null;
   onClose(): void;
   /** Sem esta função (quem só vê os Pastos), o botão de editar some. */
   onEdit?: () => void;
@@ -27,7 +30,7 @@ interface Props {
   closeLabel?: string;
 }
 
-export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, historyPending = 0, index, trend, lot, onClose, onEdit, closeLabel = "Fechar detalhe" }: Props) {
+export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, historyPending = 0, index, trend, lot, relief, onClose, onEdit, closeLabel = "Fechar detalhe" }: Props) {
   const v = vigor?.value ?? null;
   const mass = estimateMass(v);
   const cls = v != null ? ndviClass(v) : null;
@@ -104,6 +107,22 @@ export function PaddockDetail({ paddock, date, vigor, vigorLoading, series, hist
         <p className="mt-0.5 text-[14px]">{lotText(paddock, lot)}</p>
         {lot?.paddock_desde && <p className="text-[12px] text-tinta-suave">Desde {formatSceneDate(lot.paddock_desde, true)}</p>}
       </section>
+
+      {relief && (
+        <section aria-label="Relevo do Pasto" className="border-t border-nevoa px-4 py-3">
+          <h3 className="text-[14px] font-semibold">Relevo</h3>
+          <p className="num mt-0.5 text-[14px]">
+            {Math.round(relief.min)} a {Math.round(relief.max)} m de altitude · declive médio {relief.slopeMean.toFixed(1).replace(".", ",")}%
+          </p>
+          <p className="text-[12px] text-tinta-suave">
+            {slopeClass(relief.slopeMean).label}
+            {(() => {
+              const steep = relief.classPct.slice(3).reduce((a, b) => a + b, 0);
+              return steep >= 1 ? ` · ${Math.round(steep)}% da área acima de ${SLOPE_CLASSES[2].max}% (difícil para máquina)` : "";
+            })()}
+          </p>
+        </section>
+      )}
 
       <div className="border-t border-nevoa px-4 py-3">
         {onEdit && (
