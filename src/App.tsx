@@ -42,6 +42,8 @@ import { Financeiro as FinanceiroTransporte } from "@/frete/Financeiro";
 
 // O mapa (MapLibre) é pesado: carrega só quando a rota abre.
 const MapaPage = lazy(() => import("@/mapa/MapaPage"));
+// Maquete 3D (three.js): só baixa quando a tela abre.
+const MaquetePage = lazy(() => import("@/maquete/MaquetePage"));
 const RotacaoPage = lazy(() => import("@/rotacao/RotacaoPage"));
 const ManutencaoPage = lazy(() => import("@/manutencao/ManutencaoPage"));
 
@@ -70,6 +72,16 @@ export default function App() {
                       <MapaGuard>
                         <Suspense fallback={<div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />}>
                           <MapaPage />
+                        </Suspense>
+                      </MapaGuard>
+                    }
+                  />
+                  <Route
+                    path="/maquete"
+                    element={
+                      <MapaGuard>
+                        <Suspense fallback={<div className="mapa fixed inset-0 bg-nevoa" aria-busy="true" />}>
+                          <MaquetePage />
                         </Suspense>
                       </MapaGuard>
                     }

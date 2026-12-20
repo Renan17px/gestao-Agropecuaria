@@ -46,7 +46,7 @@ export interface DemGrid {
   width: number;
   height: number;
   zoom: number;
-  /** Tile (fracionário) do canto superior esquerdo. */
+  /** Tile (fracionário: a grade é recortada na fazenda) do canto superior esquerdo. */
   x0: number;
   y0: number;
   /** Altitude em metros por pixel (linha a linha, de cima para baixo). */
@@ -248,8 +248,17 @@ export async function loadDem(bounds: Bounds, opts: { maxPx?: number; marginPct?
     );
   }
   await Promise.all(jobs);
-  const W = tileXToLon(tx0, z), E = tileXToLon(tx1 + 1, z), N = tileYToLat(ty0, z), S = tileYToLat(ty1 + 1, z);
-  return { width, height, zoom: z, x0: tx0, y0: ty0, elev, corners: [[W, N], [E, N], [E, S], [W, S]] };
+  // Recorta na caixa pedida (os tiles inteiros cobrem bem mais que a fazenda).
+  const c0 = Math.max(0, Math.floor((lonToTileX(b[0][0], z) - tx0) * TILE));
+  const c1 = Math.min(width, Math.ceil((lonToTileX(b[1][0], z) - tx0) * TILE));
+  const r0 = Math.max(0, Math.floor((latToTileY(b[1][1], z) - ty0) * TILE));
+  const r1 = Math.min(height, Math.ceil((latToTileY(b[0][1], z) - ty0) * TILE));
+  const cw = c1 - c0, ch = r1 - r0;
+  const crop = new Float32Array(cw * ch);
+  for (let r = 0; r < ch; r++) crop.set(elev.subarray((r0 + r) * width + c0, (r0 + r) * width + c1), r * cw);
+  const x0 = tx0 + c0 / TILE, y0 = ty0 + r0 / TILE;
+  const W = tileXToLon(x0, z), E = tileXToLon(x0 + cw / TILE, z), N = tileYToLat(y0, z), S = tileYToLat(y0 + ch / TILE, z);
+  return { width: cw, height: ch, zoom: z, x0, y0, elev: crop, corners: [[W, N], [E, N], [E, S], [W, S]] };
 }
 
 /** PNG da declividade colorida pelas classes da Embrapa (transparente onde não há dado). */
