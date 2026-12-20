@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Map as MLMap, Marker, setWorkerUrl, type GeoJSONSource, type ImageSource } from "maplibre-gl";
+import { Map as MLMap, Marker, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type ImageSource } from "maplibre-gl";
 // O MapLibre 6 acha o worker por import.meta.url, o que quebra com o Vite: aponta à mão.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature, FeatureCollection, Polygon } from "geojson";
@@ -12,6 +12,22 @@ import { INDICES, formatIndex, indexColor, indexRgb, type IndexDef } from "../in
 import { vigorSource, type TrueColorImage, type VigorGrid } from "../vigor";
 import type { Detail, Layer } from "./LayerSwitcher";
 import { prefersReducedMotion } from "../motion";
+import { DEM_MAX_ZOOM, TERRAIN_ATTRIBUTION, TERRAIN_TILES_URL, demIndex, slopeClass, slopeToDataUrl } from "../relevo/dem";
+import type { Relief } from "../relevo/useRelief";
+
+/** Como mostrar o relevo. */
+export type TerrainPaint = "nada" | "altitude" | "declividade";
+export interface ReliefOptions {
+  tresD: boolean;
+  /** Quantas vezes exagerar a altura no 3D. */
+  exagero: number;
+  sombra: boolean;
+  pintar: TerrainPaint;
+}
+export const RELIEF_OFF: ReliefOptions = { tresD: false, exagero: 2, sombra: false, pintar: "nada" };
+export function reliefInUse(r: ReliefOptions): boolean {
+  return r.tresD || r.sombra || r.pintar !== "nada";
+}
 
 export type Basemap = "claro" | "satelite";
 
@@ -21,6 +37,8 @@ export interface DrawState {
 }
 
 export interface MapViewHandle {
+  /** Volta o mapa para o norte (sem girar), mantendo a inclinação. */
+  resetNorth(): void;
   fitTo(bounds: Bounds, animate?: boolean): void;
   /** Move o mapa só se o piquete estiver fora da área visível. */
   ensureVisible(bounds: Bounds): void;
@@ -57,6 +75,12 @@ interface Props {
   trueColor: TrueColorImage | null;
   /** Celular: tocar num ponto mostra o valor em vez de abrir o detalhe. */
   tapShowsValue?: boolean;
+  /** Relevo: 3D, sombra dos morros e cor do terreno. */
+  relief?: ReliefOptions;
+  /** Altitudes e declividade já calculadas (para a dica e a camada de declividade). */
+  reliefData?: Relief | null;
+  /** Avisa quando o usuário gira/inclina o mapa (para mostrar o botão de voltar ao norte). */
+  onBearing?(bearing: number, pitch: number): void;
 }
 
 setWorkerUrl(workerUrl);
@@ -65,6 +89,11 @@ const SRC = "piquetes";
 const SRC_PIXELS = "pixels";
 const SRC_FOTO = "foto";
 const SRC_DRAW = "desenho";
+const SRC_DEM_TERRENO = "dem-terreno";
+const SRC_DEM_SOMBRA = "dem-sombra";
+const SRC_DECLIVE = "declividade";
+/** Do mais baixo ao mais alto da fazenda. */
+const ALTITUDE_RAMP = ["#2E6B4E", "#7FA65A", "#E1D98A", "#C9925A", "#8A5A3C"];
 const TINTA = "#1F2A24";
 const BARRO = "#B4503A";
 
@@ -122,6 +151,9 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
   const tip = useRef<HTMLDivElement | null>(null);
 
   useImperativeHandle(ref, () => ({
+    resetNorth() {
+      mapRef.current?.easeTo({ bearing: 0, duration: prefersReducedMotion() ? 0 : 400 });
+    },
     fitTo(bounds, animate = false) {
       const map = mapRef.current;
       if (!map) return;
@@ -249,9 +281,22 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       const g = p.grid;
       const i = g && !p.drawingActive ? g.pixelAt(lon, lat) : -1;
       const k = i >= 0 ? g!.owner[i] : 0;
+      const relevo = reliefLine(p, lon, lat);
       if (!k) {
-        hideTip();
-        return false;
+        if (!relevo) {
+          hideTip();
+          return false;
+        }
+        el.replaceChildren();
+        const head = document.createElement("div");
+        head.className = "num font-semibold";
+        head.textContent = relevo.head;
+        const sub = document.createElement("div");
+        sub.className = "text-tinta-suave";
+        sub.textContent = relevo.sub;
+        el.append(head, sub);
+        placeTip(el, pt);
+        return true;
       }
       const v = g!.values[i];
       const def = layerIndex(p.layer);
@@ -276,6 +321,16 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       sw.style.background = indexColor(def, v, NDVI_SEM_DADO);
       head.prepend(sw);
       el.append(head, sub);
+      if (relevo) {
+        const r = document.createElement("div");
+        r.className = "text-tinta-suave";
+        r.textContent = `${relevo.head} · ${relevo.sub}`;
+        el.append(r);
+      }
+      placeTip(el, pt);
+      return true;
+    };
+    const placeTip = (el: HTMLDivElement, pt: { x: number; y: number }) => {
       el.style.display = "block";
       const c = map.getContainer();
       const w = el.offsetWidth;
@@ -284,7 +339,6 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       const x = Math.max(8, Math.min(c.clientWidth - w - 8, right ? pt.x + 14 : pt.x - 14 - w));
       const y = Math.max(8, Math.min(c.clientHeight - h - 8, pt.y - h - 10));
       el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-      return true;
     };
 
     const updateLabels = () => {
@@ -297,6 +351,8 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
       }
     };
     map.on("zoom", updateLabels);
+    map.on("rotate", () => propsRef.current.onBearing?.(map.getBearing(), map.getPitch()));
+    map.on("pitch", () => propsRef.current.onBearing?.(map.getBearing(), map.getPitch()));
     map.on("moveend", updateLabels);
     updateLabelsRef.current = updateLabels;
 
@@ -394,12 +450,12 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
     if (!map?.getLayer("satelite")) return;
     map.setLayoutProperty("satelite", "visibility", props.basemap === "satelite" ? "visible" : "none");
     // Ponto a ponto e cor natural: o piquete vira só contorno (continua clicável).
-    const fill = pixelMode || props.layer === "cor" ? 0 : props.basemap === "satelite" ? 0.62 : 0.8;
+    const fill = pixelMode || props.layer === "cor" || (props.relief && props.relief.pintar !== "nada") ? 0 : props.basemap === "satelite" ? 0.62 : 0.8;
     map.setPaintProperty("piquetes-preenchimento", "fill-opacity", fill);
     // Sobre foto (cor natural ou fundo de satélite) o contorno escuro some: vira claro.
     const sobreFoto = props.layer === "cor" || (props.basemap === "satelite" && pixelMode);
     map.setPaintProperty("piquetes-contorno", "line-color", sobreFoto ? "#FAFBF8" : TINTA);
-  }, [props.basemap, props.layer, pixelMode, styleReady]);
+  }, [props.basemap, props.layer, pixelMode, props.relief?.pintar, styleReady]);
 
   // Pixels de vigor / massa
   useEffect(() => {
@@ -441,6 +497,77 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
     map.setLayoutProperty(SRC_FOTO, "visibility", "visible");
   }, [props.trueColor, props.layer, styleReady]);
 
+
+  // Relevo: 3D, sombra dos morros, altitude e declividade
+  const relief = props.relief ?? RELIEF_OFF;
+  // Desenhando, o mapa fica plano (marcar ponto em terreno inclinado confunde).
+  const tresD = relief.tresD && !props.drawingActive;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getLayer("piquetes-preenchimento")) return;
+    const anim = prefersReducedMotion() ? 0 : 900;
+    if (reliefInUse(relief)) ensureDem(map);
+    // 3D
+    if (tresD) {
+      map.setTerrain({ source: SRC_DEM_TERRENO, exaggeration: relief.exagero });
+      map.dragRotate.enable();
+      map.touchZoomRotate.enableRotation();
+      map.touchPitch.enable();
+      map.keyboard.enableRotation();
+      map.setMaxPitch(75);
+      map.setSky({ "sky-color": "#C9DCE6", "horizon-color": "#EEF2EA", "fog-color": "#EEF2EA", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.85, "atmosphere-blend": 0 });
+      if (map.getPitch() < 20) map.easeTo({ pitch: 62, bearing: map.getBearing() || -20, duration: anim });
+    } else if (map.getTerrain()) {
+      map.setTerrain(null);
+      map.dragRotate.disable();
+      map.touchZoomRotate.disableRotation();
+      map.touchPitch.disable();
+      map.keyboard.disableRotation();
+      map.easeTo({ pitch: 0, bearing: 0, duration: anim });
+    }
+    // Sombra dos morros
+    if (relief.sombra && !map.getLayer("relevo-sombra")) {
+      map.addLayer(
+        {
+          id: "relevo-sombra",
+          type: "hillshade",
+          source: SRC_DEM_SOMBRA,
+          paint: { "hillshade-exaggeration": 0.55, "hillshade-shadow-color": "#2B3A30", "hillshade-highlight-color": "#FFFFFF", "hillshade-accent-color": "#3D4A40" },
+        },
+        "piquetes-preenchimento",
+      );
+    }
+    if (map.getLayer("relevo-sombra")) map.setLayoutProperty("relevo-sombra", "visibility", relief.sombra ? "visible" : "none");
+    // Altitude: cores da mais baixa (verde) à mais alta (marrom) DENTRO da fazenda.
+    const range = props.reliefData?.range;
+    if (relief.pintar === "altitude" && range) {
+      const [lo, hi] = range;
+      const parts: unknown[] = ["interpolate", ["linear"], ["elevation"]];
+      ALTITUDE_RAMP.forEach((c, i) => parts.push(lo + ((hi - lo) * i) / (ALTITUDE_RAMP.length - 1), c));
+      const ramp = parts as ExpressionSpecification;
+      if (!map.getLayer("relevo-altitude")) {
+        map.addLayer(
+          { id: "relevo-altitude", type: "color-relief", source: SRC_DEM_SOMBRA, paint: { "color-relief-color": ramp, "color-relief-opacity": 0.75 } },
+          map.getLayer("relevo-sombra") ? "relevo-sombra" : "piquetes-preenchimento",
+        );
+      } else map.setPaintProperty("relevo-altitude", "color-relief-color", ramp);
+    }
+    if (map.getLayer("relevo-altitude")) map.setLayoutProperty("relevo-altitude", "visibility", relief.pintar === "altitude" && range ? "visible" : "none");
+    // Declividade (calculada aqui a partir das altitudes, nas classes da Embrapa)
+    const rd = props.reliefData;
+    if (relief.pintar === "declividade" && rd) {
+      const url = slopeToDataUrl(rd.grid, rd.slope);
+      const src = map.getSource(SRC_DECLIVE) as ImageSource | undefined;
+      if (src) src.updateImage({ url, coordinates: rd.grid.corners });
+      else {
+        map.addSource(SRC_DECLIVE, { type: "image", url, coordinates: rd.grid.corners });
+        map.addLayer({ id: SRC_DECLIVE, type: "raster", source: SRC_DECLIVE, paint: { "raster-fade-duration": 0, "raster-opacity": 0.85, "raster-resampling": "linear" } }, map.getLayer("relevo-sombra") ? "relevo-sombra" : "piquetes-preenchimento");
+      }
+    }
+    if (map.getLayer(SRC_DECLIVE)) map.setLayoutProperty(SRC_DECLIVE, "visibility", relief.pintar === "declividade" && rd ? "visible" : "none");
+    // Com o terreno pintado, o preenchimento do vigor atrapalha: o Pasto vira contorno.
+    if (relief.pintar !== "nada") map.setPaintProperty("piquetes-preenchimento", "fill-opacity", 0);
+  }, [tresD, relief.exagero, relief.sombra, relief.pintar, props.reliefData, styleReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Desenho
   useEffect(() => {
@@ -603,4 +730,32 @@ function addLayers(map: MLMap) {
       paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": BARRO, "circle-stroke-width": 3 },
     });
   }
+}
+
+/** Fontes de elevação (uma para o 3D e outra para sombra/cores, como pede o MapLibre). Só entram quando usadas. */
+function ensureDem(map: MLMap) {
+  for (const id of [SRC_DEM_TERRENO, SRC_DEM_SOMBRA]) {
+    if (map.getSource(id)) continue;
+    map.addSource(id, {
+      type: "raster-dem",
+      tiles: [TERRAIN_TILES_URL],
+      encoding: "terrarium",
+      tileSize: 256,
+      maxzoom: DEM_MAX_ZOOM,
+      ...(id === SRC_DEM_TERRENO ? { attribution: TERRAIN_ATTRIBUTION } : {}),
+    });
+  }
+}
+
+/** Linha de relevo da dica (altitude e declividade do ponto), quando o relevo está ligado. */
+function reliefLine(p: Props, lon: number, lat: number): { head: string; sub: string } | null {
+  const r = p.reliefData;
+  if (!r || !p.relief || !reliefInUse(p.relief) || p.drawingActive) return null;
+  const i = demIndex(r.grid, lon, lat);
+  if (i < 0) return null;
+  const s = r.slope[i];
+  return {
+    head: `Altitude ${Math.round(r.grid.elev[i])} m`,
+    sub: `declive ${s < 10 ? s.toFixed(1).replace(".", ",") : Math.round(s)}% (${slopeClass(s).label.toLowerCase()})`,
+  };
 }

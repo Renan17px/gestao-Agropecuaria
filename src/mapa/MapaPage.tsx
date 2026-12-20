@@ -3,7 +3,9 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
 import { useFarm, usePode } from "@/farm/FarmProvider";
 import { errorMessage } from "@/lib/errors";
-import { MapView, type Basemap, type MapViewHandle } from "./components/MapView";
+import { MapView, RELIEF_OFF, reliefInUse, type Basemap, type MapViewHandle, type ReliefOptions } from "./components/MapView";
+import { ReliefControl } from "./components/ReliefControl";
+import { useRelief } from "./relevo/useRelief";
 import { ListSkeleton, PaddockList } from "./components/PaddockList";
 import { PaddockDetail } from "./components/PaddockDetail";
 import { PaddockForm, type FormValues } from "./components/PaddockForm";
@@ -74,6 +76,9 @@ export default function MapaPage() {
   const [detail, setDetail] = useState<Detail>("ponto");
   const [basemap, setBasemapState] = useState<Basemap>("claro");
   const [satNotice, setSatNotice] = useState<string | null>(null);
+  const [reliefOpts, setReliefOpts] = useState<ReliefOptions>(RELIEF_OFF);
+  const [bearing, setBearing] = useState(0);
+  const reliefQ = useRelief(paddocks, reliefInUse(reliefOpts));
   const setBasemap = (b: Basemap) => {
     setSatNotice(null);
     setBasemapState(b);
@@ -464,6 +469,7 @@ export default function MapaPage() {
       historyPending={history.total - history.loaded}
       trend={trends[selected.id] ?? null}
       lot={lots[selected.id]}
+      relief={reliefQ.relief?.byPaddock[selected.id] ?? null}
       onClose={() => setSelectedId(null)}
       closeLabel={desktop ? "Fechar detalhe" : "Voltar para a lista"}
       onEdit={!canEdit ? undefined : () =>
@@ -537,6 +543,23 @@ export default function MapaPage() {
       gridIds={gridIds}
       trueColor={layer === "cor" ? (trueColorQ.data ?? null) : null}
       tapShowsValue={!desktop}
+      relief={reliefOpts}
+      reliefData={reliefQ.relief}
+      onBearing={(b) => setBearing(b)}
+    />
+  );
+
+  const reliefControl = !drawingActive && paddocks.length > 0 && (
+    <ReliefControl
+      value={reliefOpts}
+      onChange={setReliefOpts}
+      relief={reliefQ.relief}
+      loading={reliefQ.loading}
+      error={reliefQ.error ? "Não deu para carregar o relevo agora. Tente de novo em instantes." : null}
+      bearing={bearing}
+      onResetNorth={() => mapRef.current?.resetNorth()}
+      compact={!desktop}
+      className={desktop ? "absolute top-4 left-[352px] z-20" : "absolute top-2 left-[60px] z-20"}
     />
   );
 
@@ -594,6 +617,7 @@ export default function MapaPage() {
             <button type="button" className="painel btn btn-icone absolute top-2 left-2 z-20 h-11 w-11" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
               <Menu className="h-5 w-5" aria-hidden />
             </button>
+            {reliefControl}
             <div className="absolute top-2 right-2 z-30">
               <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact notice={satNotice} status={layerStatus} />
             </div>
@@ -645,6 +669,7 @@ export default function MapaPage() {
         {listFooter}
       </aside>
 
+      {reliefControl}
       <div className="absolute top-4 right-4 z-30">
         <LayerSwitcher layer={layer} onLayer={setLayer} detail={detail} onDetail={setDetail} basemap={basemap} onBasemap={setBasemap} compact={false} notice={satNotice} status={layerStatus} />
       </div>
