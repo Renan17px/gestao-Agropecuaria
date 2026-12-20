@@ -2,9 +2,13 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "gestao-agropecuaria",
   "compatibility_date": "2026-12-17",
+  // Só para /camadas/* (proxy das camadas oficiais: CAR e IBAMA). O resto é servido direto dos assets.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Rotas do React Router (/mapa, /configuracoes...) caem no index.html.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/camadas/*"]
   }
 }

@@ -14,7 +14,7 @@ import type { Detail, Layer } from "./LayerSwitcher";
 import { prefersReducedMotion } from "../motion";
 import { DEM_MAX_ZOOM, TERRAIN_ATTRIBUTION, TERRAIN_TILES_URL, demIndex, slopeClass, slopeToDataUrl } from "../relevo/dem";
 import type { Relief } from "../relevo/useRelief";
-import { NO_PUBLIC_LAYERS, applyPublicLayers, type PublicLayers } from "../camadas/publicas";
+import { NO_PUBLIC_LAYERS, applyOfficialLayers, applyPublicLayers, type PublicLayers } from "../camadas/publicas";
 
 /** Como mostrar o relevo. */
 export type TerrainPaint = "nada" | "altitude" | "declividade";
@@ -80,8 +80,14 @@ interface Props {
   relief?: ReliefOptions;
   /** Altitudes e declividade já calculadas (para a dica e a camada de declividade). */
   reliefData?: Relief | null;
-  /** Camadas públicas (rios, APP, estradas, construções). */
+  /** Camadas públicas (rios, APP, estradas, construções, CAR, embargos, MapBiomas). */
   publicLayers?: PublicLayers;
+  /** Estado da fazenda (minúsculas), para a camada do CAR. */
+  uf?: string | null;
+  /** Tiles do MapBiomas (endereço do dia). */
+  mapbiomasUrl?: string | null;
+  /** Clique num ponto do mapa (para consultar CAR e embargos). */
+  onMapClick?(lon: number, lat: number): void;
   /** Avisa quando o usuário gira/inclina o mapa (para mostrar o botão de voltar ao norte). */
   onBearing?(bearing: number, pitch: number): void;
 }
@@ -254,6 +260,7 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
         p.onAddVertex([Math.round(e.lngLat.lng * 1e7) / 1e7, Math.round(e.lngLat.lat * 1e7) / 1e7]);
         return;
       }
+      p.onMapClick?.(e.lngLat.lng, e.lngLat.lat);
       // No toque não existe "passar o mouse": o valor do ponto aparece no toque.
       if (showTip(e.point, e.lngLat.lng, e.lngLat.lat)) {
         window.clearTimeout(tipTimer);
@@ -579,7 +586,8 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
     const map = mapRef.current;
     if (!map || !map.getLayer("piquetes-contorno")) return;
     applyPublicLayers(map, pub, farmLat, tresD, "piquetes-contorno");
-  }, [pub.agua, pub.app, pub.estradas, pub.construcoes, tresD, farmLat, styleReady]); // eslint-disable-line react-hooks/exhaustive-deps
+    applyOfficialLayers(map, pub, props.uf ?? null, props.mapbiomasUrl ?? null, "piquetes-contorno");
+  }, [pub.agua, pub.app, pub.estradas, pub.construcoes, pub.car, pub.embargo, pub.mapbiomas, props.uf, props.mapbiomasUrl, tresD, farmLat, styleReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Desenho
   useEffect(() => {
