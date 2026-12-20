@@ -558,7 +558,6 @@ export default function MapaPage() {
       error={reliefQ.error ? "Não deu para carregar o relevo agora. Tente de novo em instantes." : null}
       bearing={bearing}
       onResetNorth={() => mapRef.current?.resetNorth()}
-      onOpenModel={() => navigate("/maquete")}
       compact={!desktop}
       className={desktop ? "absolute top-4 left-[352px] z-20" : "absolute top-2 left-[60px] z-20"}
     />
