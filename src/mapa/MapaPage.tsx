@@ -6,6 +6,7 @@ import { errorMessage } from "@/lib/errors";
 import { MapView, RELIEF_OFF, reliefInUse, type Basemap, type MapViewHandle, type ReliefOptions } from "./components/MapView";
 import { ReliefControl } from "./components/ReliefControl";
 import { useRelief } from "./relevo/useRelief";
+import { NO_PUBLIC_LAYERS, type PublicLayers } from "./camadas/publicas";
 import { ListSkeleton, PaddockList } from "./components/PaddockList";
 import { PaddockDetail } from "./components/PaddockDetail";
 import { PaddockForm, type FormValues } from "./components/PaddockForm";
@@ -78,6 +79,7 @@ export default function MapaPage() {
   const [satNotice, setSatNotice] = useState<string | null>(null);
   const [reliefOpts, setReliefOpts] = useState<ReliefOptions>(RELIEF_OFF);
   const [bearing, setBearing] = useState(0);
+  const [publicLayers, setPublicLayers] = useState<PublicLayers>(NO_PUBLIC_LAYERS);
   const reliefQ = useRelief(paddocks, reliefInUse(reliefOpts));
   const setBasemap = (b: Basemap) => {
     setSatNotice(null);
@@ -544,6 +546,7 @@ export default function MapaPage() {
       trueColor={layer === "cor" ? (trueColorQ.data ?? null) : null}
       tapShowsValue={!desktop}
       relief={reliefOpts}
+      publicLayers={publicLayers}
       reliefData={reliefQ.relief}
       onBearing={(b) => setBearing(b)}
     />
@@ -553,6 +556,8 @@ export default function MapaPage() {
     <ReliefControl
       value={reliefOpts}
       onChange={setReliefOpts}
+      layers={publicLayers}
+      onLayers={setPublicLayers}
       relief={reliefQ.relief}
       loading={reliefQ.loading}
       error={reliefQ.error ? "Não deu para carregar o relevo agora. Tente de novo em instantes." : null}

@@ -14,6 +14,7 @@ import type { Detail, Layer } from "./LayerSwitcher";
 import { prefersReducedMotion } from "../motion";
 import { DEM_MAX_ZOOM, TERRAIN_ATTRIBUTION, TERRAIN_TILES_URL, demIndex, slopeClass, slopeToDataUrl } from "../relevo/dem";
 import type { Relief } from "../relevo/useRelief";
+import { NO_PUBLIC_LAYERS, applyPublicLayers, type PublicLayers } from "../camadas/publicas";
 
 /** Como mostrar o relevo. */
 export type TerrainPaint = "nada" | "altitude" | "declividade";
@@ -79,6 +80,8 @@ interface Props {
   relief?: ReliefOptions;
   /** Altitudes e declividade já calculadas (para a dica e a camada de declividade). */
   reliefData?: Relief | null;
+  /** Camadas públicas (rios, APP, estradas, construções). */
+  publicLayers?: PublicLayers;
   /** Avisa quando o usuário gira/inclina o mapa (para mostrar o botão de voltar ao norte). */
   onBearing?(bearing: number, pitch: number): void;
 }
@@ -568,6 +571,15 @@ export const MapView = forwardRef<MapViewHandle, Props>(function MapView(props, 
     // Com o terreno pintado, o preenchimento do vigor atrapalha: o Pasto vira contorno.
     if (relief.pintar !== "nada") map.setPaintProperty("piquetes-preenchimento", "fill-opacity", 0);
   }, [tresD, relief.exagero, relief.sombra, relief.pintar, props.reliefData, styleReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Camadas públicas
+  const pub = props.publicLayers ?? NO_PUBLIC_LAYERS;
+  const farmLat = props.paddocks.length ? labelPoint(props.paddocks[0].geometria as PolygonGeometry)[1] : BRASIL.center[1];
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.getLayer("piquetes-contorno")) return;
+    applyPublicLayers(map, pub, farmLat, tresD, "piquetes-contorno");
+  }, [pub.agua, pub.app, pub.estradas, pub.construcoes, tresD, farmLat, styleReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Desenho
   useEffect(() => {

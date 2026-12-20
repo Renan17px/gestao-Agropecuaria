@@ -3,10 +3,13 @@ import { Compass, Mountain } from "lucide-react";
 import type { ReliefOptions, TerrainPaint } from "./MapView";
 import type { Relief } from "../relevo/useRelief";
 import { SLOPE_CLASSES } from "../relevo/dem";
+import { PUBLIC_LAYER_INFO, type PublicLayers } from "../camadas/publicas";
 
 interface Props {
   value: ReliefOptions;
   onChange(v: ReliefOptions): void;
+  layers: PublicLayers;
+  onLayers(v: PublicLayers): void;
   relief: Relief | null;
   loading: boolean;
   error: string | null;
@@ -29,7 +32,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 const pct = (n: number) => (n < 1 && n > 0 ? "<1" : Math.round(n).toString());
 
 /** Botão "3D" e painel do relevo (sombra dos morros, altitude, declividade). */
-export function ReliefControl({ value, onChange, relief, loading, error, bearing, onResetNorth, onOpenModel, compact, className = "" }: Props) {
+export function ReliefControl({ value, onChange, layers, onLayers, relief, loading, error, bearing, onResetNorth, onOpenModel, compact, className = "" }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const set = (p: Partial<ReliefOptions>) => onChange({ ...value, ...p });
@@ -62,12 +65,12 @@ export function ReliefControl({ value, onChange, relief, loading, error, bearing
         <button
           type="button"
           aria-expanded={open}
-          aria-label="Relevo do terreno"
+          aria-label="Terreno e camadas"
           onClick={() => setOpen((o) => !o)}
-          className={`transicao flex min-h-10 items-center gap-1.5 rounded-[10px] px-2.5 text-[14px] transition-colors ${open || value.sombra || value.pintar !== "nada" ? "bg-nevoa" : "hover:bg-nevoa"}`}
+          className={`transicao flex min-h-10 items-center gap-1.5 rounded-[10px] px-2.5 text-[14px] transition-colors ${open || value.sombra || value.pintar !== "nada" || Object.values(layers).some(Boolean) ? "bg-nevoa" : "hover:bg-nevoa"}`}
         >
           <Mountain className="h-4 w-4" aria-hidden />
-          {!compact && <span>Relevo</span>}
+          {!compact && <span>Terreno e camadas</span>}
         </button>
         {value.tresD && Math.abs(bearing) > 1 && (
           <button type="button" onClick={onResetNorth} aria-label="Voltar para o norte" title="Voltar para o norte" className="transicao flex min-h-10 items-center rounded-[10px] px-2 hover:bg-nevoa">
@@ -77,7 +80,7 @@ export function ReliefControl({ value, onChange, relief, loading, error, bearing
       </div>
 
       {open && (
-        <div className={`painel w-[min(320px,calc(100vw-24px))] p-3 text-[14px] ${compact ? "absolute top-[52px] left-0" : ""}`} role="dialog" aria-label="Relevo do terreno">
+        <div className={`painel w-[min(320px,calc(100vw-24px))] p-3 text-[14px] ${compact ? "absolute top-[52px] left-0" : ""}`} role="dialog" aria-label="Terreno e camadas">
           <label className="flex items-center justify-between gap-2">
             <span className="font-semibold">Ver em 3D</span>
             <input type="checkbox" className="h-4 w-4 accent-[#3E7B4F]" checked={value.tresD} onChange={(e) => set({ tresD: e.target.checked })} />
@@ -149,6 +152,21 @@ export function ReliefControl({ value, onChange, relief, loading, error, bearing
               {farm && <li className="text-[12px] text-tinta-suave">% da área dos Pastos em cada classe (Embrapa).</li>}
             </ul>
           )}
+
+          <fieldset className="mt-3 border-t border-nevoa pt-3">
+            <legend className="sr-only">Camadas públicas</legend>
+            <p className="text-[12px] text-tinta-suave" aria-hidden>Camadas públicas</p>
+            {PUBLIC_LAYER_INFO.map((l) => (
+              <label key={l.id} className="mt-1.5 flex items-start gap-2" title={l.hint}>
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#3E7B4F]" checked={layers[l.id]} onChange={(e) => onLayers({ ...layers, [l.id]: e.target.checked })} />
+                <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: l.color }} aria-hidden />
+                <span className="flex-1 leading-snug">
+                  <span className="block">{l.label}</span>
+                  {layers[l.id] && <span className="block text-[12px] text-tinta-suave">{l.hint}</span>}
+                </span>
+              </label>
+            ))}
+          </fieldset>
 
           {onOpenModel && (
             <button type="button" onClick={onOpenModel} className="btn btn-leve mt-3 w-full justify-center border-t border-nevoa">

@@ -45,3 +45,13 @@ describe("relevo", () => {
     expect(demIndex(g, (w + e) / 2, (n + s) / 2)).toBeGreaterThan(0);
   });
 });
+
+import { metersToPixels } from "../camadas/publicas";
+describe("camadas públicas", () => {
+  it("faixa de APP em metros vira pixels que dobram a cada zoom", () => {
+    const e = metersToPixels(60, 0) as unknown as [string, unknown, unknown, number, number, number, number];
+    expect(e[6] / e[4]).toBeCloseTo(2 ** 14);
+    // zoom 16 no equador: ~1,19 m por pixel (tiles de 512) -> 60 m ≈ 50 px
+    expect(e[4] * 2 ** (16 - 8)).toBeCloseTo(50.2, 0);
+  });
+});
